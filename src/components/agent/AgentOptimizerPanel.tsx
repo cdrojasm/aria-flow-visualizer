@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pause, Play, Rocket, Square } from "lucide-react";
 import { AgentReleasePanel } from "./AgentReleasePanel";
 import {
@@ -8,6 +8,8 @@ import {
   getActiveAgentObjective,
   listAgentAudit,
   listAgentExperiments,
+  listAgentReplayTraces,
+  listAgentToolCalls,
   getAgentSessionBudget,
   listAgentClaims,
   listAgentHypotheses,
@@ -55,6 +57,7 @@ export function AgentOptimizerPanel({
   const [composer, setComposer] = useState("");
   const [notice, setNotice] = useState("");
   const [selectedSessionId, setSelectedSessionId] = useState("");
+  const [selectedExperimentId, setSelectedExperimentId] = useState("");
   const [auditCursor, setAuditCursor] = useState<string | undefined>();
   const objectiveQuery = useQuery({
     queryKey: ["agentActiveObjective"],
@@ -78,6 +81,23 @@ export function AgentOptimizerPanel({
     enabled: Boolean(sessionId),
     refetchInterval: 5_000,
   });
+  const selectedExperiment = experimentsQuery.data?.find(
+    (experiment) => experiment.experiment_id === selectedExperimentId,
+  );
+  const replayTracesQuery = useInfiniteQuery({
+    queryKey: ["agentReplayTraces", sessionId, selectedExperiment?.experiment_id],
+    queryFn: ({ pageParam }) =>
+      listAgentReplayTraces(sessionId, selectedExperiment?.experiment_id ?? "", 50, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    enabled: Boolean(sessionId && selectedExperiment?.experiment_id),
+  });
+  const toolCallsQuery = useQuery({
+    queryKey: ["agentToolCalls", sessionId, selectedExperiment?.agent_run_id],
+    queryFn: () => listAgentToolCalls(sessionId, selectedExperiment?.agent_run_id ?? ""),
+    enabled: Boolean(sessionId && selectedExperiment?.agent_run_id),
+  });
+  const replayTraces = replayTracesQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const auditQuery = useQuery({
     queryKey: ["agentAudit", sessionId, auditCursor],
     queryFn: () => listAgentAudit(sessionId, 50, auditCursor),
@@ -434,6 +454,20 @@ export function AgentOptimizerPanel({
                     <p className="text-text-secondary">
                       Evaluación: {String(experiment.global_evaluation.status ?? "pendiente")}
                     </p>
+                    <button
+                      type="button"
+                      className="mt-2 rounded border border-border px-2 py-1 font-medium text-primary"
+                      aria-expanded={selectedExperimentId === experiment.experiment_id}
+                      onClick={() =>
+                        setSelectedExperimentId((current) =>
+                          current === experiment.experiment_id ? "" : experiment.experiment_id,
+                        )
+                      }
+                    >
+                      {selectedExperimentId === experiment.experiment_id
+                        ? "Ocultar trazabilidad"
+                        : "Ver trazabilidad"}
+                    </button>
                     <pre className="mt-1 overflow-auto whitespace-pre-wrap text-[10px]">
                       {JSON.stringify(
                         {
@@ -448,6 +482,108 @@ export function AgentOptimizerPanel({
                         2,
                       )}
                     </pre>
+                    {selectedExperimentId === experiment.experiment_id && (
+                      <div className="mt-3 space-y-3 border-t border-border pt-3">
+                        <section aria-label="Consumo del agente optimizador">
+                          <h4 className="font-semibold">Invocación del agente</h4>
+                          <p className="text-text-secondary">
+                            Ejecución {experiment.agent_run_id ?? "pendiente"}
+                          </p>
+                          {(toolCallsQuery.data ?? []).map((call) => {
+                            const metrics = call.safe_result_summary?.metrics;
+                            const usage =
+                              metrics && typeof metrics === "object"
+                                ? (metrics as Record<string, unknown>)
+                                : {};
+                            return (
+                              <p key={call.call_id} className="text-text-secondary">
+                                {call.tool_name} · {call.status} · entrada{" "}
+                                {String(usage.input_tokens ?? 0)} · salida{" "}
+                                {String(usage.output_tokens ?? 0)} tokens
+                                {usage.cost_usd_micros != null &&
+                                  ` · $${(Number(usage.cost_usd_micros) / 1_000_000).toFixed(4)} USD`}
+                              </p>
+                            );
+                          })}
+                        </section>
+                        <section aria-label="Replays y detalle por alerta">
+                          <h4 className="font-semibold">Replays por alerta</h4>
+                          {replayTracesQuery.isLoading ? (
+                            <p className="text-text-secondary">Cargando trazas…</p>
+                          ) : replayTraces.length === 0 ? (
+                            <p className="text-text-secondary">
+                              Aún no hay trazas persistidas para este experimento.
+                            </p>
+                          ) : (
+                            <ol className="mt-2 space-y-2">
+                              {replayTraces.map((trace) => (
+                                <li
+                                  key={`${trace.evaluation_side}-${trace.row_index}`}
+                                  className="rounded border border-border p-2"
+                                >
+                                  <p className="font-medium">
+                                    {trace.evaluation_side === "candidate"
+                                      ? "Candidato"
+                                      : "Baseline"}{" "}
+                                    · fila {trace.row_index + 1} · {trace.status} · {trace.decision}
+                                  </p>
+                                  <p className="break-all text-text-secondary">
+                                    Alerta {trace.alert_id} · workflow {trace.workflow_execution_id}
+                                  </p>
+                                  <p className="text-text-secondary">
+                                    Tokens: {trace.input_tokens.toLocaleString("es-CO")} entrada /{" "}
+                                    {trace.output_tokens.toLocaleString("es-CO")} salida
+                                    {trace.estimated_cost_usd_micros != null
+                                      ? ` · costo estimado $${(trace.estimated_cost_usd_micros / 1_000_000).toFixed(4)} USD (${trace.rate_card_version})`
+                                      : " · costo USD sin estimar: falta rate card para el modelo"}
+                                  </p>
+                                  <ol className="mt-2 space-y-1 border-l border-border pl-2">
+                                    {trace.steps.map((step, index) => (
+                                      <li key={`${step.step_name}-${step.attempt}-${index}`}>
+                                        <p>
+                                          {step.step_name} · {step.status} · intento {step.attempt}
+                                          {step.duration_ms != null && ` · ${step.duration_ms} ms`}
+                                          {step.model && ` · ${step.model}`}
+                                        </p>
+                                        <p className="text-text-secondary">
+                                          {step.input_tokens} entrada / {step.output_tokens} salida
+                                          {step.estimated_cost_usd_micros != null &&
+                                            ` · $${(step.estimated_cost_usd_micros / 1_000_000).toFixed(4)} USD`}
+                                        </p>
+                                        {step.tool_calls.map((tool, toolIndex) => (
+                                          <p
+                                            key={`${tool.name}-${toolIndex}`}
+                                            className="pl-2 text-text-secondary"
+                                          >
+                                            Herramienta {tool.name} · {tool.status}
+                                            {tool.duration_ms != null &&
+                                              ` · ${tool.duration_ms} ms`}
+                                            {tool.result_count != null &&
+                                              ` · ${tool.result_count} resultados`}
+                                          </p>
+                                        ))}
+                                      </li>
+                                    ))}
+                                  </ol>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                          {replayTracesQuery.hasNextPage && (
+                            <button
+                              type="button"
+                              className="mt-2 rounded border border-border px-2 py-1"
+                              disabled={replayTracesQuery.isFetchingNextPage}
+                              onClick={() => replayTracesQuery.fetchNextPage()}
+                            >
+                              {replayTracesQuery.isFetchingNextPage
+                                ? "Cargando…"
+                                : "Cargar más alertas"}
+                            </button>
+                          )}
+                        </section>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

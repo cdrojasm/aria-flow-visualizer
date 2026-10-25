@@ -299,6 +299,33 @@ test("FP4/FP5 real: revisión, inicio, presupuesto, pausa, conversación y cance
   ).toBeTruthy();
   const experiments = await experimentsResponse.json();
   expect(Array.isArray(experiments)).toBeTruthy();
+  for (const experiment of experiments as Array<{
+    experiment_id: string;
+    agent_run_id: string | null;
+  }>) {
+    const tracesResponse = await api!.get(
+      `/api/v0/agent/sessions/${sessionIdEncoded}/experiments/${encodeURIComponent(experiment.experiment_id)}/traces?limit=10`,
+      { headers: { Authorization: `Bearer ${channelManagerToken}` } },
+    );
+    expect(
+      tracesResponse.ok(),
+      `trazas del experimento: ${await tracesResponse.text()}`,
+    ).toBeTruthy();
+    const tracePage = await tracesResponse.json();
+    expect(Array.isArray(tracePage.items)).toBeTruthy();
+    expect(tracePage).toHaveProperty("next_cursor");
+    if (experiment.agent_run_id) {
+      const toolCallsResponse = await api!.get(
+        `/api/v0/agent/sessions/${sessionIdEncoded}/runs/${encodeURIComponent(experiment.agent_run_id)}/tool-calls`,
+        { headers: { Authorization: `Bearer ${channelManagerToken}` } },
+      );
+      expect(
+        toolCallsResponse.ok(),
+        `operaciones del agente: ${await toolCallsResponse.text()}`,
+      ).toBeTruthy();
+      expect(Array.isArray(await toolCallsResponse.json())).toBeTruthy();
+    }
+  }
   expect(auditResponse.ok(), `auditoría: ${await auditResponse.text()}`).toBeTruthy();
   const audit = await auditResponse.json();
   expect(Array.isArray(audit.items)).toBeTruthy();
@@ -308,6 +335,12 @@ test("FP4/FP5 real: revisión, inicio, presupuesto, pausa, conversación y cance
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "Auditoría de sesión" })).toBeVisible();
   await expect(page.getByText("Baseline y experimentos", { exact: true })).toBeVisible();
+  if (experiments.length > 0) {
+    await page.getByRole("button", { name: "Ver trazabilidad" }).first().click();
+    await expect(
+      page.getByRole("region", { name: "Comparación baseline y experimentos" }),
+    ).toContainText("Replays por alerta");
+  }
   await expect(page.getByText("Auditoría", { exact: true }).last()).toBeVisible();
   await expect
     .poll(() => optimizerReadPaths.some((url) => url.endsWith("/experiments")))
