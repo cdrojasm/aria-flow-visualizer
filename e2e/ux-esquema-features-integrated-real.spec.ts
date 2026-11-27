@@ -37,6 +37,8 @@ type SchemaField = {
   field_ds_loc: string;
   is_label: boolean;
   is_sensible: boolean;
+  is_identifier?: boolean;
+  available_at_decision?: boolean;
   data_source: string;
 };
 
@@ -60,6 +62,7 @@ test("integrado: esquema -> variables -> asistente de modelos (API real)", async
   const labelFields = fields.filter((f) => f.is_label).map((f) => f.field);
   const labelNames = names((f) => f.is_label);
   const sensibleNames = names((f) => f.is_sensible);
+  const flaggedNames = names((f) => f.is_identifier === true || f.available_at_decision === false);
   expect(labelFields.length, "el esquema activo debe tener una etiqueta").toBeGreaterThan(0);
 
   // ───────────── A. Esquema ─────────────
@@ -171,7 +174,6 @@ test("integrado: esquema -> variables -> asistente de modelos (API real)", async
   const review = page.getByTestId("fe-generate-review");
   await expect(review).toBeVisible();
   await expect(page.locator('[data-testid^="fe-variable-item-"]')).toHaveCount(0);
-  await expect(page.getByTestId("fe-gen-section-suspect")).toBeVisible();
   await expect(page.getByTestId("fe-gen-section-exclude")).toBeVisible();
 
   const items = await page.locator('[data-testid^="fe-gen-item-"]').evaluateAll((els) =>
@@ -196,10 +198,27 @@ test("integrado: esquema -> variables -> asistente de modelos (API real)", async
       expect(it.checked).not.toBe("true");
     }
   }
-  expect(items.some((i) => i.level === "suspect")).toBeTruthy();
   expect(items.filter((i) => i.checked === "true").length).toBeGreaterThan(5);
+  // Banderas del esquema (identificador / no disponible al decidir): exclusión dura, sin forzar.
+  for (const name of flaggedNames) {
+    const it = items.find((i) => i.route === name);
+    if (it) {
+      expect(it.level, `${name} está marcado en el esquema: debe ser exclude`).toBe("exclude");
+      expect(it.checked).not.toBe("true");
+      await expect(page.getByTestId(`fe-gen-force-${name}`)).toHaveCount(0);
+    }
+  }
+  expect(
+    items.filter((i) => flaggedNames.includes(i.route)).length,
+    "el generador debe mostrar los campos marcados por el esquema",
+  ).toBeGreaterThan(0);
+  // Si queda algún sospechoso por nombre (sin bandera), su sección es visible.
+  if (items.some((i) => i.level === "suspect")) {
+    await expect(page.getByTestId("fe-gen-section-suspect")).toBeVisible();
+  }
 
-  // Un sensible que además es identificador (customer_id) tampoco llega marcado; se puede incluir a mano
+  // Un sensible que además es identificador/posterior en el esquema ya no se puede forzar
+  // (exclusión dura); uno sin bandera pero sospechoso por nombre sí, y muestra su aviso.
   expect(sensibleNames.length, "el esquema activo debe tener un campo sensible").toBeGreaterThan(0);
   let forced: string | undefined;
   for (const candidate of sensibleNames) {
@@ -210,7 +229,13 @@ test("integrado: esquema -> variables -> asistente de modelos (API real)", async
       break;
     }
   }
-  expect(forced, `el campo sensible (${sensibleNames}) debía quedar como sospechoso`).toBeTruthy();
+  const sensibleFlagged = sensibleNames.filter((n) => flaggedNames.includes(n));
+  if (!forced) {
+    expect(
+      sensibleFlagged.length,
+      `ningún sensible (${sensibleNames}) es forzable: todos deben venir marcados por el esquema`,
+    ).toBeGreaterThan(0);
+  }
 
   await page.getByTestId("fe-gen-confirm").click();
   await expect(review).toHaveCount(0);
@@ -225,7 +250,8 @@ test("integrado: esquema -> variables -> asistente de modelos (API real)", async
   }
   // Solo lo forzado a mano está; ningún otro riesgoso se coló
   const riskyCreated = generated.filter((g) => RISKY.test(g) && !NOT_RISKY.test(g));
-  expect(riskyCreated.every((g) => sensibleNames.includes(g))).toBeTruthy();
+  expect(riskyCreated.every((g) => g === forced)).toBeTruthy();
+  for (const name of flaggedNames) expect(generated).not.toContain(name);
 
   // ✓ solo tras validar: recién creadas están "sin validar"
   await expect(page.locator('[data-testid^="fe-validity-"][data-state="valid"]')).toHaveCount(0);
@@ -233,9 +259,11 @@ test("integrado: esquema -> variables -> asistente de modelos (API real)", async
     page.locator('[data-testid^="fe-validity-"][data-state="unvalidated"]').first(),
   ).toBeVisible();
 
-  // El sensible incluido a mano muestra su aviso
-  await page.getByTestId(`fe-variable-item-${forced}`).click();
-  await expect(page.getByTestId("fe-sensitive-warning")).toBeVisible();
+  // El sensible incluido a mano (si lo hay) muestra su aviso
+  if (forced) {
+    await page.getByTestId(`fe-variable-item-${forced}`).click();
+    await expect(page.getByTestId("fe-sensitive-warning")).toBeVisible();
+  }
 
   // Menú ⋯ con las funciones secundarias
   await page.getByTestId("fe-menu-button").click();
