@@ -17,6 +17,9 @@ import { UploadDatasetModal } from "@/components/datasets/UploadDatasetModal";
 import { DatasetDetailDrawer } from "@/components/datasets/DatasetDetailDrawer";
 import { AsyncOperationProgressCard } from "@/components/async/AsyncOperationProgressCard";
 import { DatasetSplitDrawer } from "@/components/datasets/DatasetSplitDrawer";
+import { DatasetSamplerDrawer } from "@/components/datasets/DatasetSamplerDrawer";
+import { useRole } from "@/hooks/useRole";
+import { listDatasetSamplerConfigs } from "@/lib/api/datasetSampler.functions";
 
 /* ─── Biblioteca → Datasets, the canonical dataset management surface ───
    Same "global catalog" footing as WatchlistManager.tsx: metadata-only
@@ -32,6 +35,17 @@ export function DatasetLibraryManager() {
   const queryClient = useQueryClient();
   const datasetsQuery = useQuery({ queryKey: ["datasets"], queryFn: () => getDatasets() });
   const datasets = datasetsQuery.data ?? [];
+  // Same audience as the sampler endpoints (manager / release manager).
+  const { role } = useRole();
+  const canConfigureSampler = role === "manager" || role === "release_manager";
+  const samplerConfigsQuery = useQuery({
+    queryKey: ["datasetSamplerConfigs"],
+    enabled: canConfigureSampler,
+    queryFn: () => listDatasetSamplerConfigs(),
+  });
+  const samplerByDataset = new Map(
+    (samplerConfigsQuery.data ?? []).map((config) => [config.dataset_name, config]),
+  );
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["datasets"] });
 
   const [showUpload, setShowUpload] = useState(false);
@@ -39,6 +53,7 @@ export function DatasetLibraryManager() {
   const [showExtract, setShowExtract] = useState(false);
   const [detailDataset, setDetailDataset] = useState<string | null>(null);
   const [splitDataset, setSplitDataset] = useState<string | null>(null);
+  const [samplerDataset, setSamplerDataset] = useState<string | null>(null);
   const [deletingDataset, setDeletingDataset] = useState<DatasetRecord | null>(null);
   const [analyzingName, setAnalyzingName] = useState<string | null>(null);
   const [downloadingName, setDownloadingName] = useState<string | null>(null);
@@ -164,8 +179,38 @@ export function DatasetLibraryManager() {
               </span>
             ),
           },
+          ...(canConfigureSampler
+            ? [
+                {
+                  key: "sampler",
+                  label: "Muestreo",
+                  minWidth: 100,
+                  sortValue: (d: DatasetRecord) =>
+                    samplerByDataset.has(d.name)
+                      ? samplerByDataset.get(d.name)!.enabled
+                        ? 2
+                        : 1
+                      : 0,
+                  render: (d: DatasetRecord) => {
+                    const sampler = samplerByDataset.get(d.name);
+                    if (!sampler) return <span className="text-[12px] text-text-secondary">—</span>;
+                    return (
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[11px] ${
+                          sampler.enabled
+                            ? "bg-primary/10 text-primary"
+                            : "bg-surface text-text-secondary"
+                        }`}
+                      >
+                        {sampler.enabled ? "Activo" : "En pausa"}
+                      </span>
+                    );
+                  },
+                },
+              ]
+            : []),
         ]}
-        actionsWidth={300}
+        actionsWidth={canConfigureSampler ? 380 : 300}
         actions={(d) => (
           <>
             <ActionButton
@@ -183,6 +228,14 @@ export function DatasetLibraryManager() {
             >
               Particionar
             </ActionButton>
+            {canConfigureSampler && (
+              <ActionButton
+                title="Configurar el muestreador de este dataset"
+                onClick={() => setSamplerDataset(d.name)}
+              >
+                Muestreo
+              </ActionButton>
+            )}
             <ActionButton
               icon={
                 downloadingName === d.name ? (
@@ -264,6 +317,12 @@ export function DatasetLibraryManager() {
         datasetName={splitDataset}
         open={!!splitDataset}
         onClose={() => setSplitDataset(null)}
+      />
+
+      <DatasetSamplerDrawer
+        datasetName={samplerDataset}
+        open={!!samplerDataset}
+        onClose={() => setSamplerDataset(null)}
       />
 
       <ConfirmDeleteDialog
