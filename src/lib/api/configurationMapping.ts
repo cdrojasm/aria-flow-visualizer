@@ -305,6 +305,7 @@ function agentToApi(a: SegmentAgentConfig): ApiAgentSettings {
     executor,
     active_fields: a.activeFields,
     active_model_id: a.activeModelId,
+    llm_selection: a.llmSelection ?? {},
   };
 }
 
@@ -402,6 +403,7 @@ function agentFromApi(a: ApiAgentSettings): SegmentAgentConfig {
       : defaults.executor,
     activeFields: a.active_fields,
     activeModelId: a.active_model_id,
+    llmSelection: { ...(a.llm_selection ?? {}) },
   };
 }
 

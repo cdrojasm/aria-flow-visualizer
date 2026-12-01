@@ -8,6 +8,9 @@ import {
   defaultSegmentAgent,
   defaultSegmentMonitoring,
   emptyFilterGroup,
+  DEFAULT_SEGMENT_CODE,
+  DEFAULT_SEGMENT_LABEL,
+  isDefaultSegment,
   type SegmentCode,
   type SegmentSettings,
 } from "@/data/configs";
@@ -47,7 +50,10 @@ export function SegmentoTab({
 }) {
   const [draggedCode, setDraggedCode] = useState<string | null>(null);
   const [removingCode, setRemovingCode] = useState<string | null>(null);
-  const orderedCodes = Object.keys(value).sort((a, b) => value[a].order - value[b].order);
+  // The fallback segment is rendered apart, always last (see DefaultSegmentCard).
+  const orderedCodes = Object.keys(value)
+    .filter((code) => !isDefaultSegment(code))
+    .sort((a, b) => value[a].order - value[b].order);
   const channelLabels = Object.fromEntries(channels.map((c) => [c.code, c.name]));
   const availableToAdd = channels.filter((c) => !(c.code in value));
 
@@ -177,6 +183,31 @@ export function SegmentoTab({
           )}
         </section>
       ))}
+      {DEFAULT_SEGMENT_CODE in value && (
+        <section
+          data-testid="default-segment-card"
+          className="bg-card rounded-xl border border-dashed border-border shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
+        >
+          <div className="flex items-center justify-between px-6 py-4">
+            <div>
+              <h2 className="text-[14px] font-semibold text-text-primary">
+                {DEFAULT_SEGMENT_LABEL}
+              </h2>
+              <p className="text-[12px] text-text-secondary mt-0.5">
+                Atiende las alertas que no cumplen el filtro de ningún canal habilitado. Siempre
+                está activo y va de último; su agente y su evaluación se configuran en las
+                pestañas Agente y Evaluación como cualquier otro segmento.
+              </p>
+            </div>
+            <Switch
+              checked
+              disabled
+              aria-label={`Procesamiento para ${DEFAULT_SEGMENT_LABEL}`}
+              title="El segmento por defecto siempre está activo."
+            />
+          </div>
+        </section>
+      )}
       {orderedCodes.length === 0 && (
         <p className="text-[13px] text-text-secondary text-center py-8">
           {channelsOnly

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
 import { type SegmentCode, type SegmentSettings } from "@/data/configs";
 import { SegmentEvaluationSection } from "./SegmentEvaluationSection";
 
@@ -16,11 +17,15 @@ export function SegmentEvaluationTab({
   onChange,
   channelLabels,
   disabled,
+  versionLlmSelection = {},
+  onVersionLlmSelectionChange,
 }: {
   value: Record<SegmentCode, SegmentSettings>;
   onChange: (code: SegmentCode, patch: Partial<SegmentSettings>) => void;
   channelLabels: Record<string, string>;
   disabled?: boolean;
+  versionLlmSelection?: Record<string, string | null>;
+  onVersionLlmSelectionChange?: (next: Record<string, string | null>) => void;
 }) {
   const orderedCodes = Object.keys(value).sort((a, b) => value[a].order - value[b].order);
   const [selected, setSelected] = useState<SegmentCode>(orderedCodes[0] ?? "");
@@ -46,6 +51,15 @@ export function SegmentEvaluationTab({
           </button>
         ))}
       </div>
+
+      {/* The reasoning judge grades every segment: one model per version. */}
+      <LlmElementSelect
+        element="judge"
+        value={versionLlmSelection.judge}
+        scope="Aplica a la evaluación de todos los segmentos de esta versión"
+        disabled={disabled || !onVersionLlmSelectionChange}
+        onChange={(name) => onVersionLlmSelectionChange?.({ ...versionLlmSelection, judge: name })}
+      />
 
       <SegmentEvaluationSection
         value={segment.monitoring}

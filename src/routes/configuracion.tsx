@@ -1,4 +1,3 @@
-import { LlmSelectionTable } from "@/components/llm/LlmSelectionTable";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -55,6 +54,9 @@ import {
   defaultSettings,
   defaultSegmentAgent,
   buildSegmentsFromChannels,
+  DEFAULT_SEGMENT_CODE,
+  DEFAULT_SEGMENT_LABEL,
+  withDefaultSegment,
   type TabKey,
   type TestCleanupPolicy,
   type VersionEntry,
@@ -380,7 +382,10 @@ function ConfiguracionPage() {
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),
   });
   const channels = channelsQuery.data ?? [];
-  const channelLabels = Object.fromEntries(channels.map((c) => [c.code, c.name]));
+  const channelLabels: Record<string, string> = {
+    ...Object.fromEntries(channels.map((c) => [c.code, c.name])),
+    [DEFAULT_SEGMENT_CODE]: DEFAULT_SEGMENT_LABEL,
+  };
 
   const [selectedConfigId, setSelectedConfigId] = useState<string | null>(null);
   const [selectedVersion, setSelectedVersion] = useState<number | "draft">("draft");
@@ -536,7 +541,22 @@ function ConfiguracionPage() {
               "[configuracion] Descartando borrador(es) local(es) con un esquema de configuración desactualizado.",
             );
           }
-          setDrafts(cleaned);
+          // Drafts saved before the default segment existed get it now, so
+          // their next version carries it (the API adds it anyway on save).
+          setDrafts(
+            Object.fromEntries(
+              Object.entries(cleaned).map(([id, draft]) => [
+                id,
+                {
+                  ...draft,
+                  workingCopy: {
+                    ...draft.workingCopy,
+                    segments: withDefaultSegment(draft.workingCopy.segments ?? {}),
+                  },
+                },
+              ]),
+            ) as typeof cleaned,
+          );
         }
         if (Array.isArray(parsed.localConfigs)) setLocalConfigs(parsed.localConfigs);
         if (parsed.activeTab && TAB_META.some((t) => t.key === parsed.activeTab))
@@ -833,6 +853,8 @@ function ConfiguracionPage() {
             }),
         });
         baseline = settingsFromConfigurationDetail(detail);
+        // A draft always carries the fallback segment (older bases lack it).
+        baseline = { ...baseline, segments: withDefaultSegment(baseline.segments) };
       }
       const restoredSettings = baseline ?? {
         ...defaultSettings(),
@@ -1303,7 +1325,7 @@ function ConfiguracionPage() {
     const clonedSettings: ConfigSettings = {
       ...baseSettings,
       // ponytail: JSON round-trip clone, fine while SegmentSettings holds only JSON-safe data.
-      segments: JSON.parse(JSON.stringify(baseSettings.segments)),
+      segments: withDefaultSegment(JSON.parse(JSON.stringify(baseSettings.segments))),
     };
     const id = `cfg-temp-${Date.now()}`;
     setLocalConfigs((prev) => [
@@ -2067,25 +2089,6 @@ function ConfiguracionPage() {
                 </div>
               </section>
 
-              {/* Modelo LLM por elemento */}
-              <section className="bg-card rounded-xl border border-border shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
-                <div className="px-6 py-4 border-b border-border">
-                  <h2 className="text-[14px] font-semibold text-text-primary">
-                    Modelo de lenguaje por elemento
-                  </h2>
-                  <p className="text-[12px] text-text-secondary mt-0.5">
-                    Cada elemento que usa un LLM puede elegir un modelo del catálogo. Si no eliges
-                    uno, usa su modelo por defecto. Si un modelo falla, la ejecución falla: no hay
-                    reintento con otro modelo. El cambio rige cuando se activa esta versión.
-                  </p>
-                </div>
-                <div className="p-6">
-                  <LlmSelectionTable
-                    value={settings.llmSelection}
-                    onChange={(llmSelection) => patchSettings("general", { llmSelection })}
-                  />
-                </div>
-              </section>
             </div>
           )}
 
@@ -2285,6 +2288,10 @@ function ConfiguracionPage() {
             onChange={(code, patch) => patchSegment("segmentoAgente", code, patch)}
             channelLabels={channelLabels}
             disabled={locked}
+            versionLlmSelection={settings.llmSelection}
+            onVersionLlmSelectionChange={(llmSelection) =>
+              patchSettings("general", { llmSelection })
+            }
           />
         )}
 
@@ -2296,6 +2303,10 @@ function ConfiguracionPage() {
             onChange={(code, patch) => patchSegment("segmentoEvaluacion", code, patch)}
             channelLabels={channelLabels}
             disabled={locked}
+            versionLlmSelection={settings.llmSelection}
+            onVersionLlmSelectionChange={(llmSelection) =>
+              patchSettings("general", { llmSelection })
+            }
           />
         )}
       </div>

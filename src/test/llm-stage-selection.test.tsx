@@ -1,0 +1,112 @@
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { SegmentAgentTab } from "@/components/configuracion/SegmentAgentTab";
+import { SegmentEvaluationTab } from "@/components/configuracion/SegmentEvaluationTab";
+import {
+  defaultSegmentAgent,
+  defaultSegmentMonitoring,
+  type SegmentSettings,
+} from "@/data/configs";
+
+const catalog = {
+  entries: [
+    { name: "rapido", deployment: "gpt-fast" },
+    { name: "preciso", deployment: "gpt-big" },
+  ],
+  elements: [
+    "profiling",
+    "detector",
+    "classification",
+    "executor",
+    "history_research",
+    "report",
+    "judge",
+    "assistant_chat",
+    "agent_drafts",
+    "optimizer",
+  ].map((element) => ({ element, group: "workflow", default_deployment: `default-${element}` })),
+};
+const server = setupServer(http.get("*/api/v0/llm-catalog", () => HttpResponse.json(catalog)));
+beforeAll(() => server.listen());
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+function segment(order: number): SegmentSettings {
+  return {
+    enabled: true,
+    order,
+    agent: defaultSegmentAgent(),
+    monitoring: defaultSegmentMonitoring(),
+  } as unknown as SegmentSettings;
+}
+
+function Harness({ evaluation = false }: { evaluation?: boolean }) {
+  const [segments, setSegments] = useState<Record<string, SegmentSettings>>({
+    digital: segment(0),
+    tarjetas: segment(1),
+  });
+  const [version, setVersion] = useState<Record<string, string | null>>({ detector: "preciso" });
+  const Tab = evaluation ? SegmentEvaluationTab : SegmentAgentTab;
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <Tab
+        value={segments}
+        onChange={(code, patch) =>
+          setSegments((current) => ({ ...current, [code]: { ...current[code], ...patch } }))
+        }
+        channelLabels={{ digital: "Canales digitales", tarjetas: "Tarjetas" }}
+        versionLlmSelection={version}
+        onVersionLlmSelectionChange={setVersion}
+      />
+      <output data-testid="state">
+        {JSON.stringify({
+          digital: segments.digital.agent.llmSelection,
+          tarjetas: segments.tarjetas.agent.llmSelection,
+          version,
+        })}
+      </output>
+    </QueryClientProvider>
+  );
+}
+
+const state = () => JSON.parse(screen.getByTestId("state").textContent ?? "{}");
+
+describe("model of language next to each stage", () => {
+  it("chooses the detector model per segment and inherits the version's by default", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Detector" }));
+    const select = await screen.findByTestId("llm-select-detector");
+    expect(select).toHaveDisplayValue("Heredar de la versión: preciso (gpt-big)");
+    expect(screen.getByText(/Solo para el segmento Canales digitales/)).toBeInTheDocument();
+    await user.selectOptions(select, "rapido");
+    expect(state().digital).toEqual({ detector: "rapido" });
+    expect(state().tarjetas).toEqual({});
+    // The history research used inside the detector is version-wide.
+    await user.selectOptions(screen.getByTestId("llm-select-history_research"), "rapido");
+    expect(state().version).toEqual({ detector: "preciso", history_research: "rapido" });
+  });
+
+  it("puts the report model in the executor and the helpers at the end of Agente", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(await screen.findByTestId("llm-select-assistant_chat")).toBeInTheDocument();
+    expect(screen.getByTestId("llm-select-optimizer")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ejecutor" }));
+    expect(await screen.findByTestId("llm-select-report")).toBeInTheDocument();
+    expect(screen.getByTestId("llm-select-executor")).toBeInTheDocument();
+  });
+
+  it("puts the reasoning judge in Evaluación", async () => {
+    const user = userEvent.setup();
+    render(<Harness evaluation />);
+    await user.selectOptions(await screen.findByTestId("llm-select-judge"), "preciso");
+    expect(state().version.judge).toBe("preciso");
+  });
+});

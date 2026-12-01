@@ -460,6 +460,9 @@ export type SegmentAgentConfig = {
   // which is now the only model picker) - kept here only for wire-format
   // compatibility with the backend's AgentSettings.active_model_id.
   activeModelId: string | null;
+  // LLM per pipeline step for this segment (catalog name; null/absent =
+  // inherit the version's selection, then the step default).
+  llmSelection: Record<string, string | null>;
 };
 
 export type SegmentSettings = {
@@ -511,6 +514,7 @@ export const defaultSegmentAgent = (): SegmentAgentConfig => ({
   executor: defaultExecutorConfig(),
   activeFields: [],
   activeModelId: null,
+  llmSelection: {},
 });
 
 // Fallback only (mock/demo data below, and callers before the channel
@@ -539,20 +543,48 @@ export const defaultSegments = (): Record<SegmentCode, SegmentSettings> => ({
 // Builds a fresh draft's segments dict from the active channel catalog,
 // in catalog list order - the real "new configuration" path, once
 // channels have loaded (see configuracion.tsx's channelsQuery).
+// Reserved fallback segment (backend DEFAULT_SEGMENT_CODE): handles alerts
+// that match no channel segment. Always on, no filter, always last.
+export const DEFAULT_SEGMENT_CODE = "_default";
+export const DEFAULT_SEGMENT_LABEL = "Por defecto (sin segmento)";
+export const DEFAULT_SEGMENT_ORDER = 1_000_000;
+
+export const isDefaultSegment = (code: string) => code === DEFAULT_SEGMENT_CODE;
+
+/** Segments plus the fallback one, normalized (enabled, catch-all, last). */
+export const withDefaultSegment = (
+  segments: Record<SegmentCode, SegmentSettings>,
+): Record<SegmentCode, SegmentSettings> => {
+  const current = segments[DEFAULT_SEGMENT_CODE];
+  return {
+    ...segments,
+    [DEFAULT_SEGMENT_CODE]: {
+      ...current,
+      monitoring: current?.monitoring ?? defaultSegmentMonitoring(),
+      agent: current?.agent ?? defaultSegmentAgent(),
+      enabled: true,
+      filter: emptyFilterGroup(),
+      order: DEFAULT_SEGMENT_ORDER,
+    },
+  };
+};
+
 export const buildSegmentsFromChannels = (
   channels: { code: string }[],
 ): Record<SegmentCode, SegmentSettings> =>
-  Object.fromEntries(
-    channels.map((channel, index) => [
-      channel.code,
-      {
-        enabled: false,
-        filter: emptyFilterGroup(),
-        monitoring: defaultSegmentMonitoring(),
-        agent: defaultSegmentAgent(),
-        order: index,
-      },
-    ]),
+  withDefaultSegment(
+    Object.fromEntries(
+      channels.map((channel, index) => [
+        channel.code,
+        {
+          enabled: false,
+          filter: emptyFilterGroup(),
+          monitoring: defaultSegmentMonitoring(),
+          agent: defaultSegmentAgent(),
+          order: index,
+        },
+      ]),
+    ),
   );
 
 export type DayProfile = { id: string; name: string; description: string; hourly: number[] };
@@ -944,6 +976,7 @@ export const defaultSettings = (): ConfigSettings => ({
         },
         activeFields: ["Altamira", "Documento", "Celular", "Nombre del cliente", "Saldo"],
         activeModelId: null,
+        llmSelection: {},
       },
     },
   },

@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { defaultSegmentAgent, type SegmentAgentConfig } from "@/data/configs";
 import { Badge } from "@/components/ui/badge";
+import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
 import { SegmentAdversarialSection } from "./SegmentAdversarialSection";
 import { SegmentAnalystSection } from "./SegmentAnalystSection";
 import { SegmentClassificationSection } from "./SegmentClassificationSection";
@@ -90,14 +91,38 @@ const SUBTAB_META: {
    removed as a subtab here (item 8/9) - that content now lives globally,
    versioned, in Biblioteca -> Repositorio de Conocimiento. */
 
+// Pipeline element whose model each stage subtab chooses (per segment).
+const STAGE_ELEMENT: Partial<Record<AgentSubTab, string>> = {
+  profiling: "profiling",
+  detector: "detector",
+  detectorAdversarial: "detector_adversarial",
+  classification: "classification",
+  adversarial: "adversarial",
+  analyst: "analyst",
+  executor: "executor",
+};
+// Version-wide support components used inside a stage: shown there too.
+const STAGE_SUPPORT_ELEMENTS: Partial<Record<AgentSubTab, string[]>> = {
+  detector: ["history_research"],
+  classification: ["history_research"],
+  executor: ["report"],
+};
+
 export function SegmentAgentSection({
   value,
   onChange,
   disabled,
+  versionLlmSelection = {},
+  onVersionLlmSelectionChange,
+  segmentLabel,
 }: {
   value: SegmentAgentConfig;
   onChange: (patch: Partial<SegmentAgentConfig>) => void;
   disabled?: boolean;
+  /** The configuration version's selection (general.llm_selection). */
+  versionLlmSelection?: Record<string, string | null>;
+  onVersionLlmSelectionChange?: (next: Record<string, string | null>) => void;
+  segmentLabel?: string;
 }) {
   const [subtab, setSubtab] = useState<AgentSubTab>("deterministic");
   // Saved configurations created before the deterministic/rubric release
@@ -171,6 +196,35 @@ export function SegmentAgentSection({
           </Badge>
         )}
       </div>
+
+      {STAGE_ELEMENT[subtab] && (
+        <div className="space-y-2" data-testid="stage-models">
+          <LlmElementSelect
+            element={STAGE_ELEMENT[subtab]!}
+            value={value.llmSelection?.[STAGE_ELEMENT[subtab]!]}
+            inherited={versionLlmSelection[STAGE_ELEMENT[subtab]!]}
+            scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
+            disabled={disabled}
+            onChange={(name) =>
+              onChange({
+                llmSelection: { ...(value.llmSelection ?? {}), [STAGE_ELEMENT[subtab]!]: name },
+              })
+            }
+          />
+          {(STAGE_SUPPORT_ELEMENTS[subtab] ?? []).map((element) => (
+            <LlmElementSelect
+              key={element}
+              element={element}
+              value={versionLlmSelection[element]}
+              scope="Aplica a todos los segmentos de esta versión"
+              disabled={disabled || !onVersionLlmSelectionChange}
+              onChange={(name) =>
+                onVersionLlmSelectionChange?.({ ...versionLlmSelection, [element]: name })
+              }
+            />
+          ))}
+        </div>
+      )}
 
       {subtab === "deterministic" && (
         <SegmentDeterministicSection

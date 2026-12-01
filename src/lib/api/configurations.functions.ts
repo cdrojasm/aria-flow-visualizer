@@ -186,6 +186,8 @@ export type ApiAgentSettings = {
   executor: ApiExecutorConfig;
   active_fields: string[];
   active_model_id: string | null;
+  /** Per-segment model per pipeline step (empty = inherit the version's). */
+  llm_selection?: Record<string, string | null>;
 };
 
 export type ApiFilterCondition = {

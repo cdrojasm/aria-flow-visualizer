@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { historicalTierCodes, UNKNOWN_AMOUNT_TIER } from "@/lib/amountTiers";
+import { DEFAULT_SEGMENT_CODE, DEFAULT_SEGMENT_LABEL } from "@/data/configs";
 import { listChannelLibraryEntries } from "@/lib/api/channelLibrary.functions";
 import { listConfigurations } from "@/lib/api/configurations.functions";
 import { getMetricsOverview } from "@/lib/api/metrics.functions";
@@ -165,6 +166,7 @@ export function MetricsFilterBar({
 
   const segmentOptions: Option[] = [
     ...(segmentsQuery.data ?? []).map((c) => ({ value: c.code, label: c.name })),
+    { value: DEFAULT_SEGMENT_CODE, label: DEFAULT_SEGMENT_LABEL },
     { value: "unknown", label: "Sin segmento" },
   ];
   const configurationOptions: Option[] = [

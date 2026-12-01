@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
 import { type SegmentCode, type SegmentSettings } from "@/data/configs";
 import { SegmentAgentSection } from "./SegmentAgentSection";
 
@@ -14,11 +15,15 @@ export function SegmentAgentTab({
   onChange,
   channelLabels,
   disabled,
+  versionLlmSelection = {},
+  onVersionLlmSelectionChange,
 }: {
   value: Record<SegmentCode, SegmentSettings>;
   onChange: (code: SegmentCode, patch: Partial<SegmentSettings>) => void;
   channelLabels: Record<string, string>;
   disabled?: boolean;
+  versionLlmSelection?: Record<string, string | null>;
+  onVersionLlmSelectionChange?: (next: Record<string, string | null>) => void;
 }) {
   const orderedCodes = Object.keys(value).sort((a, b) => value[a].order - value[b].order);
   const [selected, setSelected] = useState<SegmentCode>(orderedCodes[0] ?? "");
@@ -29,7 +34,10 @@ export function SegmentAgentTab({
   return (
     <div className="space-y-6">
       <div className="sticky top-0 z-30 -mx-1 bg-background/95 py-2 backdrop-blur">
-        <div className="flex items-center gap-1 bg-card rounded-xl border border-border p-1.5 w-fit">
+        <div
+          data-testid="agent-segment-picker"
+          className="flex items-center gap-1 bg-card rounded-xl border border-border p-1.5 w-fit"
+        >
           {orderedCodes.map((code) => (
             <button
               key={code}
@@ -51,7 +59,34 @@ export function SegmentAgentTab({
         value={segment.agent}
         onChange={(patch) => onChange(selected, { agent: { ...segment.agent, ...patch } })}
         disabled={disabled}
+        versionLlmSelection={versionLlmSelection}
+        onVersionLlmSelectionChange={onVersionLlmSelectionChange}
+        segmentLabel={channelLabels[selected] ?? selected}
       />
+
+      {/* Models of the agent's own helpers: one choice for the whole version. */}
+      <section className="space-y-2" data-testid="assistant-models">
+        <div className="px-1">
+          <h2 className="text-[15px] font-semibold text-text-primary">
+            Modelos del asistente y del optimizador
+          </h2>
+          <p className="mt-0.5 text-[12px] text-text-secondary">
+            Aplican a toda la versión de configuración, no a un segmento.
+          </p>
+        </div>
+        {["assistant_chat", "agent_drafts", "optimizer"].map((element) => (
+          <LlmElementSelect
+            key={element}
+            element={element}
+            value={versionLlmSelection[element]}
+            scope="Aplica a toda la versión"
+            disabled={disabled || !onVersionLlmSelectionChange}
+            onChange={(name) =>
+              onVersionLlmSelectionChange?.({ ...versionLlmSelection, [element]: name })
+            }
+          />
+        ))}
+      </section>
     </div>
   );
 }

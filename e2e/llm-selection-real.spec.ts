@@ -92,7 +92,10 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   };
   const principal = catalog.entries.find((entry) => entry.name === "GPT-5.2");
   const alterno = catalog.entries.find((entry) => entry.name === "GPT-5 mini");
-  expect(principal && alterno, "LLM_CATALOG local debe traer 'GPT-5.2' y 'GPT-5 mini'").toBeTruthy();
+  expect(
+    principal && alterno,
+    "LLM_CATALOG local debe traer 'GPT-5.2' y 'GPT-5 mini'",
+  ).toBeTruthy();
   expect(catalog.elements.map((e) => e.element)).toEqual(
     expect.arrayContaining([
       "profiling",
@@ -117,6 +120,9 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
     await request.get(`${baseURL}/api/v0/configurations/active`, { headers: channelHeaders })
   ).json()) as Json;
   const configName = `E2E llm ${randomUUID()}`;
+  // The model is chosen per segment. The seed copies the active segments as
+  // they are (possibly all disabled): an alert that matches no channel lands in
+  // the default segment the API adds to every version.
   const seedResponse = await request.post(`${baseURL}/api/v0/configurations`, {
     headers: channelHeaders,
     data: {
@@ -130,6 +136,8 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   });
   expect(seedResponse.status(), await seedResponse.text()).toBe(201);
   const seed = (await seedResponse.json()) as Json;
+  expect(Object.keys(seed.segments)).toContain("_default");
+  expect(seed.segments._default.enabled).toBe(true);
 
   // Un nombre fuera del catálogo se rechaza al guardar (422), sin versión nueva.
   const invalid = await request.post(`${baseURL}/api/v0/configurations`, {
@@ -146,24 +154,32 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   });
   expect(invalid.status(), await invalid.text()).toBe(422);
 
-  // 3. UI: elegir modelos en Configuración > General y crear la versión.
-  await authenticatePage(page, managerToken);
+  // 3. UI: el channel manager elige el modelo de cada etapa en su segmento
+  //    (Agente) y el del juez en Evaluación; General ya no tiene selectores.
+  await authenticatePage(page, channelToken);
   await openConfiguration(page, configName);
   await page.getByRole("button", { name: /Crear nueva versión basada en/ }).click();
-  await page.getByRole("button", { name: "General", exact: true }).click();
-  await expect(page.getByText("Modelo de lenguaje por elemento")).toBeVisible();
-  for (const element of catalog.elements) {
-    await expect(page.getByTestId(`llm-select-${element.element}`)).toBeVisible();
+  await page.getByRole("button", { name: "Agente", exact: true }).click();
+  const segmentButtons = page.getByTestId("agent-segment-picker").getByRole("button");
+  const segmentCount = await segmentButtons.count();
+  expect(segmentCount).toBeGreaterThan(0);
+  for (let index = 0; index < segmentCount; index += 1) {
+    await segmentButtons.nth(index).click();
+    await page.getByRole("button", { name: "Detector", exact: true }).click();
+    await expect(page.getByTestId("llm-select-detector")).toHaveValue("");
+    await page.getByTestId("llm-select-detector").selectOption("GPT-5 mini");
   }
-  await expect(page.getByTestId("llm-select-detector")).toHaveValue("");
-  await page.getByTestId("llm-select-detector").selectOption("GPT-5 mini");
+  await expect(page.getByTestId("llm-select-assistant_chat")).toBeVisible();
+  await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   await page.getByTestId("llm-select-judge").selectOption("GPT-5.2");
   await page.getByRole("button", { name: "Crear versión", exact: true }).click();
-  await expect(page.getByText("General › llm selection › detector")).toBeVisible();
-  await expect(page.getByText("General › llm selection › judge")).toBeVisible();
   await page.getByRole("textbox", { name: "Escribe CONFIRMAR para guardar" }).fill("CONFIRMAR");
   await page.getByRole("button", { name: "Confirmar y guardar", exact: true }).click();
 
+  const segmentDetectors = (detail: Json) =>
+    Object.values(detail.segments as Record<string, Json>).map(
+      (segment) => segment.agent.llm_selection?.detector ?? null,
+    );
   await expect
     .poll(
       async () => {
@@ -181,11 +197,11 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
             { headers: channelHeaders },
           )
         ).json()) as Json;
-        return { version: latest.version, selection: detail.general.llm_selection };
+        return { judge: detail.general.llm_selection.judge, detectors: segmentDetectors(detail) };
       },
       { timeout: 60_000, intervals: [1_500] },
     )
-    .toMatchObject({ selection: { detector: "GPT-5 mini", judge: "GPT-5.2" } });
+    .toEqual({ judge: "GPT-5.2", detectors: Array(segmentCount).fill("GPT-5 mini") });
   const versionsNow = (await (
     await request.get(
       `${baseURL}/api/v0/configurations/${encodeURIComponent(seed.configuration_id)}`,
@@ -194,12 +210,21 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   ).json()) as Json[];
   const savedVersion = Math.max(...versionsNow.map((v) => v.version));
 
-  // La selección persiste al recargar.
+  // La selección persiste al recargar; el manager ya no ve los selectores en General.
   await page.reload();
   await openConfiguration(page, configName);
-  await page.getByRole("button", { name: "General", exact: true }).click();
+  await page.getByRole("button", { name: "Agente", exact: true }).click();
+  await page.getByRole("button", { name: "Detector", exact: true }).click();
   await expect(page.getByTestId("llm-select-detector")).toHaveValue("GPT-5 mini");
+  await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   await expect(page.getByTestId("llm-select-judge")).toHaveValue("GPT-5.2");
+  const managerPage = await page.context().newPage();
+  await authenticatePage(managerPage, managerToken);
+  await openConfiguration(managerPage, configName);
+  await managerPage.getByRole("button", { name: "General", exact: true }).click();
+  await expect(managerPage.getByTestId("llm-select-detector")).toHaveCount(0);
+  await expect(managerPage.getByText("Modelo de lenguaje por elemento")).toHaveCount(0);
+  await managerPage.close();
 
   // 4. UI: "Nueva prueba" con la versión guardada y un modelo elegido para el perfilamiento.
   const datasetName = `E2E_llm_${randomUUID().slice(0, 8)}`;
