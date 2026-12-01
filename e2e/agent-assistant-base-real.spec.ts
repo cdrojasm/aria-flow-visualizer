@@ -115,11 +115,14 @@ async function proposeAndConfirmFromChat(
     | "watchlist_element"
     | "channel"
     | "catalog_entry"
-    | "dataset_empty",
+    | "dataset_empty"
+    | "alert_schema_field",
   expectedTypeOrText: string,
 ) {
   const turn = await sendChatPrompt(page, prompt);
-  const draftPath = ["channel", "catalog_entry", "dataset_empty"].includes(kind)
+  const draftPath = ["channel", "catalog_entry", "dataset_empty", "alert_schema_field"].includes(
+    kind,
+  )
     ? "resource-drafts"
     : `${kind === "similar-case" ? "similar-case" : kind === "watchlist_element" ? "watchlist" : kind === "watchlist" ? "watchlist" : kind}-drafts`;
   const actionName =
@@ -131,9 +134,11 @@ async function proposeAndConfirmFromChat(
           ? "catálogo de configuración"
           : kind === "dataset_empty"
             ? "dataset vacío"
-            : kind === "channel"
-              ? "canal"
-              : kind;
+            : kind === "alert_schema_field"
+              ? "campo del esquema"
+              : kind === "channel"
+                ? "canal"
+                : kind;
   const draftRequestMatches = (request: { url(): string; method(): string }) =>
     request.url().includes(`/api/v0/agent/sessions/${encodeURIComponent(sessionId)}/`) &&
     request.method() === "POST";
@@ -189,9 +194,11 @@ async function proposeAndConfirmFromChat(
               ? "catálogo de configuración"
               : kind === "dataset_empty"
                 ? "dataset vacío"
-                : kind === "taxonomy"
-                  ? "taxonomía"
-                  : "watchlist";
+                : kind === "alert_schema_field"
+                  ? "campo del esquema de alertas"
+                  : kind === "taxonomy"
+                    ? "taxonomía"
+                    : "watchlist";
   await expect(page.getByTestId("side-drawer-aria-proposal")).toBeVisible();
   await expect(page.getByRole("heading", { name: `Borrador de ${draftTitle}` })).toBeVisible();
   const card = page
@@ -721,6 +728,63 @@ test("agent resource-drafts real: canal, catálogo y dataset vacío con aprobaci
     ).toBeTruthy();
   } finally {
     await context.close();
+  }
+});
+
+test("agent alert-schema-field real: campo del esquema como borrador con aprobación", async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const auth = { headers: { Authorization: `Bearer ${token}` } };
+  const fieldName = `aria_e2e_campo_${randomUUID().slice(0, 8)}`;
+  const activeBefore = await checked(
+    await api!.get("/api/v0/alert-schema/active", auth),
+    "leer esquema activo antes",
+  );
+  const context = await browser.newContext({ baseURL: "http://localhost" });
+  let draftVersion: number | null = null;
+  try {
+    const page = await context.newPage();
+    const sessionId = await openAssistantSession(page);
+    const created = await proposeAndConfirmFromChat(
+      page,
+      sessionId,
+      `Agrega al esquema de alertas un campo nuevo con field exacto ${fieldName}, type string, role label, data_source aric y description: desenlace de pruebas automatizadas.`,
+      "alert_schema_field",
+      fieldName,
+    );
+    expect(created.draft).toMatchObject({
+      field: fieldName,
+      type: "string",
+      role: "label",
+      data_source: "aric",
+    });
+    const [versionLabel, fieldId] = created.entityId.split(":");
+    draftVersion = Number(versionLabel.replace("v", ""));
+    const version = await checked(
+      await api!.get(`/api/v0/alert-schema/versions/${draftVersion}`, auth),
+      "leer borrador de esquema creado desde chat",
+    );
+    // Confirming only drafts: the schema stays a draft until someone proposes and approves it.
+    expect(version.status).toBe("draft");
+    const field = version.fields.find((entry: { id: string }) => entry.id === fieldId);
+    expect(field).toMatchObject({ field: fieldName, is_label: true, is_alert: false });
+    const activeAfter = await checked(
+      await api!.get("/api/v0/alert-schema/active", auth),
+      "leer esquema activo después",
+    );
+    expect(activeAfter?.version).toBe(activeBefore?.version);
+  } finally {
+    await context.close();
+    if (draftVersion !== null) {
+      // Propose + reject leaves the E2E field out of any future draft.
+      await api!
+        .post(`/api/v0/alert-schema/versions/${draftVersion}/propose`, auth)
+        .catch(() => undefined);
+      await api!
+        .post(`/api/v0/alert-schema/versions/${draftVersion}/reject`, auth)
+        .catch(() => undefined);
+    }
   }
 });
 
