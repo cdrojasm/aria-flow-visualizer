@@ -20,21 +20,84 @@
     <div class="agenda">
       <h3>Agenda</h3>
       <ol>
-        <li>Qué es ARIA <small>15 min</small></li>
+        <li>Agenda y objetivo del programa <small>10 min</small></li>
+        <li>Vocabulario común <small>10 min</small></li>
+        <li>Qué es ARIA y sus capacidades <small>15 min</small></li>
         <li>El camino de una alerta <small>20 min</small></li>
-        <li>Recorrido por la plataforma <small>25 min</small></li>
+        <li>Recorrido por la plataforma <small>20 min</small></li>
         <li>Leer el detalle de una alerta <small>15 min</small></li>
-        <li>Práctica y preguntas <small>15 min</small></li>
       </ol>
     </div>
   </div>
-  <aside class="notes"><p>Bienvenida. Primera de siete sesiones. Hoy nadie configura nada: el objetivo es compartir el mismo mapa mental de la plataforma y el mismo vocabulario. Las sesiones 3 y 4 se dividen por rol; de la 5 a la 7 se profundiza en el optimizador, la promoción a producción y la reversa de cambios.</p></aside>
+  <aside class="notes"><p>Bienvenida. Primera de siete sesiones. Hoy nadie configura nada: presentamos el programa completo, el vocabulario común y el mapa de la plataforma.</p></aside>
 </section>
 
-<section class="slide statement">
+<section class="slide" data-section="Programa">
+  <div class="head"><div class="eyebrow">Agenda del programa</div><h2>Siete sesiones, de entender a proteger</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:8%">#</th><th style="width:40%">Sesión</th><th style="width:34%">Audiencia</th><th>Duración</th></tr>
+      <tr><td class="a">1</td><td class="a">Plataforma · Parte 1 <span class="pill b">Hoy</span></td><td>Todos los roles</td><td>90 min</td></tr>
+      <tr><td class="a">2</td><td class="a">Roles, gobierno y flujo de trabajo</td><td>Todos los roles</td><td>90 min</td></tr>
+      <tr><td class="a">3</td><td class="a">Channel Manager y Manager</td><td>Channel, Manager, Release</td><td>120 min</td></tr>
+      <tr><td class="a">4</td><td class="a">Fraud Analyst, Ops y Data</td><td>Fraud, Ops, Data</td><td>120 min</td></tr>
+      <tr><td class="a">5</td><td class="a">Agente optimizador</td><td>Channel, Data, Release</td><td>90 min</td></tr>
+      <tr><td class="a">6</td><td class="a">Configuración, pruebas y promoción a producción</td><td>Channel, Manager, Release</td><td>120 min</td></tr>
+      <tr><td class="a">7</td><td class="a">Rollbacks, remarcación y otros</td><td>Todos los roles</td><td>90 min</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Las sesiones 1, 2 y 7 son para todos. La 3 y la 4 se dividen por rol. La 5 y la 6 son para quienes dirigen, preparan y aprueban cambios. Las siete cuentan una misma historia: la alerta de Ana, la versión v14 del segmento Digital y una sesión del optimizador.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Objetivo del programa</div><h2>Explicar las capacidades de ARIA a través de sus roles</h2>
+    <p class="lead">Cada capacidad se presenta desde quien la usa, con un ejemplo concreto que se ve en vivo en la plataforma.</p></div>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><div class="k">Manager · gobierna</div><p>Viernes sin analistas: ajusta la matriz y los respaldos sin tocar el criterio del agente.</p></div>
+      <div class="card"><div class="k">Channel Manager · dirige</div><p>Ajusta la rúbrica de dispositivos nuevos del segmento Digital en una nueva versión.</p></div>
+      <div class="card"><div class="k">Release Manager · aprueba</div><p>Revisa la evidencia de esa versión y aprueba su despliegue a producción.</p></div>
+      <div class="card"><div class="k">Data Analyst · prepara</div><p>Arma un dataset de tres meses del segmento Digital para probar el cambio.</p></div>
+      <div class="card"><div class="k">Fraud Analyst · resuelve</div><p>Toma la alerta de Ana y la bloquea con una nota que explica la evidencia.</p></div>
+      <div class="card"><div class="k">Ops Analyst · observa</div><p>Detecta que las escaladas se duplicaron justo después de un despliegue.</p></div>
+      <div class="card"><div class="k">Fraud Reviewer · confirma</div><p>Corrige la marca de una alerta cuando llega un contracargo.</p></div>
+      <div class="card hl"><div class="k">En cada sesión</div><p><b>Capacidad → rol → ejemplo en vivo.</b> Todos los casos son ficticios.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Este es el contrato del programa. Cada participante debería reconocerse en al menos una tarjeta. Los ejemplos reaparecen a lo largo de las siete sesiones: Ana en la 1, 4 y 7; la versión v14 en la 3, 6 y 7.</p></aside>
+</section>
+
+<section class="slide" data-section="Vocabulario">
+  <div class="head"><div class="eyebrow">Vocabulario común</div><h2>Los términos que usaremos todo el programa</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <table>
+        <tr><th style="width:38%">Término</th><th>Significado</th></tr>
+        <tr><td class="a">Segmento</td><td>Grupo de alertas con su propia configuración de etapas.</td></tr>
+        <tr><td class="a">Taxonomía</td><td>Categoría abstracta de fraude.</td></tr>
+        <tr><td class="a">Modus operandi</td><td>Patrón concreto de fraude, con su playbook.</td></tr>
+        <tr><td class="a">Playbook</td><td>Método de resolución y sus respaldos.</td></tr>
+        <tr><td class="a">Flag</td><td>Comportamiento asociado a modus operandi.</td></tr>
+        <tr><td class="a">Ancla numérica</td><td>Puntaje de riesgo que orienta el razonamiento del LLM.</td></tr>
+      </table>
+      <table>
+        <tr><th style="width:42%">Término</th><th>Significado</th></tr>
+        <tr><td class="a">Escalar</td><td>Derivar la alerta a un analista o voicebot.</td></tr>
+        <tr><td class="a">fraud_label</td><td>La marca real: fraude o no fraude.</td></tr>
+        <tr><td class="a">Maduración</td><td>Días hasta que la marca se considera estable.</td></tr>
+        <tr><td class="a">Falso positivo</td><td>Marcada fraude, resultó no fraude.</td></tr>
+        <tr><td class="a">Fraude no detectado</td><td>Marcada no fraude, resultó fraude.</td></tr>
+        <tr><td class="a">Llave de paso</td><td>Porcentaje de alertas que procesa ARIA.</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes"><p>Presentar el vocabulario antes de entrar a la plataforma, para que el resto de la sesión se entienda. Diferencia clave: el agente decide en minutos; el fraud_label es la verdad que confirma el equipo de fraude y puede cambiar (remarcación, sesión 7). Por eso los indicadores se leen con la ventana de maduración en mente. El ancla numérica no decide: le da al LLM una referencia cuantitativa para razonar.</p></aside>
+</section>
+
+<section class="slide statement" data-section="ARIA">
   <div class="eyebrow">Qué es ARIA</div>
   <h2>Un agente que revisa alertas de fraude a escala, decide con evidencia y deja a las personas en lo que importa.</h2>
-  <p class="lead">Reglas, perfilado, un modelo XGBoost, un LLM con herramientas y una revisión adversarial convergen en una decisión explicable. Lo que no puede resolver con seguridad lo escala a un analista o a un voicebot.</p>
+  <p class="lead">Reglas y perfilado preparan el contexto; un puntaje de riesgo sirve de ancla numérica para que un LLM con herramientas razone sobre la evidencia; una revisión adversarial cuestiona la decisión. Lo que no puede resolver con seguridad lo escala a un analista o a un voicebot.</p>
   <aside class="notes"><p>ARIA no reemplaza al analista: filtra y resuelve lo que puede resolver con evidencia y escala el resto. Tres ideas para repetir todo el programa: decide con evidencia, opera con control (aprobaciones, cupos, playbooks) y mejora con medición. Lo que ARIA NO hace: no se promueve a sí mismo a producción y nadie aprueba sus propios cambios.</p></aside>
 </section>
 
@@ -42,7 +105,7 @@
   <div class="head"><div class="eyebrow">Mapa de capacidades</div><h2>Seis capacidades, un mismo ciclo</h2></div>
   <div class="body">
     <div class="grid g3">
-      <div class="card"><div class="ico">◎</div><h3>Revisión de alertas</h3><p class="m">Reglas, perfilado, modelo, LLM y revisión adversarial producen una decisión explicable.</p></div>
+      <div class="card"><div class="ico">◎</div><h3>Revisión de alertas</h3><p class="m">Reglas, perfilado, ancla numérica, LLM y revisión adversarial producen una decisión explicable.</p></div>
       <div class="card"><div class="ico g">↳</div><h3>Resolución operativa</h3><p class="m">ARIA, analista o voicebot según el playbook del modus operandi, con cupos en vivo.</p></div>
       <div class="card"><div class="ico a">▤</div><h3>Monitoreo</h3><p class="m">Dashboard, Monitor del Agente e Histórico, con métricas exactas y auditoría.</p></div>
       <div class="card"><div class="ico v">⚑</div><h3>Gobierno</h3><p class="m">Configuración versionada, esquema, catálogos y biblioteca con aprobación.</p></div>
@@ -60,14 +123,14 @@
     <div class="flow">
       <div class="step"><span class="n">01</span><div class="t">Llega el evento</div><div class="d">Alerta de ARIC asignada a un segmento.</div></div>
       <div class="step"><span class="n">02</span><div class="t">Reglas y perfilado</div><div class="d">Reglas deterministas y perfil de usuario y transacción.</div></div>
-      <div class="step"><span class="n">03</span><div class="t">Modelo</div><div class="d">XGBoost puntúa el riesgo.</div></div>
+      <div class="step"><span class="n">03</span><div class="t">Ancla numérica</div><div class="d">Un puntaje de riesgo que orienta al LLM.</div></div>
       <div class="step hl"><span class="n">04</span><div class="t">Agente LLM</div><div class="d">Rúbricas, biblioteca, casos similares y watchlists.</div></div>
       <div class="step hl"><span class="n">05</span><div class="t">Adversarial</div><div class="d">Cuestiona la decisión; la objeción queda registrada.</div></div>
       <div class="step"><span class="n">06</span><div class="t">Resolución</div><div class="d">Playbook: ARIA, analista o voicebot. Se documenta.</div></div>
     </div>
     <div class="why"><span class="k">Clave</span>Si el agente está apagado o la llave de paso no envía la alerta a ARIA, la alerta se escala directo a un analista. Nada se pierde: queda registrada.</div>
   </div>
-  <aside class="notes"><p>Paso 1: el segmento se define con condiciones AND/OR sobre el evento. Paso 3: el modelo da un puntaje, no una decisión. Paso 4: el LLM consulta la biblioteca de modus operandi y casos similares. Paso 5: la revisión adversarial es el mismo agente con otro objetivo; si objeta, el paso se reejecuta con la objeción. Paso 6: el playbook define el método de resolución y sus respaldos.</p></aside>
+  <aside class="notes"><p>Paso 1: el segmento se define con condiciones AND/OR sobre el evento. Paso 3: el puntaje no decide; es un ancla numérica que el LLM usa como referencia junto con la evidencia, para que su razonamiento no dependa solo del texto. Paso 4: el LLM consulta la biblioteca de modus operandi y casos similares. Paso 5: la revisión adversarial es el mismo agente con otro objetivo; si objeta, el paso se reejecuta con la objeción. Paso 6: el playbook define el método de resolución y sus respaldos.</p></aside>
 </section>
 
 <section class="slide">
@@ -114,7 +177,7 @@
       <tr><td class="a">Monitor del Agente</td><td>¿Qué tan bien decide el agente? Errores, latencia, tokens, calidad.</td></tr>
       <tr><td class="a">Testing</td><td>¿Cómo se comporta una configuración sobre datos controlados?</td></tr>
       <tr><td class="a">Biblioteca</td><td>¿Qué conocimiento consulta el agente?</td></tr>
-      <tr><td class="a">Modelos</td><td>¿Qué modelo XGBoost puntúa y con qué features?</td></tr>
+      <tr><td class="a">Modelos</td><td>¿Qué modelo genera el ancla numérica y con qué features?</td></tr>
       <tr><td class="a">Configuración · Respaldos</td><td>¿Cómo está armado ARIA y cómo se recupera un estado anterior?</td></tr>
     </table>
   </div>
@@ -186,43 +249,9 @@
   <aside class="notes"><p>Datos ficticios. Preguntar: ¿qué pasa si el voicebot no tiene slots libres? El playbook define el respaldo, normalmente la cola de analistas. ¿Y si no hay analistas en la matriz? La alerta espera y el Dashboard lo muestra; lo vigila el Ops Analyst (sesión 4).</p></aside>
 </section>
 
-<section class="slide" data-section="Cierre">
-  <div class="head"><div class="eyebrow">Vocabulario común</div><h2>Diez términos para todo el programa</h2></div>
-  <div class="body">
-    <div class="grid g2">
-      <table>
-        <tr><th style="width:38%">Término</th><th>Significado</th></tr>
-        <tr><td class="a">Segmento</td><td>Grupo de alertas con su propia configuración de etapas.</td></tr>
-        <tr><td class="a">Taxonomía</td><td>Categoría abstracta de fraude.</td></tr>
-        <tr><td class="a">Modus operandi</td><td>Patrón concreto de fraude, con su playbook.</td></tr>
-        <tr><td class="a">Playbook</td><td>Método de resolución y sus respaldos.</td></tr>
-        <tr><td class="a">Flag</td><td>Comportamiento asociado a modus operandi.</td></tr>
-      </table>
-      <table>
-        <tr><th style="width:42%">Término</th><th>Significado</th></tr>
-        <tr><td class="a">fraud_label</td><td>La marca real: fraude o no fraude.</td></tr>
-        <tr><td class="a">Maduración</td><td>Días hasta que la marca se considera estable.</td></tr>
-        <tr><td class="a">Falso positivo</td><td>Marcada fraude, resultó no fraude.</td></tr>
-        <tr><td class="a">Fraude no detectado</td><td>Marcada no fraude, resultó fraude.</td></tr>
-        <tr><td class="a">Llave de paso</td><td>Porcentaje de alertas que procesa ARIA.</td></tr>
-      </table>
-    </div>
-  </div>
-  <aside class="notes"><p>Diferencia clave: el agente decide en minutos; el fraud_label es la verdad que confirma el equipo de fraude y puede cambiar (remarcación, sesión 7). Por eso los indicadores se leen con la ventana de maduración en mente.</p></aside>
-</section>
 
-<section class="slide">
-  <div class="head"><div class="eyebrow">Práctica · 15 minutos</div><h2>Encuentre una alerta y explique la decisión</h2></div>
-  <div class="body">
-    <div class="grid g2">
-      <div class="card"><div class="k">Ejercicio</div><ol><li>Ingrese y anote los módulos que ve.</li><li>Abra una alerta resuelta en Histórico o En proceso.</li><li>Identifique segmento, método del playbook y acción ejecutada.</li><li>Explique en una frase por qué el agente decidió así.</li></ol></div>
-      <div class="card hl"><div class="k">Preguntas de chequeo</div><ul><li>¿Qué diferencia hay entre la decisión del agente y el fraud_label?</li><li>¿Qué pasa con una alerta si el agente está apagado?</li><li>¿Para qué sirve la revisión adversarial?</li><li>¿Dónde vería si la cola de analistas está creciendo?</li></ul></div>
-    </div>
-  </div>
-  <aside class="notes"><p>Respuestas: 1) La decisión es lo resuelto; el fraud_label es la verdad confirmada, que puede corregirse. 2) Se escala directo a un analista y queda registrada. 3) Cuestiona la decisión con otro objetivo para reducir errores. 4) En el Dashboard (alertas por estado) y en En proceso.</p></aside>
-</section>
 
-<section class="slide statement">
+<section class="slide statement" data-section="Cierre">
   <div class="eyebrow">Cierre</div>
   <h2>ARIA decide con evidencia, opera con control y mejora con medición.</h2>
   <p class="lead">Próxima sesión: Plataforma Parte 2 — los siete roles, el gobierno de los cambios y el flujo de trabajo entre personas.</p>
