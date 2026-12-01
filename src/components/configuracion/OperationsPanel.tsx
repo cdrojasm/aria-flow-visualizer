@@ -20,6 +20,8 @@ import { Field, LimitField } from "@/components/configuracion/shared/FormControl
 import { ResolutionMethodPicker } from "@/components/configuracion/shared/ResolutionMethodPicker";
 import type { SamplingIntervalUnit } from "@/data/configs";
 import { useRole } from "@/hooks/useRole";
+import { formatAlertAge } from "@/lib/alertAge";
+import { EXPIRY_MAX_MINUTES, validateExpiryLimits } from "@/lib/expiryLimits";
 import { validateAmountTiers } from "@/lib/amountTiers";
 import {
   getOperationalSettings,
@@ -56,6 +58,10 @@ const SETTING_LABELS: Record<string, string> = {
   maturing_days: "Ventana de maduración",
   expected_coverage_pct: "Cobertura esperada de fraude",
   stable_months: "Meses hasta estabilidad",
+  escalated_overdue_minutes: "Escaladas: vencida a los",
+  escalated_auto_close_minutes: "Escaladas: autocierre a los",
+  stuck_overdue_minutes: "Atascadas: vencida a los",
+  stuck_auto_close_minutes: "Atascadas: autocierre a los",
 };
 
 function settingLabel(path: string): string {
@@ -79,12 +85,46 @@ function formatValue(value: unknown, path?: string): string {
     const percent = path === "reasoning_evaluation_sample_rate" ? value * 100 : value;
     return `${percent.toLocaleString("es-CO", { maximumFractionDigits: 2 })}%`;
   }
+  if (path?.endsWith("_minutes") && typeof value === "number") {
+    return value === 0 ? "desactivado" : formatAlertAge(value);
+  }
   if (path === "agent_traffic_pct" && typeof value === "number") {
     return `${value.toLocaleString("es-CO", { maximumFractionDigits: 1 })}%`;
   }
   if (typeof value === "object") return "(editado)";
   return String(value);
 }
+
+const EXPIRY_FIELDS: {
+  key:
+    | "escalatedOverdueMinutes"
+    | "escalatedAutoCloseMinutes"
+    | "stuckOverdueMinutes"
+    | "stuckAutoCloseMinutes";
+  label: string;
+  hint: string;
+}[] = [
+  {
+    key: "escalatedOverdueMinutes",
+    label: "Escaladas: marcar vencida",
+    hint: "Con analista pendiente y sin atender.",
+  },
+  {
+    key: "escalatedAutoCloseMinutes",
+    label: "Escaladas: autocierre",
+    hint: "Nunca si un analista la está atendiendo.",
+  },
+  {
+    key: "stuckOverdueMinutes",
+    label: "Atascadas: marcar vencida",
+    hint: "Recibidas o en proceso que no avanzan.",
+  },
+  {
+    key: "stuckAutoCloseMinutes",
+    label: "Atascadas: autocierre",
+    hint: "Se cierra por procesamiento detenido.",
+  },
+];
 
 function Toggle({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
   return (
@@ -244,7 +284,13 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
     Number.isInteger(draft.stableMonths) &&
     draft.stableMonths >= 0 &&
     draft.stableMonths <= 120;
-  const canSave = dirty && tierErrors.length === 0 && sampleRateValid && maturationValid;
+  const expiryErrors = validateExpiryLimits(draft);
+  const canSave =
+    dirty &&
+    tierErrors.length === 0 &&
+    sampleRateValid &&
+    maturationValid &&
+    expiryErrors.length === 0;
   const patch = (changes: Partial<OperationalSettings>) =>
     setDraft((prev) => (prev ? { ...prev, ...changes } : prev));
   const capacity = capacityQuery.data;
@@ -604,6 +650,52 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
             </div>
           </div>
         </section>
+
+        <Section
+          title="Vencimiento de alertas"
+          description="Ninguna alerta debería quedar abierta mucho tiempo. Al superar el primer plazo se marca como vencida y pasa al frente de la cola; al superar el segundo se cierra sola con el motivo de autocierre, sin cambiar su marca de fraude. Los plazos cuentan desde la llegada. 0 desactiva esa etapa."
+        >
+          <div className="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-4">
+            {EXPIRY_FIELDS.map((f) => (
+              <Field key={f.key} label={f.label} hint={f.hint}>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    aria-label={f.label}
+                    min={0}
+                    max={EXPIRY_MAX_MINUTES}
+                    step={1}
+                    value={Number.isFinite(draft[f.key]) ? draft[f.key] : ""}
+                    onChange={(e) =>
+                      patch({
+                        [f.key]: e.target.value.trim() === "" ? Number.NaN : Number(e.target.value),
+                      })
+                    }
+                    className="w-24 h-8 rounded-md border border-border px-2 text-[13px] tabular-nums focus:outline-none focus:border-primary"
+                  />
+                  <span className="text-[12px] text-text-secondary whitespace-nowrap">
+                    min
+                    {Number.isFinite(draft[f.key]) && draft[f.key] >= 60
+                      ? ` · ${formatAlertAge(draft[f.key])}`
+                      : draft[f.key] === 0
+                        ? " · desactivado"
+                        : ""}
+                  </span>
+                </div>
+              </Field>
+            ))}
+            {expiryErrors.length > 0 && (
+              <ul
+                data-testid="expiry-errors"
+                className="md:col-span-2 xl:col-span-4 space-y-0.5 text-[12px] text-danger"
+              >
+                {expiryErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Section>
 
         <Section
           title="Rangos de monto"

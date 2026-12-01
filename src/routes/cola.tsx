@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ChevronRight, Hand, Loader2, Users } from "lucide-react";
+import { AlarmClock, ChevronRight, Hand, Loader2, Users } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { FilterBar, PageHeader } from "@/components/PageHeader";
 import { RefreshControl } from "@/components/RefreshControl";
@@ -34,6 +34,7 @@ import {
   type InProcessAlert,
 } from "@/lib/api/operations.functions";
 import { STEP_LABELS } from "@/lib/alertSteps";
+import { formatAlertAge, isOverdue, overdueHint } from "@/lib/alertAge";
 import { CapabilityInfo, QueueFunnelDiagram } from "@/components/aria/CapabilityInfo";
 
 export const Route = createFileRoute("/cola")({
@@ -56,6 +57,9 @@ type BaseRow = {
   userId: string;
   arrival: string;
   queueMinutes: number;
+  // Flagged by the backend's expiry sweep: past its overdue limit and still open.
+  overdue: boolean;
+  overdueHint: string;
   amount: string;
   canal: Canal;
   subcanal: string;
@@ -94,7 +98,10 @@ function num(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-type AlertPayload = Pick<AnalystQueueAlert, "alert_id" | "customer_id" | "created_at" | "input">;
+type AlertPayload = Pick<
+  AnalystQueueAlert,
+  "alert_id" | "customer_id" | "created_at" | "input" | "expiry"
+>;
 
 // Maps an alert's canonical payload onto the columns both tables share.
 // Payload shape follows ARIC's event (amount.baseValue, channel,
@@ -129,6 +136,8 @@ function toBaseRow(
     userId: alert.customer_id ?? "—",
     arrival: created.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
     queueMinutes: Math.max(0, Math.round((Date.now() - created.getTime()) / 60000)),
+    overdue: isOverdue(alert.expiry),
+    overdueHint: overdueHint(alert.expiry),
     amount:
       amount === null
         ? "—"
@@ -239,13 +248,24 @@ const baseColumns = <T extends BaseRow & { alertId: string }>(): Record<
   queueMinutes: {
     key: "queueMinutes",
     label: "Tiempo en cola",
-    minWidth: 120,
+    minWidth: 150,
     sortValue: (r) => r.queueMinutes,
     render: (r) => (
-      <span
-        className={`font-medium tabular-nums whitespace-nowrap ${r.queueMinutes >= QUEUE_THRESHOLD ? "text-danger" : "text-text-secondary"}`}
-      >
-        {r.queueMinutes} min
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <span
+          className={`font-medium tabular-nums ${r.queueMinutes >= QUEUE_THRESHOLD ? "text-danger" : "text-text-secondary"}`}
+        >
+          {formatAlertAge(r.queueMinutes)}
+        </span>
+        {r.overdue && (
+          <span
+            data-testid="alert-overdue-badge"
+            title={r.overdueHint}
+            className="inline-flex items-center px-1.5 py-0.5 rounded bg-danger/10 text-danger text-[10px] font-semibold uppercase tracking-wide"
+          >
+            Vencida
+          </span>
+        )}
       </span>
     ),
   },
@@ -376,6 +396,21 @@ const pendingColumns = (): DataTableColumn<PendingRow>[] => {
   ];
 };
 
+// How many alerts of the table are past their overdue limit (hidden at 0).
+function OverdueChip({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span
+      data-testid="overdue-count"
+      className="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1 text-[12px] font-medium text-danger"
+      title="Alertas que superaron el plazo configurado en Configuración → Operación"
+    >
+      <AlarmClock className="h-3.5 w-3.5" />
+      {count} {count === 1 ? "vencida" : "vencidas"}
+    </span>
+  );
+}
+
 function ColaPage() {
   const [mainTab, setMainTab] = useState<"pending" | "proceso">("pending");
   const { lastRefresh, refresh } = useAutoRefresh();
@@ -441,11 +476,13 @@ function ColaPage() {
   const procesoCols = useMemo(procesoColumns, []);
   const pendingCols = useMemo(pendingColumns, []);
 
+  const overdueProceso = filteredProceso.filter((r) => r.overdue).length;
+  const overduePending = filteredPending.filter((r) => r.overdue).length;
   const activeCount = mainTab === "proceso" ? filteredProceso.length : filteredPending.length;
 
   return (
     <DashboardLayout>
-      <div className="px-8 py-6">
+      <div className="px-8 py-3">
         <PageHeader
           title={
             <span className="inline-flex items-center gap-1.5">
@@ -507,6 +544,7 @@ function ColaPage() {
             isLoading={inProcessQuery.isLoading}
             loadingLabel="Cargando alertas en proceso…"
             emptyLabel="ARIA no tiene alertas en análisis en este momento."
+            headerExtra={<OverdueChip count={overdueProceso} />}
             error={
               inProcessQuery.isError && (
                 <p className="px-5 py-3 text-[13px] text-danger">
@@ -539,16 +577,19 @@ function ColaPage() {
             loadingLabel="Cargando cola…"
             emptyLabel="No hay alertas escaladas esperando a un analista."
             headerExtra={
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12px] text-text-secondary"
-                title="Matriz de analistas para la hora actual menos los que están atendiendo una alerta"
-              >
-                <Users className="h-3.5 w-3.5" />
-                {analysts
-                  ? analysts.status === "unavailable"
-                    ? "Analistas apagados"
-                    : `${analysts.available} / ${analysts.total ?? 0} analistas libres`
-                  : "—"}
+              <span className="inline-flex items-center gap-2">
+                <OverdueChip count={overduePending} />
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12px] text-text-secondary"
+                  title="Matriz de analistas para la hora actual menos los que están atendiendo una alerta"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  {analysts
+                    ? analysts.status === "unavailable"
+                      ? "Analistas apagados"
+                      : `${analysts.available} / ${analysts.total ?? 0} analistas libres`
+                    : "—"}
+                </span>
               </span>
             }
             error={

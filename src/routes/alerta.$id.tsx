@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlarmClock,
   AlertTriangle,
   ArrowRight,
   Check,
@@ -41,6 +42,7 @@ import {
   type AnalystResolution,
 } from "@/lib/api/operations.functions";
 import { STEP_LABELS } from "@/lib/alertSteps";
+import { AUTO_CLOSE_REASON_LABELS, formatAlertAge } from "@/lib/alertAge";
 import { RESOLUTION_TAG_LABELS, type ResolutionTag } from "@/data/configs";
 
 export const Route = createFileRoute("/alerta/$id")({
@@ -180,8 +182,32 @@ function ResumenTab({
 
   const resolution = detail.analyst_resolution;
 
+  const autoClosed = detail.expiry?.auto_closed_at ? detail.expiry : null;
+
   return (
     <div className="max-w-[1180px] space-y-6">
+      {autoClosed && (
+        <section
+          data-testid="alert-auto-closed"
+          className="rounded-xl border border-warning/40 bg-warning/5 px-5 py-3 space-y-1"
+        >
+          <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-warning">
+            <AlarmClock className="h-4 w-4" /> Autocerrada por vencimiento
+          </div>
+          <p className="text-[13px] text-text-primary">
+            {AUTO_CLOSE_REASON_LABELS[autoClosed.auto_close_reason ?? ""] ??
+              "Superó el plazo máximo abierta"}
+            {autoClosed.auto_close_after_minutes
+              ? ` (${formatAlertAge(autoClosed.auto_close_after_minutes)} desde su llegada)`
+              : ""}
+            .
+          </p>
+          <p className="text-[12px] text-text-secondary">
+            {new Date(autoClosed.auto_closed_at!).toLocaleString("es-CO")} · No es una decisión: la
+            marca de fraude no cambió.
+          </p>
+        </section>
+      )}
       {resolution && (
         <section
           data-testid="analyst-resolution"
@@ -353,7 +379,13 @@ function RazonamientoTab({
       <AlertFlowDiagrams
         steps={detail.steps}
         status={detail.status}
-        decision={String(stepOutput(detail, "analyst").decision ?? stepOutput(detail, "detector_adversarial").decision ?? "") || undefined}
+        decision={
+          String(
+            stepOutput(detail, "analyst").decision ??
+              stepOutput(detail, "detector_adversarial").decision ??
+              "",
+          ) || undefined
+        }
         executedAction={String(stepOutput(detail, "executor").executed_action ?? "") || undefined}
         analystResolved={Boolean(detail.analyst_resolution)}
       />

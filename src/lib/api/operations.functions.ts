@@ -35,6 +35,12 @@ export type ApiOperationalSettings = {
   queue_rule_filter_mode: ListMembershipMode;
   queue_allowed_triggered_rules: string[];
   queue_discard_behavior: ApiShortageBehavior;
+  // Minutes an alert may stay open before it is flagged overdue / closed
+  // automatically (0 = that stage is off). Counted from the alert's creation.
+  escalated_overdue_minutes: number;
+  escalated_auto_close_minutes: number;
+  stuck_overdue_minutes: number;
+  stuck_auto_close_minutes: number;
   max_test_instances: number;
   max_concurrent_experiments: number;
   experiment_timeout_minutes: number;
@@ -75,6 +81,10 @@ export type OperationalSettings = {
   queueRuleFilterMode: ListMembershipMode;
   queueAllowedTriggeredRules: string[];
   queueDiscardBehavior: ShortageBehavior;
+  escalatedOverdueMinutes: number;
+  escalatedAutoCloseMinutes: number;
+  stuckOverdueMinutes: number;
+  stuckAutoCloseMinutes: number;
   amountTiers: AmountTier[];
   reasoningEvaluationSampleRate: number;
   maturingDays: number;
@@ -117,6 +127,10 @@ export function operationalSettingsFromApi(api: ApiOperationalSettings): Operati
       resolutionTag: api.queue_discard_behavior.resolution_tag,
       resolutionMethodId: api.queue_discard_behavior.resolution_method_id,
     },
+    escalatedOverdueMinutes: api.escalated_overdue_minutes ?? 60,
+    escalatedAutoCloseMinutes: api.escalated_auto_close_minutes ?? 1440,
+    stuckOverdueMinutes: api.stuck_overdue_minutes ?? 15,
+    stuckAutoCloseMinutes: api.stuck_auto_close_minutes ?? 120,
     amountTiers: (api.amount_tiers ?? []).map((tier) => ({
       code: tier.code,
       label: tier.label,
@@ -164,6 +178,10 @@ export function operationalSettingsToApi(s: OperationalSettings): ApiOperational
       resolution_tag: s.queueDiscardBehavior.resolutionTag,
       resolution_method_id: s.queueDiscardBehavior.resolutionMethodId ?? null,
     },
+    escalated_overdue_minutes: s.escalatedOverdueMinutes,
+    escalated_auto_close_minutes: s.escalatedAutoCloseMinutes,
+    stuck_overdue_minutes: s.stuckOverdueMinutes,
+    stuck_auto_close_minutes: s.stuckAutoCloseMinutes,
     // Always the full list.
     // when it actually differs from the stored one.
     amount_tiers: s.amountTiers.map((tier) => ({
@@ -252,6 +270,18 @@ export type ResourceReservation = {
   detail: Record<string, unknown>;
 };
 
+// Expiry bookkeeping the backend keeps on an alert (null while it is within
+// its limits): flagged overdue and/or closed automatically.
+export type AlertExpiry = {
+  overdue_at: string | null;
+  overdue_after_minutes: number | null;
+  auto_closed_at: string | null;
+  // "escalated_unattended" | "stuck_processing"
+  auto_close_reason: string | null;
+  auto_close_after_minutes: number | null;
+  previous_status: string | null;
+};
+
 export type AnalystQueueAlert = {
   alert_id: string;
   event_id: string;
@@ -266,6 +296,7 @@ export type AnalystQueueAlert = {
   history_prev_alerta: Record<string, unknown>[];
   agent_output: Record<string, unknown>;
   reservation: ResourceReservation | null;
+  expiry: AlertExpiry | null;
 };
 
 export type AlertStep = {
@@ -299,6 +330,7 @@ export type InProcessAlert = {
   schema_version: number | null;
   input: Record<string, unknown>;
   workflow_status: string | null;
+  expiry: AlertExpiry | null;
   // Workflow step running now; null before the workflow starts.
   current_step: string | null;
 };
