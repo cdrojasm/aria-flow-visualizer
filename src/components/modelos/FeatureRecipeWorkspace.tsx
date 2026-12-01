@@ -14,6 +14,7 @@ import { WarningAlert } from "@/components/configuracion/shared/FormControls";
 import type { AlertSchemaVersion } from "@/lib/api/alertSchema.functions";
 import { SchemaFieldPicker } from "./feature/FieldPicker";
 import { GenerationReview } from "./feature/GenerationReview";
+import { InWatchlistStepEditor } from "./feature/InWatchlistStepEditor";
 import {
   createFieldMappings,
   isPremarked,
@@ -80,6 +81,7 @@ const operations: Record<string, string> = {
   to_array: "Convertir a lista",
   to_boolean: "Convertir a booleano",
   fill_missing: "Reemplazar ausentes",
+  in_watchlist: "Está en watchlist",
 };
 const operationHelp: Record<string, string> = {
   select: "Conserva un campo del objeto o de cada evento.",
@@ -108,6 +110,8 @@ const operationHelp: Record<string, string> = {
   to_array: "Convierte texto delimitado (o JSON ya parseado) en una lista de valores.",
   to_boolean: "Convierte un número (≠0) o una lista de valores verdaderos en verdadero/falso.",
   fill_missing: "Reemplaza null, campos ausentes y texto vacío antes de los pasos siguientes.",
+  in_watchlist:
+    "Verdadero si el valor está en alguna de las watchlists elegidas en la fecha del evento.",
 };
 // Fallback catalog, used only until GET /models/features/operations
 // resolves (or if it fails) - see FeatureOperationCapability. The live
@@ -140,6 +144,7 @@ const DEFAULT_OPERATION_CAPABILITIES: FeatureOperationCapability[] = [
   { id: "to_array", consumes: "scalar", produces: "array", skips_on_missing_input: true },
   { id: "to_boolean", consumes: "scalar", produces: "unknown", skips_on_missing_input: true },
   { id: "fill_missing", consumes: "scalar", produces: "unknown", skips_on_missing_input: false },
+  { id: "in_watchlist", consumes: "scalar", produces: "unknown", skips_on_missing_input: true },
 ];
 const DEFAULT_OUTPUT_TYPES = ["number", "string", "boolean"];
 const outputTypeLabels: Record<string, string> = {
@@ -372,6 +377,7 @@ function defaultStep(operation: string): RecipeStep {
         }
       : {}),
     ...(operation === "fill_missing" ? { value: "NA", treat_blank_string_as_missing: true } : {}),
+    ...(operation === "in_watchlist" ? { watchlist_ids: [] } : {}),
   };
 }
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -1824,6 +1830,14 @@ export function FeatureRecipeWorkspace({
                             </Field>
                           )}
                         </div>
+                      )}
+                      {s.operation === "in_watchlist" && (
+                        <InWatchlistStepEditor
+                          step={s}
+                          inputClass={input}
+                          pathListId="fe-paths"
+                          onChange={(patch) => updateStep(s.id, patch)}
+                        />
                       )}
                       {s.operation === "to_array" && (
                         <Field label="Delimitador (opcional; coma por defecto)">

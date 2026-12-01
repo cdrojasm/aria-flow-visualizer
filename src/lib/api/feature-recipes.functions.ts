@@ -28,6 +28,10 @@ export type RecipeStep = {
   delimiter?: string;
   truthy_values?: unknown[];
   treat_blank_string_as_missing?: boolean;
+  /** in_watchlist: watchlists to check (by id). */
+  watchlist_ids?: string[];
+  /** in_watchlist: event-date path for point-in-time membership. */
+  as_of_path?: string;
 };
 export type Recipe = {
   id: string;
@@ -164,6 +168,7 @@ const DEFAULT_KNOWN_OPERATIONS = [
   "to_array",
   "to_boolean",
   "fill_missing",
+  "in_watchlist",
 ];
 const DEFAULT_KNOWN_OUTPUT_TYPES = ["number", "string", "boolean"];
 export function parseConfiguration(
