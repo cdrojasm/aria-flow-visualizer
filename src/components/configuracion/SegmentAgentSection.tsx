@@ -185,8 +185,45 @@ export function SegmentAgentSection({
       </div>
 
       <div className="px-1">
-        <h2 className="text-[15px] font-semibold text-text-primary">{activeSubtab.label}</h2>
-        <p className="mt-0.5 text-[12px] text-text-secondary">{activeSubtab.description}</p>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold text-text-primary">{activeSubtab.label}</h2>
+            <p className="mt-0.5 text-[12px] text-text-secondary">{activeSubtab.description}</p>
+          </div>
+          {STAGE_ELEMENT[subtab] && (
+            <div className="space-y-1.5" data-testid="stage-models">
+              <LlmElementSelect
+                compact
+                element={STAGE_ELEMENT[subtab]!}
+                value={value.llmSelection?.[STAGE_ELEMENT[subtab]!]}
+                inherited={versionLlmSelection[STAGE_ELEMENT[subtab]!]}
+                scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
+                disabled={disabled}
+                onChange={(name) =>
+                  onChange({
+                    llmSelection: {
+                      ...(value.llmSelection ?? {}),
+                      [STAGE_ELEMENT[subtab]!]: name,
+                    },
+                  })
+                }
+              />
+              {(STAGE_SUPPORT_ELEMENTS[subtab] ?? []).map((element) => (
+                <LlmElementSelect
+                  compact
+                  key={element}
+                  element={element}
+                  value={versionLlmSelection[element]}
+                  scope="Aplica a todos los segmentos de esta versión"
+                  disabled={disabled || !onVersionLlmSelectionChange}
+                  onChange={(name) =>
+                    onVersionLlmSelectionChange?.({ ...versionLlmSelection, [element]: name })
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
         {activeSubtab.warningNote && (
           <Badge
             variant="outline"
@@ -196,35 +233,6 @@ export function SegmentAgentSection({
           </Badge>
         )}
       </div>
-
-      {STAGE_ELEMENT[subtab] && (
-        <div className="space-y-2" data-testid="stage-models">
-          <LlmElementSelect
-            element={STAGE_ELEMENT[subtab]!}
-            value={value.llmSelection?.[STAGE_ELEMENT[subtab]!]}
-            inherited={versionLlmSelection[STAGE_ELEMENT[subtab]!]}
-            scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
-            disabled={disabled}
-            onChange={(name) =>
-              onChange({
-                llmSelection: { ...(value.llmSelection ?? {}), [STAGE_ELEMENT[subtab]!]: name },
-              })
-            }
-          />
-          {(STAGE_SUPPORT_ELEMENTS[subtab] ?? []).map((element) => (
-            <LlmElementSelect
-              key={element}
-              element={element}
-              value={versionLlmSelection[element]}
-              scope="Aplica a todos los segmentos de esta versión"
-              disabled={disabled || !onVersionLlmSelectionChange}
-              onChange={(name) =>
-                onVersionLlmSelectionChange?.({ ...versionLlmSelection, [element]: name })
-              }
-            />
-          ))}
-        </div>
-      )}
 
       {subtab === "deterministic" && (
         <SegmentDeterministicSection

@@ -54,6 +54,7 @@ export function SegmentEvaluationTab({
 
       {/* The reasoning judge grades every segment: one model per version. */}
       <LlmElementSelect
+        compact
         element="judge"
         value={versionLlmSelection.judge}
         scope="Aplica a la evaluación de todos los segmentos de esta versión"

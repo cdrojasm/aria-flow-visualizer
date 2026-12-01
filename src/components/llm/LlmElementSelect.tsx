@@ -15,6 +15,7 @@ export function LlmElementSelect({
   inherited,
   scope,
   disabled = false,
+  compact = false,
 }: {
   element: string;
   value: string | null | undefined;
@@ -24,6 +25,8 @@ export function LlmElementSelect({
   /** Who this choice applies to, shown under the label. */
   scope: string;
   disabled?: boolean;
+  /** Inline control for a section header: no card, label and select side by side. */
+  compact?: boolean;
 }) {
   const catalogQuery = useQuery({ queryKey: ["llmCatalog"], queryFn: getLlmCatalog });
   const id = `llm-${element}`;
@@ -42,6 +45,47 @@ export function LlmElementSelect({
   const inheritLabel = inherited
     ? `Heredar de la versión: ${inherited} (${deploymentOf(inherited) ?? "fuera del catálogo"})`
     : `Por defecto${info?.default_deployment ? ` (${info.default_deployment})` : ""}`;
+
+  if (compact) {
+    return (
+      <div data-testid={`llm-element-${element}`} className="space-y-0.5">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor={id}
+            title={scope}
+            className="flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-text-secondary"
+          >
+            <Cpu className="h-3.5 w-3.5" />
+            Modelo · {llmElementLabel(element)}
+          </label>
+          {entries.length === 0 ? (
+            <span className="text-[11px] text-text-secondary">Modelo por defecto</span>
+          ) : (
+            <select
+              id={id}
+              data-testid={`llm-select-${element}`}
+              title={scope}
+              disabled={disabled}
+              value={chosen}
+              onChange={(e) => onChange(e.target.value || null)}
+              className="h-[30px] w-[230px] max-w-full rounded-md border border-border bg-background px-2 text-[11px] focus:border-primary focus:outline-none"
+            >
+              <option value="">{inheritLabel}</option>
+              {chosen && !names.has(chosen) && (
+                <option value={chosen}>{chosen} (fuera del catálogo)</option>
+              )}
+              {entries.map((entry) => (
+                <option key={entry.name} value={entry.name}>
+                  {entry.name} ({entry.deployment})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <p className="text-right text-[10px] text-text-secondary">{scope}</p>
+      </div>
+    );
+  }
 
   return (
     <div

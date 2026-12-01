@@ -2,6 +2,14 @@ import { Plus, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ActionButton } from "@/components/ui/DataTable";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   TAG_CATEGORY_LABELS,
@@ -71,11 +79,18 @@ export function FilterGroupBuilder({
           value={value.operator}
           onValueChange={(v) => v && setOperator(v as LogicalOperator)}
           disabled={disabled}
+          className="gap-0 rounded-md border border-border bg-background p-0.5"
         >
-          <ToggleGroupItem value="and" className="h-7 px-2.5 text-[11px]">
+          <ToggleGroupItem
+            value="and"
+            className="h-6 rounded px-2.5 text-[11px] font-medium data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          >
             Y (AND)
           </ToggleGroupItem>
-          <ToggleGroupItem value="or" className="h-7 px-2.5 text-[11px]">
+          <ToggleGroupItem
+            value="or"
+            className="h-6 rounded px-2.5 text-[11px] font-medium data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          >
             O (OR)
           </ToggleGroupItem>
         </ToggleGroup>
@@ -114,23 +129,17 @@ export function FilterGroupBuilder({
         </div>
       )}
 
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
+      <div className="flex items-center gap-2">
+        <ActionButton
           onClick={addCondition}
           disabled={disabled}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
+          icon={<Plus className="h-3 w-3" />}
         >
-          <Plus className="h-3 w-3" /> Agregar condición
-        </button>
-        <button
-          type="button"
-          onClick={addGroup}
-          disabled={disabled}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
-        >
-          <Plus className="h-3 w-3" /> Agregar grupo anidado
-        </button>
+          Agregar condición
+        </ActionButton>
+        <ActionButton onClick={addGroup} disabled={disabled} icon={<Plus className="h-3 w-3" />}>
+          Agregar grupo anidado
+        </ActionButton>
       </div>
     </div>
   );
@@ -154,19 +163,26 @@ function NestedGroup({
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="flex items-center gap-2">
         <CollapsibleTrigger asChild>
-          <button type="button" className="inline-flex items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-text-primary">
-            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-text-secondary hover:text-text-primary"
+          >
+            {open ? (
+              <ChevronDown className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5" />
+            )}
             Grupo anidado
           </button>
         </CollapsibleTrigger>
-        <button
-          type="button"
+        <ActionButton
+          tone="danger"
           onClick={onRemove}
           disabled={disabled}
-          className="p-1 rounded hover:bg-danger/10 text-text-secondary hover:text-danger disabled:opacity-50"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+          aria-label="Eliminar"
+          title="Eliminar"
+          icon={<Trash2 className="h-3 w-3" />}
+        />
       </div>
       <CollapsibleContent className="mt-2">
         <FilterGroupBuilder value={value} onChange={onChange} disabled={disabled} depth={depth} />
@@ -189,27 +205,33 @@ function FilterConditionRow({
   return (
     <div className="rounded-md border border-border p-2.5 space-y-2">
       <div className="flex items-center gap-2">
-        <select
+        <Select
           value={value.category}
           disabled={disabled}
-          onChange={(e) => onChange({ category: e.target.value as TagCategory, values: [] })}
-          className="h-8 rounded-md border border-border px-2 text-[12px] bg-background focus:outline-none focus:border-primary"
+          onValueChange={(v) => onChange({ category: v as TagCategory, values: [] })}
         >
-          {CATEGORY_OPTIONS.map((category) => (
-            <option key={category} value={category}>
-              {TAG_CATEGORY_LABELS[category]}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger className="h-[30px] w-[190px] text-[11px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CATEGORY_OPTIONS.map((category) => (
+              <SelectItem key={category} value={category} className="text-[12px]">
+                {TAG_CATEGORY_LABELS[category]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <span className="text-[11px] text-text-secondary">está en uno de</span>
-        <button
-          type="button"
-          onClick={onRemove}
-          disabled={disabled}
-          className="ml-auto p-1 rounded hover:bg-danger/10 text-text-secondary hover:text-danger disabled:opacity-50"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+        <span className="ml-auto">
+          <ActionButton
+            tone="danger"
+            onClick={onRemove}
+            disabled={disabled}
+            aria-label="Eliminar"
+            title="Eliminar"
+            icon={<Trash2 className="h-3 w-3" />}
+          />
+        </span>
       </div>
       <TagMultiSelect
         category={value.category}
