@@ -267,7 +267,9 @@ export type AgentDraftAction = {
     | "watchlist_element"
     | "channel"
     | "catalog_entry"
-    | "dataset_empty";
+    | "dataset_empty"
+    | "feature"
+    | "configuration";
   label: string;
   endpoint_kind: string;
   operations: Array<"create" | "update" | "add_elements">;
@@ -844,4 +846,109 @@ export type OptimizerStatus = {
 
 export function getOptimizerStatus() {
   return apiFetch<OptimizerStatus>(`${path}/optimizer-status`);
+}
+
+/* ───────────── multi-item drafts: model features & configuration ───────────── */
+
+export type AgentDraftCheck = {
+  check: string;
+  status: "PASS" | "FAIL";
+  error_code: string | null;
+  message: string | null;
+};
+
+export type AgentFeatureDraftItem = {
+  item_id: string;
+  item_type: "model_feature";
+  verification_status: "PASS" | "FAIL";
+  checks: AgentDraftCheck[];
+  draft: {
+    name: string;
+    description: string;
+    rationale: string;
+    definition: Record<string, unknown>;
+  };
+};
+
+export type AgentConfigurationChange = {
+  section: string;
+  path: string;
+  value: unknown;
+  before: unknown;
+  reason: string;
+  status: "PASS" | "FAIL";
+  error_code: string | null;
+};
+
+export type AgentConfigurationDraftItem = {
+  item_id: string;
+  item_type: "configuration_change";
+  target: "configuration" | "operation" | "assistant_optimizer";
+  verification_status: "PASS" | "FAIL";
+  checks: AgentDraftCheck[];
+  base_version: string | null;
+  draft: { changes: AgentConfigurationChange[] };
+};
+
+export type AgentMultiItemDraft<Item> = {
+  package_id: string;
+  session_id: string;
+  status: string;
+  content: {
+    items: Item[];
+    questions?: string[];
+    summary?: string;
+    tools_used?: string[];
+    rejected_changes?: { change: unknown; error_code: string }[];
+  };
+  confirmed_items: Record<string, string>;
+};
+
+export type AgentFeatureDraft = AgentMultiItemDraft<AgentFeatureDraftItem>;
+export type AgentConfigurationDraft = AgentMultiItemDraft<AgentConfigurationDraftItem>;
+
+export function generateFeatureDraft(sessionId: string, clientMessageId: string) {
+  return apiFetch<AgentFeatureDraft>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/feature-drafts`,
+    {
+      method: "POST",
+      body: JSON.stringify({ client_message_id: clientMessageId }),
+    },
+  );
+}
+
+export function getFeatureDraft(sessionId: string, packageId: string) {
+  return apiFetch<AgentFeatureDraft>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/feature-drafts/${encodeURIComponent(packageId)}`,
+  );
+}
+
+export function confirmFeatureDraft(sessionId: string, packageId: string, itemId: string) {
+  return apiFetch<AgentConfirmation>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/feature-drafts/${encodeURIComponent(packageId)}/confirm`,
+    { method: "POST", body: JSON.stringify({ item_id: itemId }) },
+  );
+}
+
+export function generateConfigurationDraft(sessionId: string, clientMessageId: string) {
+  return apiFetch<AgentConfigurationDraft>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/configuration-drafts`,
+    {
+      method: "POST",
+      body: JSON.stringify({ client_message_id: clientMessageId }),
+    },
+  );
+}
+
+export function getConfigurationDraft(sessionId: string, packageId: string) {
+  return apiFetch<AgentConfigurationDraft>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/configuration-drafts/${encodeURIComponent(packageId)}`,
+  );
+}
+
+export function confirmConfigurationDraft(sessionId: string, packageId: string, itemId: string) {
+  return apiFetch<AgentConfirmation>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/configuration-drafts/${encodeURIComponent(packageId)}/confirm`,
+    { method: "POST", body: JSON.stringify({ item_id: itemId }) },
+  );
 }

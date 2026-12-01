@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { MultiItemDraftDrawer, type MultiItemDraft } from "./MultiItemDraftDrawer";
 import {
   changeAgentInsight,
   confirmFlagDraft,
@@ -31,6 +32,8 @@ import {
   generateSimilarCaseDraft,
   generateTaxonomyDraft,
   generateWatchlistDraft,
+  generateFeatureDraft,
+  generateConfigurationDraft,
   generateResourceDraft,
   listAgentDraftActions,
   getAgentSessionSummary,
@@ -72,7 +75,9 @@ type DraftKind =
   | "watchlist_element"
   | "channel"
   | "catalog_entry"
-  | "dataset_empty";
+  | "dataset_empty"
+  | "feature"
+  | "configuration";
 type DraftRequest = {
   kind: DraftKind;
   clientMessageId: string;
@@ -90,6 +95,8 @@ function draftTitle(kind: DraftKind, content?: Record<string, unknown>) {
   if (kind === "channel") return "canal";
   if (kind === "catalog_entry") return "catálogo de configuración";
   if (kind === "dataset_empty") return "dataset vacío";
+  if (kind === "feature") return "features del modelo";
+  if (kind === "configuration") return "cambios de configuración";
   return content?.flag_type === "yellow" ? "yellow flag" : "red flag";
 }
 
@@ -173,6 +180,9 @@ export function AgentPanel({
   const [targetId, setTargetId] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [draftDrawerOpen, setDraftDrawerOpen] = useState(false);
+  // Feature / configuration drafts carry many items, each confirmed on its own.
+  const [multiDraft, setMultiDraft] = useState<MultiItemDraft | null>(null);
+  const [multiDraftOpen, setMultiDraftOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const launcher = useDraggablePosition("agent-launcher", {
@@ -376,7 +386,15 @@ export function AgentPanel({
       operation: draftOperation,
       targetId: draftTargetId,
       sourceMessageContent,
-    }: DraftRequest) => {
+    }: DraftRequest): Promise<AgentLibraryDraft | MultiItemDraft> => {
+      if (kind === "feature")
+        return generateFeatureDraft(activeSessionId, clientMessageId).then(
+          (result) => ({ kind: "feature", draft: result }) as MultiItemDraft,
+        );
+      if (kind === "configuration")
+        return generateConfigurationDraft(activeSessionId, clientMessageId).then(
+          (result) => ({ kind: "configuration", draft: result }) as MultiItemDraft,
+        );
       if (kind === "flag")
         return generateFlagDraft(activeSessionId, clientMessageId, draftOperation, draftTargetId);
       if (kind === "similar_case")
@@ -418,7 +436,13 @@ export function AgentPanel({
       );
     },
     onSuccess: (result, variables) => {
-      setDraft(result);
+      if (variables.kind === "feature" || variables.kind === "configuration") {
+        setMultiDraft(result as MultiItemDraft);
+        setMultiDraftOpen(true);
+        setNotice("");
+        return;
+      }
+      setDraft(result as AgentLibraryDraft);
       setDraftKind(variables.kind);
       setDraftDrawerOpen(true);
       setConfirmOpen(false);
@@ -738,7 +762,9 @@ export function AgentPanel({
                                           ? "caso similar"
                                           : kind === "taxonomy"
                                             ? "taxonomía"
-                                            : kind;
+                                            : kind === "feature" || kind === "configuration"
+                                              ? draftTitle(kind)
+                                              : kind;
                             return (
                               <button
                                 key={kind}
@@ -967,6 +993,13 @@ export function AgentPanel({
       >
         {draft && draftItem ? <DraftCard draft={draft} item={draftItem} kind={draftKind} /> : null}
       </SideDrawer>
+      <MultiItemDraftDrawer
+        sessionId={activeSessionId}
+        value={multiDraft}
+        open={multiDraftOpen && Boolean(multiDraft)}
+        onOpenChange={setMultiDraftOpen}
+        onChange={setMultiDraft}
+      />
       {confirmOpen && draftItem && (
         <div
           className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4"
