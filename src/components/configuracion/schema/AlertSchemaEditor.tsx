@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Plus } from "lucide-react";
+import { AlertTriangle, Plus, Upload } from "lucide-react";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { useRole } from "@/hooks/useRole";
 import {
@@ -19,6 +19,7 @@ import {
 import { EssentialFieldsChecklist, essentialsBreakdown } from "./EssentialFieldsChecklist";
 import { FieldDetailDrawer } from "./FieldDetailDrawer";
 import { ReviewInbox, buildReviewItems } from "./ReviewInbox";
+import { SchemaCsvImport } from "./SchemaCsvImport";
 import { SchemaDiff } from "./SchemaDiff";
 import { FieldsByRole } from "./SchemaFieldsTable";
 import { SchemaStatusBand, type PrimaryAction } from "./SchemaStatusBand";
@@ -31,7 +32,7 @@ import {
   summarizeComparison,
 } from "./schemaHelpers";
 
-type SchemaTab = "essentials" | "fields" | "proposals" | "review";
+type SchemaTab = "essentials" | "fields" | "proposals" | "review" | "import";
 const KNOWN_OUTCOME_FIELDS = new Set(["marcacion_final", "tipo", "desenlace"]);
 
 const emptyField = (id: string): AlertSchemaField => ({
@@ -238,6 +239,13 @@ export function AlertSchemaEditor() {
     });
     setDirty(true);
   };
+  // Proposed/archived versions are read-only; the active version (or none) starts a draft.
+  const canImport = editing || !status || status === "active" || status === "draft";
+  const applyImport = (next: Pick<AlertSchemaVersion, "fields" | "field_roles">) => {
+    setDraft((current) => ({ ...(current ?? baseDraft()), status: "draft", ...next }));
+    setDirty(true);
+    mutation.reset();
+  };
   const addPresenceField = (location: string) => {
     const fieldName = location.split(".").at(-1) ?? location;
     addField({ field: fieldName, field_name: fieldName, field_ds_loc: location });
@@ -361,6 +369,7 @@ export function AlertSchemaEditor() {
           { key: "fields", label: "Campos" },
           { key: "proposals", label: "Propuestas" },
           { key: "review", label: `Por revisar (${reviewItems.length})` },
+          { key: "import", label: "Importar CSV" },
         ]}
         value={tab}
         onValueChange={setTab}
@@ -394,15 +403,26 @@ export function AlertSchemaEditor() {
               <option value="host">host</option>
               <option value="aria">aria</option>
             </select>
-            {editing && (
-              <button
-                type="button"
-                onClick={() => addField()}
-                className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs text-white"
-              >
-                <Plus className="h-3.5 w-3.5" /> Campo
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {canImport && (
+                <button
+                  type="button"
+                  onClick={() => setTab("import")}
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs"
+                >
+                  <Upload className="h-3.5 w-3.5" /> Cargar CSV
+                </button>
+              )}
+              {editing && (
+                <button
+                  type="button"
+                  onClick={() => addField()}
+                  className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Campo
+                </button>
+              )}
+            </div>
           </div>
           {visibleFields.length === 0 ? (
             <Empty text="La v1 permanece vacía hasta que se cargue un esquema." />
@@ -458,6 +478,15 @@ export function AlertSchemaEditor() {
           items={reviewItems}
           onAdd={addPresenceField}
           onIgnore={(location) => setIgnoredLocations((current) => new Set(current).add(location))}
+        />
+      )}
+      {tab === "import" && (
+        <SchemaCsvImport
+          fields={fields}
+          fieldRoles={fieldRoles}
+          version={selected?.version ?? null}
+          canApply={canImport}
+          onApply={applyImport}
         />
       )}
       <FieldDetailDrawer
