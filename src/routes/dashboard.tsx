@@ -556,7 +556,7 @@ function DashboardPage() {
 
   return (
     <DashboardLayout>
-      <div className="px-8 py-6">
+      <div className="px-8 py-3">
         <PageHeader
           title={
             <span className="inline-flex items-center gap-1.5">

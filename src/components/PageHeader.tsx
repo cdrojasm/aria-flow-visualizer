@@ -19,7 +19,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="sticky top-0 z-20 -mx-8 px-8 py-4 mb-4 bg-background border-b border-border flex items-center justify-between flex-wrap gap-3">
+    <div className="sticky top-0 z-20 -mx-8 px-8 py-2.5 mb-3 bg-background border-b border-border flex items-center justify-between flex-wrap gap-3">
       <div className="flex items-center gap-3">
         <h1 className="text-[20px] font-bold text-text-primary">{title}</h1>
         {badge}

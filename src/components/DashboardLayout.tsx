@@ -97,10 +97,8 @@ export function DashboardLayout({
             </p>
           </div>
         )}
-        <TrafficGateBanner
-          canConfigure={role ? ROLE_NAV[role].includes("/configuracion") : false}
-        />
-        <div className="px-8 pt-4">
+        <TrafficGateBanner canConfigure={role === "manager" || role === "release_manager"} />
+        <div className="px-8 pt-2">
           <button
             type="button"
             onClick={() => {

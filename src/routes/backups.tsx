@@ -127,7 +127,7 @@ function BackupsPage() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-[1100px] space-y-6 px-8 py-6">
+      <div className="mx-auto max-w-[1100px] space-y-4 px-8 py-3">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-[20px] font-semibold text-text-primary">Respaldos</h1>

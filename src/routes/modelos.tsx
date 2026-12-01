@@ -271,7 +271,7 @@ function ModelosPage() {
         </div>
       }
     >
-      <div className="px-8 py-6 max-w-[1280px] space-y-6">
+      <div className="px-8 py-3 max-w-[1280px] space-y-4">
         <header>
           <h1 className="text-[20px] font-semibold text-text-primary">Modelos</h1>
         </header>

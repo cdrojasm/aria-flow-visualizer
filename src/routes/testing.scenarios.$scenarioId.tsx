@@ -125,7 +125,7 @@ function ScenarioStatusPage() {
 
   return (
     <DashboardLayout>
-      <div className="px-8 py-6 max-w-[1000px] space-y-6">
+      <div className="px-8 py-3 max-w-[1000px] space-y-4">
         <div>
           <nav className="flex items-center gap-1.5 text-[12px] text-text-secondary mb-2">
             <Link to="/testing" className="hover:text-primary">

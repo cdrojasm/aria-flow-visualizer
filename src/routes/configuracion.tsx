@@ -1536,7 +1536,7 @@ function ConfiguracionPage() {
         )
       }
     >
-      <div className="px-8 py-6 max-w-[1280px] space-y-6">
+      <div className="px-8 py-3 max-w-[1280px] space-y-4">
         <header className="mb-2">
           <h1 className="flex items-center gap-1.5 text-[20px] font-semibold text-text-primary">
             Configuración del Agente

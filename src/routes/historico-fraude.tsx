@@ -289,7 +289,7 @@ function HistoricoFraudePage() {
 
   return (
     <DashboardLayout>
-      <div className="px-8 py-6">
+      <div className="px-8 py-3">
         <PageHeader
           title="Histórico de Gestión de Fraude"
           actions={
