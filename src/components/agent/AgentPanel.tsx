@@ -76,6 +76,7 @@ type DraftKind =
   | "channel"
   | "catalog_entry"
   | "dataset_empty"
+  | "alert_schema_field"
   | "feature"
   | "configuration";
 type DraftRequest = {
@@ -95,6 +96,7 @@ function draftTitle(kind: DraftKind, content?: Record<string, unknown>) {
   if (kind === "channel") return "canal";
   if (kind === "catalog_entry") return "catálogo de configuración";
   if (kind === "dataset_empty") return "dataset vacío";
+  if (kind === "alert_schema_field") return "campo del esquema de alertas";
   if (kind === "feature") return "features del modelo";
   if (kind === "configuration") return "cambios de configuración";
   return content?.flag_type === "yellow" ? "yellow flag" : "red flag";
@@ -426,7 +428,12 @@ export function AgentPanel({
           draftTargetId,
           sourceMessageContent,
         );
-      if (kind === "channel" || kind === "catalog_entry" || kind === "dataset_empty")
+      if (
+        kind === "channel" ||
+        kind === "catalog_entry" ||
+        kind === "dataset_empty" ||
+        kind === "alert_schema_field"
+      )
         return generateResourceDraft(activeSessionId, clientMessageId, kind);
       return generateModusOperandiDraft(
         activeSessionId,
@@ -487,7 +494,12 @@ export function AgentPanel({
         return confirmTaxonomyDraft(activeSessionId, draft.package_id, item.item_id);
       if (draftKind === "watchlist" || draftKind === "watchlist_element")
         return confirmWatchlistDraft(activeSessionId, draft.package_id, item.item_id);
-      if (draftKind === "channel" || draftKind === "catalog_entry" || draftKind === "dataset_empty")
+      if (
+        draftKind === "channel" ||
+        draftKind === "catalog_entry" ||
+        draftKind === "dataset_empty" ||
+        draftKind === "alert_schema_field"
+      )
         return confirmResourceDraft(activeSessionId, draft.package_id, item.item_id);
       return confirmModusOperandiDraft(activeSessionId, draft.package_id, item.item_id);
     },
@@ -750,21 +762,23 @@ export function AgentPanel({
                             const label =
                               kind === "watchlist_element"
                                 ? "elementos de watchlist"
-                                : kind === "dataset_empty"
-                                  ? "dataset vacío"
-                                  : kind === "catalog_entry"
-                                    ? "catálogo de configuración"
-                                    : kind === "channel"
-                                      ? "canal"
-                                      : kind === "modus_operandi"
-                                        ? "modus operandi"
-                                        : kind === "similar_case"
-                                          ? "caso similar"
-                                          : kind === "taxonomy"
-                                            ? "taxonomía"
-                                            : kind === "feature" || kind === "configuration"
-                                              ? draftTitle(kind)
-                                              : kind;
+                                : kind === "alert_schema_field"
+                                  ? "campo del esquema"
+                                  : kind === "dataset_empty"
+                                    ? "dataset vacío"
+                                    : kind === "catalog_entry"
+                                      ? "catálogo de configuración"
+                                      : kind === "channel"
+                                        ? "canal"
+                                        : kind === "modus_operandi"
+                                          ? "modus operandi"
+                                          : kind === "similar_case"
+                                            ? "caso similar"
+                                            : kind === "taxonomy"
+                                              ? "taxonomía"
+                                              : kind === "feature" || kind === "configuration"
+                                                ? draftTitle(kind)
+                                                : kind;
                             return (
                               <button
                                 key={kind}

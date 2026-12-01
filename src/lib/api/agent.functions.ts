@@ -268,6 +268,7 @@ export type AgentDraftAction = {
     | "channel"
     | "catalog_entry"
     | "dataset_empty"
+    | "alert_schema_field"
     | "feature"
     | "configuration";
   label: string;
@@ -569,7 +570,7 @@ export function confirmWatchlistDraft(sessionId: string, packageId: string, item
 export function generateResourceDraft(
   sessionId: string,
   clientMessageId: string,
-  resource: "channel" | "catalog_entry" | "dataset_empty",
+  resource: "channel" | "catalog_entry" | "dataset_empty" | "alert_schema_field",
 ) {
   return apiFetch<AgentLibraryDraft>(
     `${path}/sessions/${encodeURIComponent(sessionId)}/resource-drafts`,
