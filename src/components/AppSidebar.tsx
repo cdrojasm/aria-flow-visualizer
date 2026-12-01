@@ -14,6 +14,7 @@ import {
   BrainCircuit,
   LogOut,
   Archive,
+  ScrollText,
 } from "lucide-react";
 import { ROLE_LABELS, ROLE_NAV, type Role } from "@/hooks/useRole";
 import type { AuthUser } from "@/lib/api/auth.functions";
@@ -29,6 +30,7 @@ const nav = [
   { to: "/modelos", label: "Modelos", icon: BrainCircuit },
   { to: "/configuracion", label: "Configuración", icon: Settings },
   { to: "/backups", label: "Respaldos", icon: Archive },
+  { to: "/auditoria", label: "Auditoría", icon: ScrollText },
 ];
 
 export function AppSidebar({

@@ -32,6 +32,7 @@ export const ROLE_NAV: Record<Role, string[]> = {
     "/monitor",
     "/configuracion",
     "/backups",
+    "/auditoria",
     "/biblioteca",
   ],
   release_manager: [
