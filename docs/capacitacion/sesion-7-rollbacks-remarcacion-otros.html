@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA · Sesión 7 — Rollbacks, Remarcación y Otros</title>
+<link rel="stylesheet" href="assets/capacitacion.css">
+</head>
+<body data-title="Sesión 7 · Rollbacks, Remarcación y Otros">
+
+<section class="slide cover" data-section="Inicio">
+  <div class="num">07</div>
+  <div class="in">
+    <div>
+      <div class="kicker">Programa de capacitación ARIA · Sesión 7 de 7</div>
+      <h1>Rollbacks,<br>remarcación y otros</h1>
+      <p class="sub">Cómo volver atrás rápido y con rastro, cómo se corrige la verdad del fraude y qué más conviene saber para operar con tranquilidad.</p>
+      <div class="meta"><span>90 minutos</span><span>Todos los roles</span></div>
+    </div>
+    <div class="agenda">
+      <h3>Agenda</h3>
+      <ol>
+        <li>Tres niveles de reversa <small>25 min</small></li>
+        <li>Remarcación del fraud_label <small>25 min</small></li>
+        <li>Respaldos, archivo y retención <small>15 min</small></li>
+        <li>Preguntas frecuentes y cierre <small>25 min</small></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>Retomar la pregunta de la sesión 6: si la versión recién promovida sube los falsos positivos, ¿qué hacemos primero?</p></aside>
+</section>
+
+<section class="slide" data-section="Rollbacks">
+  <div class="head"><div class="eyebrow">Rollbacks</div><h2>Tres niveles de reversa, de lo más rápido a lo más preciso</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><div class="ico a">⚡</div><div class="k">Nivel 1 · Operación</div><h3>Segundos</h3><ul><li>Bajar la llave de paso</li><li>Apagar el agente</li><li>Apagar analistas o voicebot</li></ul><p class="m">Manager · inmediato, con historial.</p></div>
+      <div class="card hl"><div class="ico">↺</div><div class="k">Nivel 2 · Configuración</div><h3>Minutos</h3><ul><li>Activar una versión desplegada anteriormente</li><li>Con solicitud y aprobación</li></ul><p class="m">Channel solicita; Release o Manager aprueban.</p></div>
+      <div class="card"><div class="ico v">⤺</div><div class="k">Nivel 3 · Release</div><h3>En cualquier etapa</h3><ul><li>Rollback del release de un experimento</li><li>Shadow, canary o full</li></ul><p class="m">Release Manager o Manager, con motivo.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>El nivel 1 contiene el daño mientras se prepara el 2 o el 3. Ante un incidente grave: primero bajar la llave de paso y luego reactivar la versión anterior con calma.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Nivel 1 · contener</div>
+      <h2>La operación se corta en segundos</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Llave de paso</b> a 0 %: todo va a analistas.</span></li>
+        <li><em>2</em><span><b>Estado del agente</b>: apagado, las alertas se saltan y quedan registradas.</span></li>
+        <li><em>3</em><span>Cada cambio pide confirmación y queda en el historial.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-operacion.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Operación (inmediata)</div></div>
+  </div>
+  <aside class="notes"><p>Recordar: si el problema es falta de analistas, bajar la llave empeora la situación.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Rollbacks · cómo decidir</div><h2>Qué reversa usar según el síntoma</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:38%">Síntoma</th><th style="width:32%">Primera acción</th><th>Después</th></tr>
+      <tr><td>Errores masivos o agente degradado</td><td><span class="pill a">Nivel 1</span> llave de paso o apagar agente</td><td>Diagnóstico técnico</td></tr>
+      <tr><td>Calidad cae tras desplegar una versión</td><td><span class="pill a">Nivel 1</span> si el daño es alto</td><td><span class="pill b">Nivel 2</span> reactivar versión anterior</td></tr>
+      <tr><td>Calidad cae en un release en canary</td><td><span class="pill v">Nivel 3</span> rollback del release</td><td>Revisar el experimento</td></tr>
+      <tr><td>Faltan analistas y la cola crece</td><td>Matriz y respaldos de playbook</td><td>No es un rollback</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Antes de revertir por calidad, confirmar que la caída no se explica por marcas inmaduras.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/config-general.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Grafo de versiones: punto seguro para volver</div></div>
+    <div class="side">
+      <div class="eyebrow">Ejemplo guiado · caso ficticio</div>
+      <h2>Lunes: la v14 sube las escaladas</h2>
+      <div class="flow" style="flex-direction:column;gap:.9vh">
+        <div class="step"><span class="n">09:10 · Ops</span><div class="t">Detecta y escala con captura</div></div>
+        <div class="step"><span class="n">09:20 · Channel</span><div class="t">El evento de versión coincide</div></div>
+        <div class="step"><span class="n">09:30 · Channel</span><div class="t">Solicita activar la v13</div></div>
+        <div class="step hl"><span class="n">09:40 · Release</span><div class="t">Aprueba «Desplegar ahora»</div></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><p>Horarios ficticios. La v13 ya estuvo en producción y está protegida: es un punto seguro. ¿Había que bajar la llave? No: el problema eran escaladas, no errores.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Nivel 3 · releases del optimizador</div><h2>Un release se puede revertir en cualquier etapa</h2></div>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><span class="n">Estado</span><div class="t">Pendiente</div><div class="d">Esperando aprobación.</div></div>
+      <div class="step"><span class="n">Etapa</span><div class="t">Shadow</div><div class="d">Sin efecto en decisiones.</div></div>
+      <div class="step"><span class="n">Etapa</span><div class="t">Canary 25 · 50</div><div class="d">Una parte del tráfico.</div></div>
+      <div class="step"><span class="n">Etapa</span><div class="t">Full</div><div class="d">Todo el tráfico.</div></div>
+      <div class="step hl"><span class="n">Desde cualquiera</span><div class="t">Revertido</div><div class="d">Con motivo registrado.</div></div>
+    </div>
+    <div class="ex"><span class="k">Ejemplo de motivo</span>«En canary 25 el fraude no detectado del segmento presencial superó el límite acordado durante dos días; se revierte para analizar».</div>
+  </div>
+  <aside class="notes"><p>Se hace desde «Liberación de experimentos». El motivo debe permitir que otra persona entienda la decisión sin preguntar.</p></aside>
+</section>
+
+<section class="slide statement" data-section="Remarcación">
+  <div class="eyebrow">Remarcación</div>
+  <h2>El fraud_label es la verdad. Corregirla bien mejora todo lo demás.</h2>
+  <p class="lead">El agente y el analista deciden en minutos. El equipo de fraude confirma después qué fue realmente fraude. Esa marca alimenta indicadores, pruebas, datasets y al optimizador.</p>
+  <aside class="notes"><p>Remarcar es confirmar o corregir el fraud_label de una alerta resuelta. Lo hace el Fraud Reviewer desde el Histórico.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Remarcación · el Histórico</div>
+      <h2>Histórico de Gestión de Fraude</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Filtros de segmento, canal, monto, estado, método y rango.</span></li>
+        <li><em>2</em><span>Columna <b>Marca / resultado</b>: pendiente, fraude o no fraude.</span></li>
+        <li><em>3</em><span><b>Cargar CSV de revisiones</b> y <b>Descargar plantilla</b> para volumen.</span></li>
+        <li><em>4</em><span><b>Archivo</b> para alertas de más de un año.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/historico.webp" data-url="/historico-fraude"></figure>
+      <div class="cap"><span class="pill a">Fraud Reviewer</span> Histórico de Gestión de Fraude</div></div>
+  </div>
+  <aside class="notes"><p>Confirmar también cuenta: convierte una marca provisional en verificada.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/historico-revisar.webp" data-url="/historico-fraude"></figure>
+      <div class="cap"><span class="pill a">Fraud Reviewer</span> Revisar fraude</div></div>
+    <div class="side">
+      <div class="eyebrow">Remarcación · paso a paso</div>
+      <h2>Revisar fraude</h2>
+      <ol class="legend">
+        <li><em>1</em><span>Abrir la alerta: muestra marca y resultado actuales.</span></li>
+        <li><em>2</em><span>Elegir el <b>resultado real</b>: Fraude o No fraude.</span></li>
+        <li><em>3</em><span>Escribir el <b>motivo</b>: qué ocurrió y en qué se basa.</span></li>
+        <li><em>4</em><span>Continuar y confirmar. Queda en la auditoría de revisiones.</span></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>El motivo es obligatorio; la referencia del caso es opcional pero muy recomendable.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Remarcación · efecto</div><h2>Qué se mueve cuando cambia una marca</h2></div>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><div class="ico">▤</div><h3>Indicadores</h3><p class="m">Se recalculan falsos positivos y fraude no detectado: se resta lo anterior y se suma lo nuevo.</p></div>
+      <div class="card"><div class="ico g">✓</div><h3>Revisión</h3><p class="m">El Dashboard muestra revisadas confirmadas, con cambio y tiempo hasta la revisión.</p></div>
+      <div class="card"><div class="ico a">◷</div><h3>Maduración</h3><p class="m">Pasada la ventana, la marca se considera estable.</p></div>
+      <div class="card"><div class="ico v">↻</div><h3>Aprendizaje</h3><p class="m">Datasets, pruebas y optimizador usan marcas maduras: una marca mala enseña mal.</p></div>
+    </div>
+    <div class="ex"><span class="k">Caso ficticio · contracargo</span>ARIA dejó pasar una compra en línea. Tres semanas después el cliente presenta un contracargo. El Fraud Reviewer cambia la marca a fraude con la referencia del caso; la alerta pasa a contar como fraude no detectado.</div>
+  </div>
+  <aside class="notes"><p>Remarcar dentro de la ventana de maduración es lo que hace confiables los números. Nunca incluir datos personales en el motivo más allá de lo necesario.</p></aside>
+</section>
+
+<section class="slide" data-section="Otros">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Otros · respaldos</div>
+      <h2>Respaldos</h2>
+      <p class="txt">Copias de DynamoDB, OpenSearch y almacenamiento de objetos.</p>
+      <ul class="legend">
+        <li><em>1</em><span><b>Crear respaldo</b> y <b>Descargar JSON</b> de la configuración activa.</span></li>
+        <li><em>2</em><span><b>Historial</b> de respaldos con su estado (completado o fallido).</span></li>
+        <li><em>3</em><span>Restaurar pide confirmación y queda registrado.</span></li>
+      </ul>
+      <div class="warn"><span class="k">Respaldo no es rollback</span>Para volver a una versión, use el nivel 2. Restaurar es para pérdidas o daños mayores.</div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/respaldos.webp" data-url="/backups"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Respaldos</div></div>
+  </div>
+  <aside class="notes"><p>Solo el Manager ve este módulo. Coordinar con el equipo técnico antes de restaurar.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/historico-archivo.webp" data-url="/historico-fraude"></figure>
+      <div class="cap"><span class="pill a">Fraud Reviewer</span> Archivo de alertas</div></div>
+    <div class="side">
+      <div class="eyebrow">Otros · archivo y retención</div>
+      <h2>Alertas antiguas y retención legal</h2>
+      <div class="card"><div class="k">Archivo</div><p>Alertas con más de un año, en frío. Cada consulta queda registrada.</p></div>
+      <div class="card hl"><div class="k">Retención legal</div><p>Retener por UUID con motivo; la alerta no se borra. Levantar exige otro motivo.</p></div>
+      <p class="small">La retención en base de datos y en cold storage se define en Configuración → Infraestructura.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Ejemplo: jurídica pide preservar una alerta por un proceso en curso; se retiene con la referencia y se levanta al terminar.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Preguntas frecuentes</div><h2>Lo que más se pregunta en la operación</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:42%">Pregunta</th><th>Respuesta corta</th></tr>
+      <tr><td class="a">El menú dice «ARIA Agente · No disponible».</td><td>La API no responde; avise al equipo técnico.</td></tr>
+      <tr><td class="a">No veo un módulo que necesito.</td><td>Depende del rol; pida el ajuste al administrador.</td></tr>
+      <tr><td class="a">¿Puedo editar una versión guardada?</td><td>No. Inicie una nueva basada en ella.</td></tr>
+      <tr><td class="a">Una tarea larga sigue «en curso».</td><td>Es asíncrona; puede salir y volver.</td></tr>
+      <tr><td class="a">No encuentro una alerta en el Histórico.</td><td>Si tiene más de un año, búsquela en Archivo.</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Abrir el espacio a preguntas y anotarlas: base para un documento vivo de preguntas frecuentes.</p></aside>
+</section>
+
+<section class="slide" data-section="Cierre">
+  <div class="head"><div class="eyebrow">Cierre del programa</div><h2>Siete sesiones, un mismo ciclo</h2></div>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><span class="n">S1 · S2</span><div class="t">Entender</div><div class="d">Qué hace ARIA, roles y gobierno.</div></div>
+      <div class="step"><span class="n">S3 · S4</span><div class="t">Operar</div><div class="d">Cada rol en su pantalla.</div></div>
+      <div class="step"><span class="n">S5</span><div class="t">Mejorar</div><div class="d">Investigación con el optimizador.</div></div>
+      <div class="step"><span class="n">S6</span><div class="t">Promover</div><div class="d">Probar, aprobar y abrir tráfico.</div></div>
+      <div class="step hl"><span class="n">S7</span><div class="t">Proteger</div><div class="d">Revertir, remarcar y resguardar.</div></div>
+    </div>
+    <div class="why"><span class="k">Evaluación final</span>Caso integrador por equipos: Ops detecta, Channel confirma la versión, se revierte con aprobación de otra persona, el Fraud Analyst resuelve escaladas, el Fraud Reviewer remarca y el Channel Manager lanza el optimizador.</div>
+  </div>
+  <aside class="notes"><p>60 minutos por equipos con todos los roles. Se evalúa el rastro que queda en la plataforma.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Gracias</div>
+  <h2>ARIA decide con evidencia, opera con control y mejora con medición.</h2>
+  <p class="lead">Y cuando algo sale mal, se vuelve atrás rápido, con un motivo y con rastro.</p>
+  <aside class="notes"><p>Compartir el canal de soporte y el documento de preguntas frecuentes.</p></aside>
+</section>
+
+<script src="assets/capacitacion.js"></script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA · Sesión 5 — Agente Optimizador</title>
+<link rel="stylesheet" href="assets/capacitacion.css">
+</head>
+<body data-title="Sesión 5 · Agente Optimizador">
+
+<section class="slide cover" data-section="Inicio">
+  <div class="num">05</div>
+  <div class="in">
+    <div>
+      <div class="kicker">Programa de capacitación ARIA · Sesión 5 de 7</div>
+      <h1>Agente<br>Optimizador</h1>
+      <p class="sub">Un agente que investiga por qué ARIA falla, prueba cambios aislados contra la línea base y propone mejoras medidas, sin tocar producción.</p>
+      <div class="meta"><span>90 minutos</span><span>Channel Managers</span><span>Data Analysts</span><span>Release Managers</span></div>
+    </div>
+    <div class="agenda">
+      <h3>Agenda</h3>
+      <ol>
+        <li>Qué es y qué no puede hacer <small>15 min</small></li>
+        <li>Cómo trabaja y cómo se lanza <small>20 min</small></li>
+        <li>Seguimiento y aprobaciones <small>15 min</small></li>
+        <li>Evaluación y paso a producción <small>15 min</small></li>
+        <li>Práctica <small>25 min</small></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>Es un investigador con presupuesto, no un piloto automático. Propone; las personas deciden.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Qué es el optimizador</div>
+  <h2>Un investigador con presupuesto que ajusta las perillas del pipeline.</h2>
+  <p class="lead">Parte de una meta o un síntoma, formula hipótesis, las prueba con cambios aislados contra la línea base y registra lo que aprendió. Nunca promueve nada a producción por sí mismo.</p>
+  <aside class="notes"><p>La sesión puede ser larga; se puede pausar, reanudar o cancelar, y si un worker cae se recupera sola.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Límites de diseño</div><h2>Puede experimentar, no puede desplegar</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card hl"><div class="k">Sí puede</div><ul><li>Crear copias experimentales de configuración</li><li>Entrenar modelos XGBoost candidatos</li><li>Construir generaciones de Vector Store</li><li>Proponer entradas de biblioteca y modus operandi</li><li>Correr pruebas pareadas con efectos simulados</li></ul></div>
+      <div class="card"><div class="k">No puede</div><ul><li>Modificar entidades activas en producción</li><li>Aprobar sus propios cambios</li><li>Gastar más allá del presupuesto aprobado</li><li>Ver filas, ids ni payloads en sus diagnósticos</li><li>Declarar ganador sin muestra mínima</li></ul></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Los diagnósticos trabajan con agregados: por segmento, canal, etapa y ruta, con mínimo 30 casos por corte. Protege los datos y evita conclusiones sobre dos o tres casos.</p></aside>
+</section>
+
+<section class="slide" data-section="Ciclo">
+  <div class="head"><div class="eyebrow">Cómo trabaja</div><h2>El ciclo de una iteración</h2></div>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><span class="n">01</span><div class="t">Leer</div><div class="d">Línea base sobre datos maduros.</div></div>
+      <div class="step"><span class="n">02</span><div class="t">Hipótesis</div><div class="d">Comprobable y priorizada.</div></div>
+      <div class="step"><span class="n">03</span><div class="t">Especialista</div><div class="d">Configuración, modelo, biblioteca o Vector Store.</div></div>
+      <div class="step hl"><span class="n">04</span><div class="t">Experimento</div><div class="d">Cambio aislado vs. línea base.</div></div>
+      <div class="step"><span class="n">05</span><div class="t">Verificar</div><div class="d">Evaluador, ruta y comparación.</div></div>
+      <div class="step"><span class="n">06</span><div class="t">Decidir</div><div class="d">Seguir, parar o pedirle algo a usted.</div></div>
+    </div>
+    <div class="why"><span class="k">Memoria con evidencia</span>Cada iteración deja hallazgos y aprendizajes respaldados por datos, que las siguientes sesiones reutilizan.</div>
+  </div>
+  <aside class="notes"><p>Puede haber varios candidatos en paralelo. Un especialista recibe alcance, hipótesis y presupuesto, y devuelve resultado, métricas, evidencia y verificación.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Dónde vive</div>
+      <h2>Configuración → Optimizador</h2>
+      <p class="txt">El Channel Manager lanza sesiones desde la pestaña <b>Optimizador</b> de Configuración con el botón <b>Lanzar optimizador</b>.</p>
+      <p class="txt">Sus límites (sesiones concurrentes, presupuesto por token, experimentos en paralelo) están en <b>Asistente y optimizador</b>, que gestiona el Manager.</p>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-asistente-optimizador.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Configuración · Asistente y optimizador</div></div>
+  </div>
+  <aside class="notes"><p>Ajustes relevantes: optimizador habilitado, aprobación para renovar presupuesto, detener ante fallo crítico, ejecuciones concurrentes, candidatos por sesión, tope de presupuesto por token.</p></aside>
+</section>
+
+<section class="slide" data-section="Lanzar">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Channel Manager · lanzar</div>
+      <h2>Tres decisiones antes de empezar</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Meta</b> de la investigación.</span></li>
+        <li><em>2</em><span><b>Qué investigar</b>: Biblioteca, Configuración, Vector store, Modelos.</span></li>
+        <li><em>3</em><span><b>Notas</b> para orientar, sin datos personales.</span></li>
+        <li><em>4</em><span><b>Costo máximo</b>: tokens, USD y tiempo. Luego «Revisar y confirmar».</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/optimizador-lanzar.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Lanzar optimizador</div></div>
+  </div>
+  <aside class="notes"><p>Errores frecuentes: optimizador deshabilitado, límite de sesiones alcanzado, prompts aún no activos. Si otra sesión ya investiga un área del mismo alcance, ARIA lo avisa.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplos · cómo escribir la meta</div><h2>Una buena meta acota el problema</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:40%">Meta débil</th><th>Meta bien planteada</th></tr>
+      <tr><td>«Mejora el agente».</td><td>«La precisión cae en alertas de montos altos; empieza por ahí».</td></tr>
+      <tr><td>«Hay muchos falsos positivos».</td><td>«Revisa si las alertas de Digital en la noche generan más falsos positivos».</td></tr>
+      <tr><td>«Arregla el modelo».</td><td>«El puntaje XGBoost no distingue comercios frecuentes en tarjeta presencial».</td></tr>
+      <tr><td>«Revisa la alerta 8f3a… del cliente Pérez».</td><td><span class="pill a">Nunca</span> ni ids ni nombres: el sistema bloquea datos personales.</td></tr>
+    </table>
+    <div class="why"><span class="k">Fórmula</span>Síntoma + segmento o canal + por dónde empezar.</div>
+  </div>
+  <aside class="notes"><p>Las dos primeras metas bien planteadas son las que la propia interfaz usa como ejemplo.</p></aside>
+</section>
+
+<section class="slide" data-section="Seguimiento">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Acompañar las sesiones</div>
+      <h2>Monitor → Optimizador</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Sesiones en curso, candidatos, ejecuciones activas y <b>esperando al Channel Manager</b>.</span></li>
+        <li><em>2</em><span>Esperas por motivo y experimentos por resultado.</span></li>
+        <li><em>3</em><span>Presupuesto agregado y muestras maduras en uso.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/monitor-optimizador.webp" data-url="/monitor"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Monitor · Optimizador</div></div>
+  </div>
+  <aside class="notes"><p>Cada sesión tiene línea de tiempo, conversación, árbol de corridas, experimentos y aprendizajes. Se puede pausar, reanudar o cancelar. El asistente avisa cuando una sesión necesita atención.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Cuando la sesión espera su decisión</div><h2>Tres respuestas posibles</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><div class="ico a">$</div><h3>Aprobar más presupuesto</h3><p class="m">Suma un monto en USD, sin superar el tope global por sesión.</p></div>
+      <div class="card"><div class="ico">↻</div><h3>Aprobar más iteraciones</h3><p class="m">Entre 1 y 20 iteraciones adicionales.</p></div>
+      <div class="card hl"><div class="ico g">✎</div><h3>Dar contexto</h3><p class="m">Hasta 1.000 caracteres para reorientar la búsqueda.</p></div>
+    </div>
+    <div class="ex"><span class="k">Ejemplo de pista</span>«Revisa si las alertas de Digital en la noche generan más falsos positivos».</div>
+  </div>
+  <aside class="notes"><p>Solo el Channel Manager aprueba estas esperas y cada ampliación queda auditada. Si los últimos experimentos no cambian nada, mejor dar contexto o cancelar que seguir gastando.</p></aside>
+</section>
+
+<section class="slide" data-section="Evaluación">
+  <div class="head"><div class="eyebrow">Cómo se mide</div><h2>Evaluación pareada sobre datos maduros</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><div class="k">Misma muestra</div><p>Línea base y candidato sobre las mismas alertas con marca madura.</p></div>
+      <div class="card"><div class="k">Versiones fijas</div><p>Modelo, configuración, biblioteca y Vector Store fijados por hash.</p></div>
+      <div class="card"><div class="k">Flujo real</div><p>Pipeline real con efectos operativos simulados.</p></div>
+    </div>
+    <div class="grid g3">
+      <div class="card hl"><div class="k">Evaluador global</div><p>Función objetivo sobre desenlaces maduros.</p></div>
+      <div class="card hl"><div class="k">Integridad de ruta</div><p>Saltos, bucles, fallos y escalamientos.</p></div>
+      <div class="card hl"><div class="k">Comparación</div><p>Sin muestra mínima no hay ganador.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Arriba: cómo se arma la prueba. Abajo: los tres verificadores que debe pasar un candidato.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Leer el resultado</div><h2>Cuatro veredictos posibles</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:32%">Veredicto</th><th>Qué significa y qué hacer</th></tr>
+      <tr><td><span class="pill g">Cumplió el objetivo</span></td><td>Mejora con muestra suficiente. Candidato a validación y release.</td></tr>
+      <tr><td><span class="pill b">Sin cambios</span></td><td>No mueve la métrica. Se registra el aprendizaje y se descarta.</td></tr>
+      <tr><td><span class="pill a">Rechazado por restricción</span></td><td>Mejoró algo pero rompió un límite global. No avanza.</td></tr>
+      <tr><td><span class="pill v">Falló</span></td><td>Error de ejecución. Revisar la línea de tiempo; puede recuperarse.</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Ejemplo de «rechazado»: baja los falsos positivos pero sube el fraude no detectado más de lo permitido. Un «sin cambios» también es valioso: evita que alguien lo pruebe a mano.</p></aside>
+</section>
+
+<section class="slide" data-section="A producción">
+  <div class="head"><div class="eyebrow">Del experimento a producción</div><h2>Liberación por etapas con aprobación humana</h2></div>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><span class="n">Channel</span><div class="t">Validar</div><div class="d">Retrospectiva: 30 observaciones reales y límite de desacuerdo.</div></div>
+      <div class="step"><span class="n">Channel</span><div class="t">Solicitar</div><div class="d">Release con título y motivo.</div></div>
+      <div class="step hl"><span class="n">Release · Manager</span><div class="t">Aprobar</div><div class="d">Revisión de guardrails.</div></div>
+      <div class="step"><span class="n">Etapa</span><div class="t">Shadow</div><div class="d">En paralelo, sin afectar.</div></div>
+      <div class="step"><span class="n">Etapa</span><div class="t">Canary 25 · 50</div><div class="d">Una parte del tráfico.</div></div>
+      <div class="step"><span class="n">Etapa</span><div class="t">Full</div><div class="d">Todo el tráfico.</div></div>
+    </div>
+    <div class="why"><span class="k">En cualquier etapa</span>El Release Manager o el Manager pueden hacer rollback con un motivo. El release queda revertido y auditado.</div>
+  </div>
+  <aside class="notes"><p>Se hace en «Liberación de experimentos», con el UUID de sesión y de experimento. La validación retrospectiva reproduce el pipeline real con la muestra final y puede tardar.</p></aside>
+</section>
+
+<section class="slide" data-section="Práctica">
+  <div class="head"><div class="eyebrow">Práctica · 25 minutos</div><h2>Plantee, lance y acompañe una sesión</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card hl"><div class="k">Ejercicio</div><ol><li>Escriba una meta con síntoma, segmento y punto de partida.</li><li>Elija áreas y un costo máximo bajo.</li><li>Lance y siga la línea de tiempo.</li><li>Cuando espere, dé una pista o amplíe.</li><li>Lea el veredicto del primer experimento.</li></ol></div>
+      <div class="card"><div class="k">Preguntas de chequeo</div><ul><li>¿Por qué no ve filas de alertas?</li><li>¿Qué pasa cuando se agota el presupuesto?</li><li>¿Por qué un candidato que baja falsos positivos puede ser rechazado?</li><li>¿Quién avanza de shadow a canary?</li></ul></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Respuestas: 1) Privacidad y robustez: agregados de al menos 30 casos. 2) Se pausa y espera aprobación del Channel Manager. 3) Rompe una restricción global. 4) Release Manager o Manager.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Cierre</div>
+  <h2>El optimizador propone con evidencia; las personas deciden qué llega a producción.</h2>
+  <p class="lead">Próxima sesión: configuración, pruebas y promoción a producción.</p>
+  <aside class="notes"><p>Lo que el optimizador hace automáticamente (probar, comparar, pedir aprobación) es lo mismo que una persona hace a mano con Testing y las solicitudes de despliegue.</p></aside>
+</section>
+
+<script src="assets/capacitacion.js"></script>
+</body>
+</html>

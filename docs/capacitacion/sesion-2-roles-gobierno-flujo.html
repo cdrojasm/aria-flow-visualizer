@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA · Sesión 2 — Roles, Gobierno y Flujo de Trabajo</title>
+<link rel="stylesheet" href="assets/capacitacion.css">
+</head>
+<body data-title="Sesión 2 · Roles, Gobierno y Flujo de Trabajo">
+
+<section class="slide cover" data-section="Inicio">
+  <div class="num">02</div>
+  <div class="in">
+    <div>
+      <div class="kicker">Programa de capacitación ARIA · Sesión 2 de 7</div>
+      <h1>Plataforma ARIA<br>Parte 2</h1>
+      <p class="sub">Roles, gobierno y flujo de trabajo: quién hace qué, qué cambios requieren aprobación y cómo colaboran las personas con el agente.</p>
+      <div class="meta"><span>90 minutos</span><span>Todos los roles</span></div>
+    </div>
+    <div class="agenda">
+      <h3>Agenda</h3>
+      <ol>
+        <li>Los siete roles <small>20 min</small></li>
+        <li>Separación de funciones <small>10 min</small></li>
+        <li>Gobierno de los cambios <small>25 min</small></li>
+        <li>Flujo de trabajo entre roles <small>20 min</small></li>
+        <li>Práctica: ¿a quién le toca? <small>15 min</small></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>Ya sabemos qué hace ARIA con una alerta. Hoy respondemos quién puede cambiar cómo lo hace y por qué ningún cambio llega a producción sin que una segunda persona lo apruebe.</p></aside>
+</section>
+
+<section class="slide" data-section="Roles">
+  <div class="head"><div class="eyebrow">Quién hace qué</div><h2>Siete roles, un verbo cada uno</h2></div>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><div class="k">Manager</div><h3>Gobierna</h3><p class="m">Configuración general, operación on/off, esquema, respaldos.</p></div>
+      <div class="card"><div class="k">Channel Manager</div><h3>Dirige</h3><p class="m">Segmentos, biblioteca, modelos y el optimizador.</p></div>
+      <div class="card"><div class="k">Release Manager</div><h3>Aprueba</h3><p class="m">Revisa evidencia y autoriza despliegues y releases.</p></div>
+      <div class="card"><div class="k">Data Analyst</div><h3>Prepara</h3><p class="m">Biblioteca, datasets, Vector Store y modelos.</p></div>
+      <div class="card"><div class="k">Fraud Analyst</div><h3>Resuelve</h3><p class="m">Toma alertas escaladas y decide con evidencia.</p></div>
+      <div class="card"><div class="k">Ops Analyst</div><h3>Observa</h3><p class="m">Embudo, SLA, errores y capacidad.</p></div>
+      <div class="card"><div class="k">Fraud Reviewer</div><h3>Confirma</h3><p class="m">Corrige el fraud_label desde el Histórico.</p></div>
+      <div class="card hl"><div class="k">ARIA</div><h3>Propone</h3><p class="m">Decide alertas y sugiere mejoras; nunca se autopromueve.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>La octava tarjeta es intencional: el agente también tiene un rol acotado. Decide alertas dentro de lo que la configuración le permite y propone cambios a través del optimizador, pero ninguna propuesta llega a producción sin una persona que la apruebe.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Matriz de acceso</div><h2>Qué módulos ve cada rol</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:20%">Módulo</th><th>Manager</th><th>Channel</th><th>Release</th><th>Data</th><th>Fraud An.</th><th>Ops</th><th>Reviewer</th></tr>
+      <tr><td class="a">Dashboard</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td><td class="no">—</td><td class="yes">Sí</td><td class="no">—</td></tr>
+      <tr><td class="a">En proceso</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td></tr>
+      <tr><td class="a">Histórico</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="yes">Sí</td></tr>
+      <tr><td class="a">Monitor</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td><td class="yes">Sí</td><td class="no">—</td></tr>
+      <tr><td class="a">Testing</td><td class="no">—</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td class="a">Biblioteca</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td class="a">Modelos</td><td class="no">—</td><td class="yes">Sí</td><td class="no">—</td><td class="yes">Sí</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td class="a">Configuración</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="yes">Sí</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td class="a">Respaldos</td><td class="yes">Sí</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Ver un módulo no significa poder hacer todo en él. El Channel Manager edita segmentos, pero habilitar o deshabilitar el procesamiento de un segmento solo lo hace un Manager o un Release Manager.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">El mismo módulo, distinto rol</div><h2>Configuración se ve distinta según quién entra</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div><figure class="browser" data-src="screenshots/config-segmento.webp" data-url="/configuracion"></figure>
+        <div class="cap"><span class="pill b">Channel Manager</span> Pestañas Segmento · Agente · Evaluación · Optimizador</div></div>
+      <div><figure class="browser" data-src="screenshots/config-infraestructura.webp" data-url="/configuracion"></figure>
+        <div class="cap"><span class="pill v">Manager</span> General · Infraestructura · Operación · Test · Esquema…</div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Mostrar en vivo con dos usuarios distintos. El Channel Manager trabaja el criterio del agente por segmento; el Manager ve además infraestructura, operación inmediata, test y esquema, y el panel de solicitudes de despliegue para aprobar.</p></aside>
+</section>
+
+<section class="slide statement" data-section="Gobierno">
+  <div class="eyebrow">Separación de funciones</div>
+  <h2>Nadie decide solo.</h2>
+  <p class="lead">Quien solicita un despliegue no lo aprueba. Quien opera no amplía presupuestos. El agente nunca promueve un cambio a producción. Toda aprobación queda registrada con autor y hora.</p>
+  <aside class="notes"><p>El Channel Manager solicita; el Manager o el Release Manager aprueban. Si la producción cambió o alguien ya procesó una solicitud, ARIA la refresca y pide revisar antes de volver a solicitar: protege contra aprobaciones sobre información vieja.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Gobierno de los cambios</div><h2>Dos tipos de cambio, dos caminos</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card hl"><div class="k">Versionado · requiere aprobación</div><h3>Cómo decide el agente</h3>
+        <ul><li>Segmentos y condiciones AND/OR</li><li>Reglas, perfilado, rúbricas, detector, clasificación</li><li>Adversarial, analista, ejecutor, documentación</li><li>Prompts, umbrales y modelo LLM por etapa</li></ul></div>
+      <div class="card"><div class="k">Operación · efecto inmediato</div><h3>Cómo opera hoy</h3>
+        <ul><li>Estado del agente, analistas y voicebot</li><li>Llave de paso: % de alertas hacia ARIA</li><li>Matriz de analistas y slots de voicebot</li><li>Descarte de cola, maduración, muestreo</li></ul></div>
+    </div>
+    <div class="why"><span class="k">Regla práctica</span>Si cambia el criterio del agente, va por versión. Si cambia la capacidad o el interruptor de la operación, es inmediato y queda en el historial de cambios.</div>
+  </div>
+  <aside class="notes"><p>La operación necesita reaccionar en segundos; el criterio del agente necesita prueba y una segunda opinión. Ambos dejan rastro.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Operación (inmediata)</div>
+      <h2>Se aplica al instante, con historial</h2>
+      <p class="txt">El aviso arriba lo dice: <b>se aplica de inmediato a toda la operación</b>, no depende de la configuración seleccionada.</p>
+      <ul class="legend">
+        <li><em>1</em><span>Maduración del fraude: ventana, cobertura esperada y meses hasta estabilidad.</span></li>
+        <li><em>2</em><span>Llave de paso a producción: 0 %, 5 %, 10 %, 25 %, 50 % o 100 %.</span></li>
+        <li><em>3</em><span>Estado del agente, analistas y voicebot.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-operacion.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Configuración · Operación (inmediata)</div></div>
+  </div>
+  <aside class="notes"><p>Los cambios a la llave de paso piden confirmación explícita. Esta pantalla se practica en la sesión 3.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ciclo de vida de una configuración</div><h2>De la idea a producción en seis pasos</h2></div>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><span class="n">01 · Channel</span><div class="t">Editar</div><div class="d">Nueva configuración o basada en vN.</div></div>
+      <div class="step"><span class="n">02 · Channel</span><div class="t">Probar</div><div class="d">Al menos un test en Testing.</div></div>
+      <div class="step"><span class="n">03 · Channel</span><div class="t">Versionar</div><div class="d">Crear versión: queda de solo lectura.</div></div>
+      <div class="step"><span class="n">04 · Channel</span><div class="t">Solicitar</div><div class="d">Diferencias y fecha de migración.</div></div>
+      <div class="step hl"><span class="n">05 · Release</span><div class="t">Aprobar</div><div class="d">Otra persona revisa y aprueba.</div></div>
+      <div class="step hl"><span class="n">06 · Sistema</span><div class="t">Activar</div><div class="d">Cierra la cola, cambia la configuración y reinicia.</div></div>
+    </div>
+    <div class="why"><span class="k">Guardas del sistema</span>Sin un test corrido no se puede desplegar; la migración se programa al menos 30 minutos adelante; hay que escribir CONFIRMAR para habilitar el despliegue.</div>
+  </div>
+  <aside class="notes"><p>Se practica a fondo en la sesión 6. Una versión guardada nunca se modifica; para corregir se inicia otra basada en ella. Eso hace posible el rollback (sesión 7).</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/config-solicitudes.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill g">Release Manager</span> Solicitudes de despliegue</div></div>
+    <div class="side">
+      <div class="eyebrow">Aprobación</div>
+      <h2>Solicitudes de despliegue</h2>
+      <p class="txt">«Aprueba una solicitud para promover exactamente la versión solicitada a producción».</p>
+      <ul class="legend">
+        <li><em>1</em><span>Pendientes y total, con búsqueda por título.</span></li>
+        <li><em>2</em><span>Cada solicitud muestra versión pedida y versión en producción.</span></li>
+        <li><em>3</em><span>Solicitante y estado: quién aprobó y cuándo.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes"><p>Los datos que se ven son del ambiente de pruebas (prefijo E2E). En producción el título debe explicar el cambio, porque es lo primero que lee quien aprueba.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Gobierno · esquema y catálogos</div>
+      <h2>El esquema de alertas también se gobierna</h2>
+      <div class="flow" style="flex-wrap:wrap">
+        <div class="step"><span class="n">1</span><div class="t">Borrador</div></div>
+        <div class="step"><span class="n">2</span><div class="t">Impacto</div></div>
+        <div class="step"><span class="n">3</span><div class="t">Propuesta</div></div>
+        <div class="step hl"><span class="n">4</span><div class="t">Aprobación</div></div>
+        <div class="step"><span class="n">5</span><div class="t">Activo</div></div>
+      </div>
+      <p class="small">Campos esenciales, propuestas, campos por revisar e importación CSV. Los catálogos (tags, marcación, métodos de resolución, variables) son el vocabulario común.</p>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-esquema.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Configuración · Esquema</div></div>
+  </div>
+  <aside class="notes"><p>Ejemplo: ARIC empieza a enviar un nuevo campo de dispositivo. Antes de que el agente lo use, se agrega al esquema en borrador, se mide el impacto, se propone y otra persona lo aprueba. Mientras no esté activo aparece como campo faltante.</p></aside>
+</section>
+
+<section class="slide" data-section="Flujo">
+  <div class="head"><div class="eyebrow">Flujo de trabajo</div><h2>Un día en ARIA</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:15%">Momento</th><th style="width:20%">Rol</th><th>Qué hace y dónde</th></tr>
+      <tr><td>Inicio de turno</td><td class="a">Ops Analyst</td><td>Dashboard: alertas por estado, cola y disponibilidad de analistas.</td></tr>
+      <tr><td>Todo el día</td><td class="a">Fraud Analyst</td><td>Toma escaladas en En proceso y resuelve con evidencia.</td></tr>
+      <tr><td>Media mañana</td><td class="a">Channel Manager</td><td>Monitor por canal; prueba un ajuste o lanza el optimizador.</td></tr>
+      <tr><td>Continuo</td><td class="a">Data Analyst</td><td>Cura biblioteca y datasets.</td></tr>
+      <tr><td>Tarde</td><td class="a">Release Manager</td><td>Revisa solicitudes de despliegue y releases.</td></tr>
+      <tr><td>Diario</td><td class="a">Fraud Reviewer</td><td>Confirma o corrige el fraud_label de alertas resueltas.</td></tr>
+      <tr><td>Si hay incidente</td><td class="a">Manager</td><td>Llave de paso, estados on/off, matriz.</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Horarios ilustrativos. Lo importante es el encadenamiento: las correcciones del Fraud Reviewer alimentan el Monitor que lee el Channel Manager; el Release Manager aprueba; Ops ve el efecto.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplo guiado · caso ficticio</div><h2>Aparece un nuevo patrón de fraude</h2></div>
+  <div class="body">
+    <div class="ex"><span class="k">Situación</span>El equipo de fraude reporta suplantación telefónica: el estafador llama haciéndose pasar por el banco y pide una transferencia «de seguridad».</div>
+    <div class="flow">
+      <div class="step"><span class="n">Data Analyst</span><div class="t">Biblioteca</div><div class="d">Modus operandi, taxonomía, flags y casos, con el asistente.</div></div>
+      <div class="step"><span class="n">Channel</span><div class="t">Segmento</div><div class="d">Rúbricas y playbook en una nueva versión.</div></div>
+      <div class="step"><span class="n">Channel</span><div class="t">Testing</div><div class="d">Prueba sobre casos reales.</div></div>
+      <div class="step hl"><span class="n">Release</span><div class="t">Aprobación</div><div class="d">Revisa y aprueba la migración.</div></div>
+      <div class="step"><span class="n">Ops · Reviewer</span><div class="t">Seguimiento</div><div class="d">Vigilan la operación y confirman las marcas.</div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Dinámica: asignar cinco voluntarios a cada rol y que digan qué harían y en qué pantalla. ¿Quién activa la nueva versión? Nadie solo: la aprueba otra persona y la aplica el sistema.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Trazabilidad</div>
+      <h2>Todo cambio deja rastro</h2>
+      <div class="card"><div class="k">Versiones</div><p>Inmutables. El grafo muestra de dónde nace cada una y cuáles se desplegaron.</p></div>
+      <div class="card"><div class="k">Correcciones</div><p>Remarcar, retener o restaurar exige un motivo escrito y queda en la auditoría.</p></div>
+      <p class="small">También se audita cada petición a la API, cada aprobación y cada acceso al payload crudo de una alerta.</p>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-general.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Grafo de versiones</div></div>
+  </div>
+  <aside class="notes"><p>La trazabilidad nos permite explicar cualquier decisión ante un cliente, un auditor o un regulador: versión, modelo y razonamiento exactos.</p></aside>
+</section>
+
+<section class="slide" data-section="Práctica">
+  <div class="head"><div class="eyebrow">Práctica · ¿a quién le toca?</div><h2>Seis situaciones, un rol cada una</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><div class="big">1</div><p>No hay analistas esta noche y la cola puede crecer.</p></div>
+      <div class="card"><div class="big">2</div><p>Hay que aprobar el despliegue de la versión 14 del segmento Digital.</p></div>
+      <div class="card"><div class="big">3</div><p>Una alerta marcada como fraude resultó ser una compra legítima.</p></div>
+      <div class="card"><div class="big">4</div><p>Se necesita un dataset de los últimos tres meses para probar.</p></div>
+      <div class="card"><div class="big">5</div><p>Los falsos positivos subieron en montos altos.</p></div>
+      <div class="card"><div class="big">6</div><p>Una escalada lleva diez minutos esperando a un analista.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Respuestas: 1) Manager en Operación; Ops lo detecta. 2) Release Manager o Manager, nunca quien la solicitó. 3) Fraud Reviewer en el Histórico, con motivo. 4) Data Analyst en Biblioteca → Datasets. 5) Channel Manager con el Monitor y el optimizador. 6) Fraud Analyst la toma; Ops vigila el SLA.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Cierre</div>
+  <h2>Cada cambio tiene un autor, una prueba y un aprobador distinto.</h2>
+  <p class="lead">Próximas sesiones: Channel Manager y Manager (sesión 3) · Fraud Analyst, Ops y Data (sesión 4).</p>
+  <aside class="notes"><p>Recomendar que los Release Managers asistan a la sesión 3 para entender qué les van a pedir aprobar.</p></aside>
+</section>
+
+<script src="assets/capacitacion.js"></script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA · Sesión 4 — Fraud Analyst, Ops y Data</title>
+<link rel="stylesheet" href="assets/capacitacion.css">
+</head>
+<body data-title="Sesión 4 · Fraud Analyst, Ops y Data">
+
+<section class="slide cover" data-section="Inicio">
+  <div class="num">04</div>
+  <div class="in">
+    <div>
+      <div class="kicker">Programa de capacitación ARIA · Sesión 4 de 7</div>
+      <h1>Fraud Analyst,<br>Ops y Data</h1>
+      <p class="sub">Quienes resuelven las escaladas, quienes vigilan la operación y quienes preparan los datos y el conocimiento del agente.</p>
+      <div class="meta"><span>120 minutos</span><span>Fraud Analysts</span><span>Ops Analysts</span><span>Data Analysts</span></div>
+    </div>
+    <div class="agenda">
+      <h3>Agenda</h3>
+      <ol>
+        <li>Fraud Analyst: tomar y resolver <small>35 min</small></li>
+        <li>Ops Analyst: vigilar <small>30 min</small></li>
+        <li>Data Analyst: preparar <small>35 min</small></li>
+        <li>Práctica por rol <small>20 min</small></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>Si el grupo es grande, dividir por rol. Recomendación: que todos vean el bloque del Fraud Analyst, porque ahí se entiende qué recibe una persona cuando ARIA escala.</p></aside>
+</section>
+
+<section class="slide" data-section="Fraud Analyst">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Fraud Analyst · En proceso</div>
+      <h2>Su bandeja de trabajo</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Pending Alerts for Analyst</b>: lo que ARIA escaló a una persona.</span></li>
+        <li><em>2</em><span>Botón <b>Tomar</b> en cada fila; el tiempo en cola en rojo indica espera larga.</span></li>
+        <li><em>3</em><span>Arriba a la derecha: <b>analistas libres</b> según la matriz de la hora.</span></li>
+      </ul>
+      <p class="small">«Alertas en proceso» muestra lo que ARIA todavía analiza: solo para mirar.</p>
+    </div>
+    <div><figure class="browser" data-src="screenshots/cola-escaladas.webp" data-url="/cola"></figure>
+      <div class="cap"><span class="pill a">Fraud Analyst</span> En proceso · Pending Alerts for Analyst</div></div>
+  </div>
+  <aside class="notes"><p>El Fraud Analyst solo ve este módulo: no necesita navegar a otro lugar para hacer su trabajo. Si dice «Analistas apagados», la operación los desactivó.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Fraud Analyst · reglas de la reserva</div><h2>Una alerta a la vez, reservada por 30 minutos</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><div class="big">1</div><h3>Una a la vez</h3><p class="m">Mientras atiende una, las demás se ven en solo lectura.</p></div>
+      <div class="card hl"><div class="big">30 min</div><h3>Reserva</h3><p class="m">Si no resuelve ni libera, la reserva vence y la alerta vuelve a la cola.</p></div>
+      <div class="card"><div class="big">Liberar</div><h3>Sin acción</h3><p class="m">Si no puede resolverla, libérela para que otro la tome.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Evitan que dos analistas trabajen la misma alerta y que una quede «secuestrada». Si la alerta requiere una consulta larga, mejor liberarla con una nota.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Fraud Analyst · leer</div>
+      <h2>Primero, el razonamiento del agente</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Perfilamiento</b> de usuario y transacción, y perfil histórico.</span></li>
+        <li><em>2</em><span><b>Decisión del agente</b>: modus operandi y método del playbook.</span></li>
+        <li><em>3</em><span><b>Evento original (ARIC)</b> para verificar los datos crudos.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/alerta-detalle.webp" data-url="/alerta/…"></figure>
+      <div class="cap">Detalle de alerta · Resumen</div></div>
+  </div>
+  <aside class="notes"><p>El analista no repite el análisis desde cero: valida o descarta la hipótesis que el agente dejó escrita.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Fraud Analyst · decidir</div><h2>Decidir y dejar escrito el porqué</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card hl"><div class="k">Confirmar fraude</div><h3>Bloquear</h3><p class="m">Se bloquea la transacción o el canal. Las notas viajan como comentario a ARIC.</p></div>
+      <div class="card"><div class="k">Falso positivo</div><h3>Dejar pasar</h3><p class="m">La transacción continúa. La nota explica por qué.</p></div>
+      <div class="card"><div class="k">Liberar</div><h3>Sin acción</h3><p class="m">La alerta vuelve a la cola para otro analista.</p></div>
+    </div>
+    <div class="grid g2">
+      <div class="ex"><span class="k">Buena nota</span>«Cliente confirmó por teléfono que no reconoce la transferencia; dispositivo nuevo y beneficiario inscrito minutos antes. Se bloquea.»</div>
+      <div class="warn"><span class="k">Mala nota</span>«fraude». La plataforma exige un mínimo de caracteres.</div>
+    </div>
+  </div>
+  <aside class="notes"><p>Las notas son la evidencia que revisa el equipo de fraude y que alimenta el aprendizaje del agente.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplo guiado · caso ficticio</div><h2>Compra en línea internacional a medianoche</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card"><div class="k">Lo que dice el agente</div><p>Monto fuera de patrón y comercio nunca visitado. La revisión adversarial objetó: el cliente compró en el mismo país hace dos días. Escaló por duda.</p></div>
+      <div class="card"><div class="k">Lo que verifica el analista</div><p>El perfil transaccional muestra un viaje reciente al país del comercio y el dispositivo habitual del cliente.</p></div>
+    </div>
+    <div class="ex"><span class="k">Decisión y nota</span><b>Falso positivo.</b> «Cliente con compras recientes en el mismo país y dispositivo habitual; consistente con viaje. Se deja pasar.»</div>
+  </div>
+  <aside class="notes"><p>El agente escaló justamente porque la objeción adversarial creó duda razonable: comportamiento esperado. ¿Qué cambiaría la decisión a fraude? Un dispositivo nuevo o un cambio reciente de datos de contacto.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Fraud Analyst · mensajes frecuentes</div><h2>Qué significa cada aviso</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:44%">Aviso</th><th>Qué hacer</th></tr>
+      <tr><td class="a">«Otro analista tomó esta alerta»</td><td>Elija otra de la bandeja.</td></tr>
+      <tr><td class="a">«Ya estás atendiendo otra alerta»</td><td>Resuelva o libere la suya antes de tomar otra.</td></tr>
+      <tr><td class="a">«Tu reserva ya no está activa»</td><td>Venció o se liberó; vuelva a tomarla si sigue en cola.</td></tr>
+      <tr><td class="a">«La alerta ya no está en la cola»</td><td>Otro la resolvió o cambió de estado; refresque.</td></tr>
+      <tr><td class="a">«No hay analistas disponibles en la matriz»</td><td>Avise a Ops: la matriz no lo incluye.</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>El último es el más importante: si un analista trabaja pero la matriz dice que no hay nadie, hay un problema de configuración operativa que resuelve el Manager.</p></aside>
+</section>
+
+<section class="slide" data-section="Ops Analyst">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Ops Analyst · Dashboard</div>
+      <h2>¿Cómo va la operación ahora?</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Indicadores generales</b> del rango: procesadas, falsos positivos, fraude no detectado, SLA (&lt; 5 min).</span></li>
+        <li><em>2</em><span><b>Tiempo real</b> cada 20 s: vivas, en cola, en proceso por ARIA, referidas a analista, en voicebot.</span></li>
+        <li><em>3</em><span>Aviso de <b>desbordamiento de analistas</b>.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/dashboard-tiempo-real.webp" data-url="/dashboard"></figure>
+      <div class="cap"><span class="pill b">Ops Analyst</span> Dashboard · Tiempo real</div></div>
+  </div>
+  <aside class="notes"><p>La foto en tiempo real no cambia con los filtros; los indicadores sí. El Dashboard se puede exportar como reporte.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/dashboard-historico.webp" data-url="/dashboard"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Dashboard · Histórico (rango Mes)</div></div>
+    <div class="side">
+      <div class="eyebrow">Ops Analyst · tendencias</div>
+      <h2>Histórico y por dimensión</h2>
+      <p class="txt"><b>Histórico</b>: alertas por estado en el rango y por periodo, con marcas de cambio de configuración.</p>
+      <p class="txt"><b>Por dimensión</b>: segmento, canal, subcanal, rango de monto, método de resolución, origen y configuración.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Las marcas «Despliegue vN» en la serie ayudan a atribuir cambios a una versión concreta.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Ops Analyst · Monitor</div>
+      <h2>¿Está sano el agente?</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Pasos del workflow</b>: ejecuciones, fallidos y % de fallo por etapa.</span></li>
+        <li><em>2</em><span>Reintentos y duración media por paso.</span></li>
+        <li><em>3</em><span>Más abajo: latencia, tokens y llamadas LLM por modelo.</span></li>
+      </ul>
+      <div class="warn"><span class="k">Alarma</span>«Agente degradado» y las advertencias del rango aparecen arriba. Revíselas primero.</div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/monitor-tecnicos.webp" data-url="/monitor"></figure>
+      <div class="cap"><span class="pill b">Ops Analyst</span> Monitor · Indicadores técnicos</div></div>
+  </div>
+  <aside class="notes"><p>Ops no corrige al agente: detecta y escala al Channel Manager (calidad) o al Manager (operación).</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/monitor-explicabilidad.webp" data-url="/monitor"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Monitor · Explicabilidad</div></div>
+    <div class="side">
+      <div class="eyebrow">Monitor · calidad del razonamiento</div>
+      <h2>Alucinaciones y uso correcto de datos</h2>
+      <div class="card"><div class="k">Alucinación</div><p>El razonamiento afirma hechos que no están en los datos de la alerta.</p></div>
+      <div class="card"><div class="k">Uso correcto de datos</div><p>El agente citó y aplicó correctamente los datos disponibles.</p></div>
+      <p class="small">Se mide sobre la muestra evaluada; «Ver alertas evaluadas» abre los casos.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>El porcentaje de muestreo se configura en Operación. Más muestra da indicadores más precisos a cambio de más llamadas al LLM.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplo guiado · casos ficticios</div><h2>Tres señales, tres destinatarios</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:36%">Lo que ve Ops</th><th style="width:30%">Probable causa</th><th>A quién escala</th></tr>
+      <tr><td>Referidas a analista crece y el SLA cae</td><td>Falta de capacidad humana</td><td><span class="pill v">Manager</span> matriz y respaldos</td></tr>
+      <tr><td>Errores de ejecución y latencia LLM suben</td><td>Problema técnico del agente</td><td><span class="pill v">Manager</span> llave de paso; equipo técnico</td></tr>
+      <tr><td>Falsos positivos suben en un canal</td><td>Criterio del segmento</td><td><span class="pill b">Channel Manager</span> Monitor y optimizador</td></tr>
+    </table>
+    <div class="why"><span class="k">Formato del aviso</span>Qué vio, desde cuándo, en qué canal o segmento, y una captura con los filtros aplicados.</div>
+  </div>
+  <aside class="notes"><p>Un indicador sin filtros no se puede reproducir: siempre incluirlos en la captura.</p></aside>
+</section>
+
+<section class="slide" data-section="Data Analyst">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Data Analyst · datasets</div>
+      <h2>Datos controlados para probar y entrenar</h2>
+      <div class="flow" style="flex-wrap:wrap">
+        <div class="step"><span class="n">1</span><div class="t">Crear</div><div class="d">Vacío, CSV o extraer de alertas.</div></div>
+        <div class="step"><span class="n">2</span><div class="t">Mapear</div><div class="d">Al esquema vigente.</div></div>
+        <div class="step hl"><span class="n">3</span><div class="t">Particionar</div><div class="d">Entrenamiento y prueba.</div></div>
+      </div>
+      <p class="small">Botones: Subir CSV, Extraer / derivar, Dataset vacío. Por fila: particionar, analizar, ver y eliminar.</p>
+    </div>
+    <div><figure class="browser" data-src="screenshots/biblioteca-datasets.webp" data-url="/biblioteca"></figure>
+      <div class="cap"><span class="pill g">Data Analyst</span> Biblioteca · Datasets</div></div>
+  </div>
+  <aside class="notes"><p>Testing, escenarios y entrenamiento usan estos datasets. Incluir fraude y no fraude con marcas maduras y nombrarlos con propósito y periodo.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/biblioteca-vector.webp" data-url="/biblioteca"></figure>
+      <div class="cap"><span class="pill g">Data Analyst</span> Biblioteca · Vector store</div></div>
+    <div class="side">
+      <div class="eyebrow">Data Analyst · conocimiento</div>
+      <h2>Generaciones del Vector Store</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Instancias versionadas, cada una con sus generaciones.</span></li>
+        <li><em>2</em><span><b>Construir generación</b> sin modificar producción.</span></li>
+        <li><em>3</em><span><b>Probar búsqueda</b> antes de que una configuración la use.</span></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes"><p>Si los resultados de búsqueda no tienen sentido, el problema suele estar en descripciones pobres de la biblioteca, no en el agente.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Data Analyst · modelos</div>
+      <h2>Crear y entrenar un modelo</h2>
+      <div class="flow" style="flex-wrap:wrap">
+        <div class="step"><span class="n">1</span><div class="t">Datos y objetivo</div></div>
+        <div class="step"><span class="n">2</span><div class="t">Variables</div></div>
+        <div class="step"><span class="n">3</span><div class="t">XGBoost</div></div>
+        <div class="step hl"><span class="n">4</span><div class="t">Revisión</div></div>
+      </div>
+      <p class="small">El entrenamiento corre en un worker dedicado; se sigue en Modelos → Operaciones. Luego el Channel Manager decide la activación.</p>
+    </div>
+    <div><figure class="browser" data-src="screenshots/modelos-nuevo.webp" data-url="/modelos"></figure>
+      <div class="cap"><span class="pill g">Data Analyst</span> Modelos · Crear y entrenar modelo</div></div>
+  </div>
+  <aside class="notes"><p>Las tareas largas son asíncronas: pendiente, en curso, terminada o fallida. Se puede salir de la pantalla mientras corren.</p></aside>
+</section>
+
+<section class="slide" data-section="Práctica">
+  <div class="head"><div class="eyebrow">Práctica · 20 minutos</div><h2>Un ejercicio por rol</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><div class="k">Fraud Analyst</div><ol><li>Tome una escalada.</li><li>Resuma la hipótesis del agente.</li><li>Decida y escriba una nota completa.</li></ol></div>
+      <div class="card"><div class="k">Ops Analyst</div><ol><li>Filtre el Dashboard por un canal.</li><li>Encuentre la hora con peor SLA.</li><li>Redacte el aviso a quien corresponda.</li></ol></div>
+      <div class="card"><div class="k">Data Analyst</div><ol><li>Extraiga un dataset de alertas.</li><li>Revise su resumen y balance.</li><li>Mapéelo al esquema y nómbrelo.</li></ol></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Comparar notas de distintos analistas sobre la misma alerta muestra la diferencia entre una nota útil y una que no lo es.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Cierre</div>
+  <h2>Decisiones bien escritas, señales a tiempo y datos confiables.</h2>
+  <p class="lead">Próxima sesión: el Agente Optimizador — cómo ARIA investiga y propone mejoras medidas.</p>
+  <aside class="notes"><p>El optimizador usa exactamente lo que estos tres roles producen: decisiones con notas, marcas maduras y datasets bien construidos.</p></aside>
+</section>
+
+<script src="assets/capacitacion.js"></script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA · Sesión 1 — Plataforma Parte 1</title>
+<link rel="stylesheet" href="assets/capacitacion.css">
+</head>
+<body data-title="Sesión 1 · Plataforma Parte 1">
+
+<section class="slide cover" data-section="Inicio">
+  <div class="num">01</div>
+  <div class="in">
+    <div>
+      <div class="kicker">Programa de capacitación ARIA · Sesión 1 de 7</div>
+      <h1>Plataforma ARIA<br>Parte 1</h1>
+      <p class="sub">Qué es ARIA, cómo procesa una alerta de fraude de punta a punta y cómo moverse por la plataforma.</p>
+      <div class="meta"><span>90 minutos</span><span>Todos los roles</span><span>Ambiente de capacitación</span></div>
+    </div>
+    <div class="agenda">
+      <h3>Agenda</h3>
+      <ol>
+        <li>Qué es ARIA <small>15 min</small></li>
+        <li>El camino de una alerta <small>20 min</small></li>
+        <li>Recorrido por la plataforma <small>25 min</small></li>
+        <li>Leer el detalle de una alerta <small>15 min</small></li>
+        <li>Práctica y preguntas <small>15 min</small></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>Bienvenida. Primera de siete sesiones. Hoy nadie configura nada: el objetivo es compartir el mismo mapa mental de la plataforma y el mismo vocabulario. Las sesiones 3 y 4 se dividen por rol; de la 5 a la 7 se profundiza en el optimizador, la promoción a producción y la reversa de cambios.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Qué es ARIA</div>
+  <h2>Un agente que revisa alertas de fraude a escala, decide con evidencia y deja a las personas en lo que importa.</h2>
+  <p class="lead">Reglas, perfilado, un modelo XGBoost, un LLM con herramientas y una revisión adversarial convergen en una decisión explicable. Lo que no puede resolver con seguridad lo escala a un analista o a un voicebot.</p>
+  <aside class="notes"><p>ARIA no reemplaza al analista: filtra y resuelve lo que puede resolver con evidencia y escala el resto. Tres ideas para repetir todo el programa: decide con evidencia, opera con control (aprobaciones, cupos, playbooks) y mejora con medición. Lo que ARIA NO hace: no se promueve a sí mismo a producción y nadie aprueba sus propios cambios.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Mapa de capacidades</div><h2>Seis capacidades, un mismo ciclo</h2></div>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><div class="ico">◎</div><h3>Revisión de alertas</h3><p class="m">Reglas, perfilado, modelo, LLM y revisión adversarial producen una decisión explicable.</p></div>
+      <div class="card"><div class="ico g">↳</div><h3>Resolución operativa</h3><p class="m">ARIA, analista o voicebot según el playbook del modus operandi, con cupos en vivo.</p></div>
+      <div class="card"><div class="ico a">▤</div><h3>Monitoreo</h3><p class="m">Dashboard, Monitor del Agente e Histórico, con métricas exactas y auditoría.</p></div>
+      <div class="card"><div class="ico v">⚑</div><h3>Gobierno</h3><p class="m">Configuración versionada, esquema, catálogos y biblioteca con aprobación.</p></div>
+      <div class="card"><div class="ico">✎</div><h3>Asistente</h3><p class="m">Convierte información pegada en borradores que una persona revisa y confirma.</p></div>
+      <div class="card"><div class="ico g">↻</div><h3>Optimizador</h3><p class="m">Investiga, experimenta con cambios aislados y propone lanzamientos medidos.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Las dos primeras son el día a día, las dos del medio son control y las dos últimas, ayuda y mejora continua. Dónde se profundiza: revisión y operación en sesiones 1 y 4; monitoreo en la 4; gobierno en la 2 y la 6; asistente en la 3; optimizador en la 5.</p></aside>
+</section>
+
+<section class="slide" data-section="Flujo">
+  <div class="head"><div class="eyebrow">Del evento a la decisión</div><h2>Cómo procesa ARIA una alerta</h2>
+    <p class="lead">Cada alerta entra al segmento que le corresponde según su canal y sus condiciones; cada etapa deja rastro en el workflow de la alerta.</p></div>
+  <div class="body">
+    <div class="flow">
+      <div class="step"><span class="n">01</span><div class="t">Llega el evento</div><div class="d">Alerta de ARIC asignada a un segmento.</div></div>
+      <div class="step"><span class="n">02</span><div class="t">Reglas y perfilado</div><div class="d">Reglas deterministas y perfil de usuario y transacción.</div></div>
+      <div class="step"><span class="n">03</span><div class="t">Modelo</div><div class="d">XGBoost puntúa el riesgo.</div></div>
+      <div class="step hl"><span class="n">04</span><div class="t">Agente LLM</div><div class="d">Rúbricas, biblioteca, casos similares y watchlists.</div></div>
+      <div class="step hl"><span class="n">05</span><div class="t">Adversarial</div><div class="d">Cuestiona la decisión; la objeción queda registrada.</div></div>
+      <div class="step"><span class="n">06</span><div class="t">Resolución</div><div class="d">Playbook: ARIA, analista o voicebot. Se documenta.</div></div>
+    </div>
+    <div class="why"><span class="k">Clave</span>Si el agente está apagado o la llave de paso no envía la alerta a ARIA, la alerta se escala directo a un analista. Nada se pierde: queda registrada.</div>
+  </div>
+  <aside class="notes"><p>Paso 1: el segmento se define con condiciones AND/OR sobre el evento. Paso 3: el modelo da un puntaje, no una decisión. Paso 4: el LLM consulta la biblioteca de modus operandi y casos similares. Paso 5: la revisión adversarial es el mismo agente con otro objetivo; si objeta, el paso se reejecuta con la objeción. Paso 6: el playbook define el método de resolución y sus respaldos.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">El flujo en pantalla</div>
+      <h2>Cada etapa queda en la línea de tiempo</h2>
+      <p class="txt">En el detalle de la alerta, la pestaña <b>Razonamiento del agente</b> muestra la línea de tiempo del ciclo: qué etapa corrió, cuánto tardó y con qué modelo.</p>
+      <ul class="legend">
+        <li><em>1</em><span>Ejecutor, reglas deterministas y perfilamiento.</span></li>
+        <li><em>2</em><span>Adversarial y detector, con el modelo de lenguaje usado.</span></li>
+        <li><em>3</em><span>Diagramas del flujo y la resolución, y campos del agente.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/alerta-razonamiento.webp" data-url="/alerta/…"></figure>
+      <div class="cap"><span class="pill b">Manager</span> Detalle de alerta · Razonamiento del agente</div></div>
+  </div>
+  <aside class="notes"><p>Demostración: abrir una alerta y recorrer la línea de tiempo. Cada paso se puede expandir. Es la evidencia más útil para explicar una decisión a otra persona.</p></aside>
+</section>
+
+<section class="slide" data-section="Recorrido">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Ingreso</div>
+      <h2>Su rol decide lo que ve</h2>
+      <p class="txt">Se entra con correo y contraseña. El rol viene asignado desde el servidor y el menú lateral muestra solo los módulos de ese rol.</p>
+      <div class="why"><span class="k">Estado</span>Abajo del menú, <b>ARIA Agente · Operativo</b> indica que la API responde. Si dice «No disponible», el menú se bloquea.</div>
+      <div class="ex"><span class="k">Ejemplo</span>Un Ops Analyst ve Dashboard, En proceso y Monitor. Un Data Analyst ve Monitor, Testing, Biblioteca y Modelos.</div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/login.webp" data-url="/login"></figure>
+      <div class="cap">Pantalla de acceso</div></div>
+  </div>
+  <aside class="notes"><p>Pedir a los participantes que ingresen y digan qué módulos ven: sirve para validar los roles antes de las sesiones por rol. Si alguien no ve un módulo que necesita, el ajuste se pide al administrador.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Recorrido por la plataforma</div><h2>Nueve módulos, cada uno responde una pregunta</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:26%">Módulo</th><th>Pregunta que responde</th></tr>
+      <tr><td class="a">Dashboard</td><td>¿Cómo va la operación ahora? Estados, SLA y tiempos.</td></tr>
+      <tr><td class="a">En proceso</td><td>¿Qué analiza ARIA y qué espera a un analista?</td></tr>
+      <tr><td class="a">Histórico de Gestión de Fraude</td><td>¿Qué decidimos y qué resultó ser real?</td></tr>
+      <tr><td class="a">Monitor del Agente</td><td>¿Qué tan bien decide el agente? Errores, latencia, tokens, calidad.</td></tr>
+      <tr><td class="a">Testing</td><td>¿Cómo se comporta una configuración sobre datos controlados?</td></tr>
+      <tr><td class="a">Biblioteca</td><td>¿Qué conocimiento consulta el agente?</td></tr>
+      <tr><td class="a">Modelos</td><td>¿Qué modelo XGBoost puntúa y con qué features?</td></tr>
+      <tr><td class="a">Configuración · Respaldos</td><td>¿Cómo está armado ARIA y cómo se recupera un estado anterior?</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Demostración: abrir cada módulo desde el menú lateral unos segundos. Un Fraud Analyst solo ve «En proceso» y un Fraud Reviewer solo ve el Histórico. La matriz completa se ve en la sesión 2.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Dashboard</div>
+      <h2>La foto de la operación</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Filtros</b>: segmento, canal, subcanal, monto, estado y rango de fechas.</span></li>
+        <li><em>2</em><span><b>Indicadores generales</b>: alertas procesadas, falsos positivos, fraude no detectado y SLA.</span></li>
+        <li><em>3</em><span><b>Distribución de alertas</b> en tiempo real: en cola, en proceso por ARIA, referidas a analista, en voicebot.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/dashboard-tiempo-real.webp" data-url="/dashboard"></figure>
+      <div class="cap"><span class="pill b">Ops Analyst</span> Dashboard · Tiempo real</div></div>
+  </div>
+  <aside class="notes"><p>La foto en tiempo real se actualiza cada 20 segundos y no depende de los filtros. Los indicadores sí dependen del rango. Avisos amarillos como «Falsos positivos y fraude no detectado aún pueden cambiar» indican marcas inmaduras.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/cola-en-proceso.webp" data-url="/cola"></figure>
+      <div class="cap"><span class="pill b">Manager</span> En proceso · Alertas en proceso</div></div>
+    <div class="side">
+      <div class="eyebrow">En proceso</div>
+      <h2>Dos bandejas</h2>
+      <div class="card"><div class="k">Alertas en proceso</div><p>Casos que ARIA todavía está analizando.</p></div>
+      <div class="card hl"><div class="k">Pending Alerts for Analyst</div><p>Casos que ARIA escaló a una persona, tomados o sin tomar.</p></div>
+      <p class="small">Columnas: ID, llegada, tiempo en cola, veredicto, monto, canal, segmento y analista.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>El tiempo en cola en rojo indica alertas que llevan mucho esperando. El detalle de cómo se toma y resuelve una alerta se ve en la sesión 4.</p></aside>
+</section>
+
+<section class="slide" data-section="Alerta">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Anatomía de una alerta</div>
+      <h2>Qué encuentra al abrir el detalle</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Pestañas</b>: resumen, razonamiento, datos, usuario, historial, evaluación de calidad y evento original (ARIC).</span></li>
+        <li><em>2</em><span><b>Perfilamiento del agente</b>: usuario, transacción e histórico.</span></li>
+        <li><em>3</em><span><b>Decisión del agente</b>: modus operandi y método del playbook.</span></li>
+        <li><em>4</em><span><b>Clasificación y datos</b> de la transacción.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/alerta-detalle.webp" data-url="/alerta/…"></figure>
+      <div class="cap"><span class="pill b">Manager</span> Detalle de alerta · Resumen</div></div>
+  </div>
+  <aside class="notes"><p>El razonamiento del agente es lo primero que debe leer un analista. La evaluación de calidad solo aparece en el porcentaje de alertas muestreadas. Los campos faltantes del esquema explican por qué a veces el agente decide con menos información.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplo guiado · caso ficticio</div><h2>Una transferencia nocturna, de punta a punta</h2></div>
+  <div class="body">
+    <div class="ex"><span class="k">El caso</span>2:14 a. m. · transferencia digital por COP 4.850.000 a una cuenta inscrita hace 20 minutos, desde un dispositivo que el cliente nunca había usado.</div>
+    <div class="flow">
+      <div class="step"><span class="n">Segmento</span><div class="t">Digital · montos altos</div><div class="d">Coinciden canal y monto.</div></div>
+      <div class="step"><span class="n">Perfil</span><div class="t">Fuera de patrón</div><div class="d">Hora, monto y dispositivo distintos al histórico.</div></div>
+      <div class="step"><span class="n">Agente</span><div class="t">Posible toma de cuenta</div><div class="d">Modus operandi y casos similares en la biblioteca.</div></div>
+      <div class="step"><span class="n">Adversarial</span><div class="t">¿Viaje del cliente?</div><div class="d">La objeción no se sostiene; queda registrada.</div></div>
+      <div class="step hl"><span class="n">Playbook</span><div class="t">Voicebot</div><div class="d">Verificación con el cliente; si no hay cupo, analista.</div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Datos ficticios. Preguntar: ¿qué pasa si el voicebot no tiene slots libres? El playbook define el respaldo, normalmente la cola de analistas. ¿Y si no hay analistas en la matriz? La alerta espera y el Dashboard lo muestra; lo vigila el Ops Analyst (sesión 4).</p></aside>
+</section>
+
+<section class="slide" data-section="Cierre">
+  <div class="head"><div class="eyebrow">Vocabulario común</div><h2>Diez términos para todo el programa</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <table>
+        <tr><th style="width:38%">Término</th><th>Significado</th></tr>
+        <tr><td class="a">Segmento</td><td>Grupo de alertas con su propia configuración de etapas.</td></tr>
+        <tr><td class="a">Taxonomía</td><td>Categoría abstracta de fraude.</td></tr>
+        <tr><td class="a">Modus operandi</td><td>Patrón concreto de fraude, con su playbook.</td></tr>
+        <tr><td class="a">Playbook</td><td>Método de resolución y sus respaldos.</td></tr>
+        <tr><td class="a">Flag</td><td>Comportamiento asociado a modus operandi.</td></tr>
+      </table>
+      <table>
+        <tr><th style="width:42%">Término</th><th>Significado</th></tr>
+        <tr><td class="a">fraud_label</td><td>La marca real: fraude o no fraude.</td></tr>
+        <tr><td class="a">Maduración</td><td>Días hasta que la marca se considera estable.</td></tr>
+        <tr><td class="a">Falso positivo</td><td>Marcada fraude, resultó no fraude.</td></tr>
+        <tr><td class="a">Fraude no detectado</td><td>Marcada no fraude, resultó fraude.</td></tr>
+        <tr><td class="a">Llave de paso</td><td>Porcentaje de alertas que procesa ARIA.</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes"><p>Diferencia clave: el agente decide en minutos; el fraud_label es la verdad que confirma el equipo de fraude y puede cambiar (remarcación, sesión 7). Por eso los indicadores se leen con la ventana de maduración en mente.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Práctica · 15 minutos</div><h2>Encuentre una alerta y explique la decisión</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card"><div class="k">Ejercicio</div><ol><li>Ingrese y anote los módulos que ve.</li><li>Abra una alerta resuelta en Histórico o En proceso.</li><li>Identifique segmento, método del playbook y acción ejecutada.</li><li>Explique en una frase por qué el agente decidió así.</li></ol></div>
+      <div class="card hl"><div class="k">Preguntas de chequeo</div><ul><li>¿Qué diferencia hay entre la decisión del agente y el fraud_label?</li><li>¿Qué pasa con una alerta si el agente está apagado?</li><li>¿Para qué sirve la revisión adversarial?</li><li>¿Dónde vería si la cola de analistas está creciendo?</li></ul></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Respuestas: 1) La decisión es lo resuelto; el fraud_label es la verdad confirmada, que puede corregirse. 2) Se escala directo a un analista y queda registrada. 3) Cuestiona la decisión con otro objetivo para reducir errores. 4) En el Dashboard (alertas por estado) y en En proceso.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Cierre</div>
+  <h2>ARIA decide con evidencia, opera con control y mejora con medición.</h2>
+  <p class="lead">Próxima sesión: Plataforma Parte 2 — los siete roles, el gobierno de los cambios y el flujo de trabajo entre personas.</p>
+  <aside class="notes"><p>Tarea: revisar dos alertas más antes de la sesión 2 y traer una duda sobre qué rol debería hacer qué cosa.</p></aside>
+</section>
+
+<script src="assets/capacitacion.js"></script>
+</body>
+</html>

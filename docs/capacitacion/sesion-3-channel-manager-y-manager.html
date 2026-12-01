@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA · Sesión 3 — Channel Manager y Manager</title>
+<link rel="stylesheet" href="assets/capacitacion.css">
+</head>
+<body data-title="Sesión 3 · Channel Manager y Manager">
+
+<section class="slide cover" data-section="Inicio">
+  <div class="num">03</div>
+  <div class="in">
+    <div>
+      <div class="kicker">Programa de capacitación ARIA · Sesión 3 de 7</div>
+      <h1>Channel Manager<br>y Manager</h1>
+      <p class="sub">Cómo se dirige el agente por segmento y canal, y cómo se gobierna la operación del día a día.</p>
+      <div class="meta"><span>120 minutos</span><span>Channel Managers</span><span>Managers</span><span>Release Managers</span></div>
+    </div>
+    <div class="agenda">
+      <h3>Agenda</h3>
+      <ol>
+        <li>Dos roles complementarios <small>10 min</small></li>
+        <li>Segmentos y etapas <small>25 min</small></li>
+        <li>Biblioteca, asistente y modelos <small>25 min</small></li>
+        <li>Operación e incidentes <small>25 min</small></li>
+        <li>Aprobaciones y práctica <small>35 min</small></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>Tener abierta una configuración de práctica que se pueda editar sin riesgo. Ninguna edición de esta sesión llega a producción sin el ciclo de aprobación.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Dos roles complementarios</div><h2>Uno dirige el criterio, el otro gobierna la operación</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card hl"><div class="k">Channel Manager · dirige</div>
+        <ul><li>Segmentos y sus etapas, por canal</li><li>Biblioteca: taxonomías, modus operandi, playbooks</li><li>Modelos XGBoost y features</li><li>Testing de configuraciones</li><li>Optimizador: objetivo y presupuesto</li><li>Solicita despliegues y releases</li></ul></div>
+      <div class="card"><div class="k">Manager · gobierna</div>
+        <ul><li>Operación: agente, analistas y voicebot on/off</li><li>Llave de paso hacia ARIA</li><li>Matriz de analistas y encolamiento</li><li>Habilita o deshabilita segmentos</li><li>Aprueba despliegues y puede revertir</li><li>Respaldos y restauración</li></ul></div>
+    </div>
+  </div>
+  <aside class="notes"><p>El Channel Manager cambia cómo piensa el agente; el Manager cambia cuánto trabaja y con qué recursos. Ninguno aprueba sus propias solicitudes.</p></aside>
+</section>
+
+<section class="slide" data-section="Segmentos">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Channel Manager · segmentos</div>
+      <h2>Un segmento decide qué alertas atiende</h2>
+      <ul class="legend">
+        <li><em>1</em><span><b>Canal</b>: viene de Biblioteca → Canales (Canales digitales, Tarjetas…).</span></li>
+        <li><em>2</em><span><b>Condiciones Y (AND) / O (OR)</b>, con grupos anidados.</span></li>
+        <li><em>3</em><span><b>Interruptor</b> de procesamiento: solo Manager o Release Manager.</span></li>
+      </ul>
+      <div class="why"><span class="k">Ojo</span>El segmento por defecto siempre está activo. Quitar un canal borra su filtro y ajustes: mejor iniciar una nueva versión.</div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-segmento.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Configuración · Segmento</div></div>
+  </div>
+  <aside class="notes"><p>Demostración: en una configuración de prueba, crear un segmento con dos condiciones. «Sin condiciones: el segmento no filtra» significa que recibe todo lo del canal.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Channel Manager · etapas</div>
+      <h2>Las perillas de cada etapa</h2>
+      <p class="txt">En la pestaña <b>Agente</b>, por canal: Determinístico, Perfilamiento, Detector, Adversarial (detector), Clasificación, Adversarial (clasificador), Analista y Ejecutor.</p>
+      <ul class="legend">
+        <li><em>1</em><span>Decisiones deterministas sin LLM.</span></li>
+        <li><em>2</em><span>Visualizador de contrato JSON de la etapa.</span></li>
+        <li><em>3</em><span>Modelo de lenguaje por etapa, del asistente y del optimizador.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-agente.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Configuración · Agente</div></div>
+  </div>
+  <aside class="notes"><p>Las que más se tocan son rúbricas, umbrales del detector y la etapa de analista (cuándo escalar). Buena práctica: cambiar una sola etapa por versión para poder atribuir el efecto en el Monitor.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/config-evaluacion.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Configuración · Evaluación</div></div>
+    <div class="side">
+      <div class="eyebrow">Channel Manager · evaluación</div>
+      <h2>El juez del razonamiento</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Modelo de lenguaje del juez.</span></li>
+        <li><em>2</em><span>Intervalo de muestreo y filtros de la muestra.</span></li>
+        <li><em>3</em><span>Prompt de evaluación por agente.</span></li>
+      </ul>
+      <p class="small">Sus resultados alimentan «Explicabilidad» en el Monitor: alucinaciones y uso correcto de datos.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>La evaluación no cambia decisiones: mide la calidad del razonamiento sobre una muestra.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplo guiado · caso ficticio</div><h2>Demasiadas escaladas en compras de bajo monto</h2></div>
+  <div class="body">
+    <div class="ex"><span class="k">Situación</span>En el Monitor, el segmento Tarjetas escala a analista muchas compras pequeñas que terminan siendo legítimas.</div>
+    <div class="flow">
+      <div class="step"><span class="n">01</span><div class="t">Iniciar versión</div><div class="d">Basada en la desplegada.</div></div>
+      <div class="step"><span class="n">02</span><div class="t">Ajustar una etapa</div><div class="d">Rúbrica: pesar el comercio frecuente.</div></div>
+      <div class="step"><span class="n">03</span><div class="t">Probar</div><div class="d">Testing sobre esas alertas.</div></div>
+      <div class="step"><span class="n">04</span><div class="t">Comparar</div><div class="d">Escaladas y fraude no detectado vs. versión actual.</div></div>
+      <div class="step hl"><span class="n">05</span><div class="t">Solicitar</div><div class="d">Despliegue con motivo y evidencia.</div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>El método: cambio pequeño, probado sobre datos representativos, comparado en las dos métricas que se tensionan. Si la causa no es evidente, se lanza el optimizador (sesión 5).</p></aside>
+</section>
+
+<section class="slide" data-section="Conocimiento">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Channel Manager · biblioteca</div>
+      <h2>Modus operandi con su playbook</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Base de conocimiento: Vector store, Taxonomías, Modus operandi, Yellow y Red flags, Casos similares.</span></li>
+        <li><em>2</em><span>Cada modus operandi apunta a una taxonomía.</span></li>
+        <li><em>3</em><span>El <b>playbook</b>: método de resolución y respaldos (escalar a analista, bloqueo soft, voicebot…).</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/biblioteca-modus.webp" data-url="/biblioteca"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Biblioteca · Modus operandi</div></div>
+  </div>
+  <aside class="notes"><p>Las descripciones se indexan para búsqueda semántica: una descripción vaga hace que el agente no encuentre el modus operandi correcto. Al eliminar una taxonomía, lo que la referencia queda colgando o se retira en cascada.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/asistente.webp" data-url="/biblioteca"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Asistente ARIA abierto en Biblioteca</div></div>
+    <div class="side">
+      <div class="eyebrow">Channel Manager · asistente</div>
+      <h2>Pegue, revise, confirme</h2>
+      <div class="flow" style="flex-direction:column;gap:1vh">
+        <div class="step"><span class="n">1</span><div class="t">Describir</div><div class="d">«Crea un modus operandi a partir de este reporte».</div></div>
+        <div class="step"><span class="n">2</span><div class="t">Borrador</div><div class="d">Uno o varios ítems y puntos por completar.</div></div>
+        <div class="step hl"><span class="n">3</span><div class="t">Confirmar</div><div class="d">Nada se aplica sin su confirmación.</div></div>
+      </div>
+      <div class="warn"><span class="k">Cuidado</span>No pegue datos personales de clientes.</div>
+    </div>
+  </div>
+  <aside class="notes"><p>Se abre con el botón flotante «Asistente ARIA». Sirve para entradas de biblioteca, borradores de features y configuraciones con varios ítems. También avisa cuando una sesión del optimizador necesita atención.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Channel Manager · modelos</div>
+      <h2>El XGBoost que puntúa primero</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Catálogo con dataset, estado, métricas (ROC-AUC, F1) y cuál está activo.</span></li>
+        <li><em>2</em><span>«Nuevo modelo» y «Cargar modelo»: los prepara el Data Analyst.</span></li>
+        <li><em>3</em><span>El Channel Manager decide cuál se activa; se recarga en caliente.</span></li>
+      </ul>
+      <div class="why"><span class="k">Regla de oro</span>Probar el modelo en Testing con la configuración que lo usará antes de activarlo.</div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/modelos.webp" data-url="/modelos"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Modelos · Catálogo y resultados</div></div>
+  </div>
+  <aside class="notes"><p>Preguntas del Channel Manager: ¿con qué datos se entrenó?, ¿mejora en mis segmentos?, ¿el contrato coincide con el esquema vigente?</p></aside>
+</section>
+
+<section class="slide" data-section="Operación">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Manager · operación inmediata</div>
+      <h2>Las perillas que cambian todo al instante</h2>
+      <table>
+        <tr><th>Perilla</th><th>Efecto</th></tr>
+        <tr><td class="a">Agente</td><td>Apagado: se saltan alertas; quedan registradas.</td></tr>
+        <tr><td class="a">Analistas</td><td>Apagados: disponibilidad 0; aplica el respaldo.</td></tr>
+        <tr><td class="a">Voicebot</td><td>Slots de llamadas a la vez.</td></tr>
+        <tr><td class="a">Llave de paso</td><td>% hacia ARIA; el resto, a analista.</td></tr>
+        <tr><td class="a">Matriz</td><td>Analistas por franja horaria.</td></tr>
+      </table>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-operacion.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Configuración · Operación (inmediata)</div></div>
+  </div>
+  <aside class="notes"><p>Con la llave en 0 % ARIA no procesa producción ni simulador; en 100 % las procesa todas. Agente apagado salta producción y simulador pero sí procesa ejecuciones únicas y lotes CSV. También aquí: descarte de cola, maduración, muestreo de evaluación y tramos de monto. Todo con historial.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplo guiado · caso ficticio</div><h2>Viernes 7 p. m.: la cola de analistas crece</h2></div>
+  <div class="body">
+    <div class="ex"><span class="k">Situación</span>Dos analistas del turno nocturno se reportan enfermos. El Dashboard muestra escaladas esperando y el aviso «No hay analistas libres en este momento».</div>
+    <div class="grid g3">
+      <div class="card"><div class="ico">1</div><h3>Capacidad</h3><p class="m">Actualizar la matriz de la franja con la gente real.</p></div>
+      <div class="card"><div class="ico g">2</div><h3>Respaldo</h3><p class="m">Verificar slots de voicebot para los playbooks que lo permiten.</p></div>
+      <div class="card"><div class="ico a">3</div><h3>Volumen</h3><p class="m">Revisar el descarte de cola por monto o regla.</p></div>
+    </div>
+    <div class="warn"><span class="k">No baje la llave de paso</span>Bajarla envía más alertas directo a analistas, justo el recurso que falta.</div>
+  </div>
+  <aside class="notes"><p>La llave de paso se baja cuando el problema es el agente (errores, falsos positivos), no la capacidad humana. Caso contrario para discutir: el Monitor muestra errores de ejecución → bajar la llave o apagar el agente (sesión 7).</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/config-solicitudes.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill g">Release Manager</span> Solicitudes de despliegue</div></div>
+    <div class="side">
+      <div class="eyebrow">Manager · aprobaciones</div>
+      <h2>Qué revisar antes de aprobar</h2>
+      <div class="card"><ol><li>¿Hay un test corrido con esta versión?</li><li>¿La vista previa muestra solo lo esperado?</li><li>¿El motivo explica problema y evidencia?</li><li>¿La fecha de migración es razonable?</li><li>¿Quien solicita es otra persona?</li></ol></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Aprobar no es un trámite: si falta evidencia, se devuelve diciendo qué falta. Otras facultades: habilitar segmentos, aprobar el esquema, aprobar releases, respaldar y revertir.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Ambos roles · leer indicadores</div>
+      <h2>Tres preguntas antes de cambiar algo</h2>
+      <div class="card"><div class="k">¿Volumen o calidad?</div><p>Dashboard: estados, referidas, SLA.</p></div>
+      <div class="card"><div class="k">¿Dónde falla?</div><p>Monitor: falsos positivos, fraude no detectado, latencia, tokens.</p></div>
+      <div class="card"><div class="k">¿La marca ya maduró?</div><p>Si aún puede corregirse, el indicador puede moverse.</p></div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/monitor-area.webp" data-url="/monitor"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Monitor · Indicadores de área</div></div>
+  </div>
+  <aside class="notes"><p>Error común: reaccionar a un indicador inmaduro. Otro: atribuir un cambio a la versión equivocada; los eventos de versión en las series ayudan.</p></aside>
+</section>
+
+<section class="slide" data-section="Práctica">
+  <div class="head"><div class="eyebrow">Práctica · 25 minutos</div><h2>Dos ejercicios, uno por rol</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card hl"><div class="k">Channel Manager</div><ol><li>Inicie una versión basada en la de práctica.</li><li>Cree un segmento con dos condiciones.</li><li>Cambie el modelo LLM de una sola etapa.</li><li>Con el asistente, cree un modus operandi ficticio y confírmelo.</li></ol></div>
+      <div class="card"><div class="k">Manager</div><ol><li>Cambie la matriz de analistas de una franja.</li><li>Baje la llave de paso a 50 % y vuelva al valor original.</li><li>Ubique ambos cambios en el historial.</li><li>Revise una solicitud con la lista de revisión.</li></ol></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Solo en el ambiente de capacitación. Al final, cada pareja muestra su historial de cambios.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Cierre</div>
+  <h2>El Channel Manager mejora el criterio; el Manager protege la operación.</h2>
+  <p class="lead">Próxima sesión: Fraud Analyst, Ops Analyst y Data Analyst — quienes resuelven, vigilan y preparan.</p>
+  <aside class="notes"><p>Los Channel Managers vuelven a ser protagonistas en la sesión 5 (optimizador) y la 6 (promoción).</p></aside>
+</section>
+
+<script src="assets/capacitacion.js"></script>
+</body>
+</html>

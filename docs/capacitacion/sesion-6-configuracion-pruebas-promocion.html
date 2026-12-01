@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA · Sesión 6 — Configuración, Pruebas y Promoción a Prod</title>
+<link rel="stylesheet" href="assets/capacitacion.css">
+</head>
+<body data-title="Sesión 6 · Configuración, Pruebas y Promoción a Prod">
+
+<section class="slide cover" data-section="Inicio">
+  <div class="num">06</div>
+  <div class="in">
+    <div>
+      <div class="kicker">Programa de capacitación ARIA · Sesión 6 de 7</div>
+      <h1>Configuración,<br>pruebas y promoción</h1>
+      <p class="sub">El recorrido completo de un cambio: de una configuración editable a una versión protegida, probada, aprobada y activa.</p>
+      <div class="meta"><span>120 minutos</span><span>Channel Managers</span><span>Managers</span><span>Release Managers</span></div>
+    </div>
+    <div class="agenda">
+      <h3>Agenda</h3>
+      <ol>
+        <li>Estructura y versiones <small>20 min</small></li>
+        <li>Probar con Testing <small>25 min</small></li>
+        <li>Versionar, desplegar, aprobar <small>25 min</small></li>
+        <li>Abrir el tráfico <small>10 min</small></li>
+        <li>Práctica en parejas <small>40 min</small></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>Casi todo es práctica guiada. Preparar una configuración de práctica y un dataset pequeño para que las pruebas terminen rápido.</p></aside>
+</section>
+
+<section class="slide" data-section="Estructura">
+  <div class="head"><div class="eyebrow">Configuración · secciones</div><h2>Dónde vive cada ajuste</h2></div>
+  <div class="body">
+    <table>
+      <tr><th style="width:22%">Sección</th><th style="width:48%">Qué contiene</th><th>Cómo aplica</th></tr>
+      <tr><td class="a">General</td><td>Ventana de migración programada de configuración.</td><td><span class="pill b">Con la versión</span></td></tr>
+      <tr><td class="a">Infraestructura</td><td>Instancias del agente, autoescalado, retención del histórico.</td><td><span class="pill b">Con la versión</span></td></tr>
+      <tr><td class="a">Operación (inmediata)</td><td>On/off, llave de paso, matriz, encolamiento, maduración.</td><td><span class="pill a">Inmediato</span></td></tr>
+      <tr><td class="a">Asistente y optimizador</td><td>Límites, presupuesto, concurrencia.</td><td><span class="pill a">Inmediato</span></td></tr>
+      <tr><td class="a">Test</td><td>Instancias de test, experimentos concurrentes, timeout, almacenamiento.</td><td><span class="pill b">Con la versión</span></td></tr>
+      <tr><td class="a">Segmento · Agente · Evaluación</td><td>Canales, filtros AND/OR, etapas, juez de razonamiento.</td><td><span class="pill b">Con la versión</span></td></tr>
+      <tr><td class="a">Esquema</td><td>Campos de la alerta, con su propio ciclo de aprobación.</td><td><span class="pill v">Aprobación aparte</span></td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Recorrer cada pestaña. En Test, la política de limpieza decide si se borran automáticamente los runs más antiguos al llegar al máximo.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Configuraciones y versiones</div>
+      <h2>El grafo de versiones</h2>
+      <p class="txt">Historial de solo lectura: de qué versión nace cada una y cuál se llevó a producción.</p>
+      <div class="roles"><span class="role"><i>●</i><b>Activa</b> en producción</span><span class="role"><i>●</i><b>Promovida</b> alguna vez</span><span class="role"><i>●</i><b>Probada</b></span><span class="role"><i>●</i><b>Borrador</b></span></div>
+      <div class="flow" style="flex-wrap:wrap">
+        <div class="step"><span class="n">1</span><div class="t">Nueva o existente</div></div>
+        <div class="step"><span class="n">2</span><div class="t">Editable</div></div>
+        <div class="step"><span class="n">3</span><div class="t">Valida</div></div>
+        <div class="step hl"><span class="n">4</span><div class="t">Protegida</div></div>
+      </div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-general.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Configuración · grafo de versiones</div></div>
+  </div>
+  <aside class="notes"><p>Abajo de la pantalla: «Creando nueva versión de configuración X · Basada en versión N», con Restaurar cambios y Crear versión. Una versión desplegada antes es un punto seguro para el rollback (sesión 7).</p></aside>
+</section>
+
+<section class="slide" data-section="Testing">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Probar · Testing</div>
+      <h2>El pipeline real sobre un dataset controlado</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Filtrar por dataset o estado; buscar por nombre.</span></li>
+        <li><em>2</em><span><b>Nueva prueba</b> y <b>Repetir</b> con la misma configuración.</span></li>
+        <li><em>3</em><span>Cada run guarda la configuración activa al momento.</span></li>
+      </ul>
+      <div class="warn"><span class="k">Ojo</span>Borrar un run elimina también sus casos, alertas y operaciones.</div>
+    </div>
+    <div><figure class="browser" data-src="screenshots/testing.webp" data-url="/testing"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Testing del Agente</div></div>
+  </div>
+  <aside class="notes"><p>Los efectos operativos se simulan: nada se bloquea de verdad. Sin al menos un test corrido no se puede desplegar.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/testing-nueva.webp" data-url="/testing"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Nueva prueba</div></div>
+    <div class="side">
+      <div class="eyebrow">Probar · nueva prueba</div>
+      <h2>Tres fuentes de casos</h2>
+      <div class="grid g3">
+        <div class="card"><div class="k">Dataset</div><p>Casos conocidos.</p></div>
+        <div class="card"><div class="k">Formulario</div><p>Un caso a mano.</p></div>
+        <div class="card"><div class="k">Generador</div><p>Casos sintéticos.</p></div>
+      </div>
+      <p class="small">Se elige la configuración a probar (activa o un borrador), cantidad de muestras, intentos del clasificador y modelo de lenguaje por etapa (opcional).</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Para comparar versiones, usar el mismo dataset y la misma cantidad de muestras.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Probar · resultado</div>
+      <h2>Detalle por caso</h2>
+      <ul class="legend">
+        <li><em>1</em><span>Avance: casos completados, tokens, estado.</span></li>
+        <li><em>2</em><span><b>Pipeline</b>: cada etapa con su tiempo, de pre-proceso a post-proceso.</span></li>
+        <li><em>3</em><span>Datos de la alerta, salida de cada etapa y JSON completo.</span></li>
+      </ul>
+    </div>
+    <div><figure class="browser" data-src="screenshots/testing-run.webp" data-url="/testing/…"></figure>
+      <div class="cap"><span class="pill b">Channel Manager</span> Resultado de un test run</div></div>
+  </div>
+  <aside class="notes"><p>Revisar a mano los casos que cambiaron de decisión entre versiones: ahí se ve si el cambio hace lo que se pretendía.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="head"><div class="eyebrow">Ejemplo guiado · caso ficticio</div><h2>Cómo leer dos test runs lado a lado</h2></div>
+  <div class="body">
+    <div class="ex"><span class="k">Situación</span>La v13 del segmento Digital ajusta la rúbrica de dispositivos nuevos. Se prueba contra la v12 sobre el mismo dataset de alertas maduras.</div>
+    <table>
+      <tr><th style="width:32%">Pregunta</th><th>Dónde mirar</th></tr>
+      <tr><td class="a">¿Decide mejor?</td><td>Falsos positivos y fraude no detectado del run.</td></tr>
+      <tr><td class="a">¿Escala más o menos?</td><td>Casos derivados a analista o voicebot.</td></tr>
+      <tr><td class="a">¿Cuesta más?</td><td>Tokens y tiempo por caso.</td></tr>
+      <tr><td class="a">¿Por qué cambió un caso?</td><td>Detalle por caso: pipeline y razonamiento.</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Si el dataset cambia, la comparación no vale.</p></aside>
+</section>
+
+<section class="slide" data-section="Promover">
+  <div class="head"><div class="eyebrow">Promover · pasos 1 y 2</div><h2>Crear la versión y solicitar el despliegue</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card"><div class="k">Crear versión</div><p>ARIA valida la configuración; si falla, muestra qué y no guarda. La versión queda de solo lectura. «No hay diferencias con la configuración en producción» indica que no hay nada que desplegar.</p></div>
+      <div class="card hl"><div class="k">Desplegar a producción</div><p><b>Desplegar ahora</b> o <b>Programar despliegue</b> con fecha de migración al menos 30 minutos adelante. Hay que escribir <code>CONFIRMAR</code>.</p></div>
+    </div>
+    <div class="flow">
+      <div class="step"><span class="n">Migración</span><div class="t">Se cierra la cola</div><div class="d">No entran alertas nuevas.</div></div>
+      <div class="step"><span class="n">Después</span><div class="t">Cambia la configuración</div><div class="d">La versión aprobada pasa a producción.</div></div>
+      <div class="step hl"><span class="n">Al final</span><div class="t">Se reinicia la operación</div><div class="d">Con la nueva versión activa.</div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Programar en franjas de bajo volumen y avisar a Ops y a los analistas de turno. CONFIRMAR es una fricción intencional contra despliegues por error. La ventana de migración se ve en Configuración → General.</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split rev">
+    <div><figure class="browser" data-src="screenshots/config-solicitudes.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill g">Release Manager</span> Solicitudes de despliegue</div></div>
+    <div class="side">
+      <div class="eyebrow">Promover · paso 3</div>
+      <h2>La aprobación la da otra persona</h2>
+      <p class="txt">El Release Manager o el Manager revisan diferencias, test y motivo, y aprueban o devuelven.</p>
+      <div class="why"><span class="k">Protección</span>Si la producción cambió o alguien ya procesó la solicitud, ARIA la refresca y pide revisarla.</div>
+      <div class="ex"><span class="k">Devolución útil</span>«Falta un test sobre alertas del canal presencial, que también caen en este segmento por el filtro de monto».</div>
+    </div>
+  </div>
+  <aside class="notes"><p>Una devolución debe decir qué falta, no solo «no».</p></aside>
+</section>
+
+<section class="slide">
+  <div class="split">
+    <div class="side">
+      <div class="eyebrow">Promover · paso 4</div>
+      <h2>Abrir el tráfico por escalones</h2>
+      <p class="txt"><b>Llave de paso a producción</b>: qué porcentaje de alertas procesa ARIA; el resto va directo a un analista.</p>
+      <div class="flow">
+        <div class="step"><span class="n">5 %</span><div class="t">Canario</div></div>
+        <div class="step"><span class="n">25 %</span><div class="t">Sostener</div></div>
+        <div class="step"><span class="n">50 %</span><div class="t">Capacidad</div></div>
+        <div class="step hl"><span class="n">100 %</span><div class="t">Todo</div></div>
+      </div>
+      <p class="small">Cada cambio pide confirmación y queda en el historial.</p>
+    </div>
+    <div><figure class="browser" data-src="screenshots/config-operacion.webp" data-url="/configuracion"></figure>
+      <div class="cap"><span class="pill v">Manager</span> Operación · Llave de paso</div></div>
+  </div>
+  <aside class="notes"><p>Porcentajes ilustrativos; el criterio para avanzar lo acuerdan Manager y Release Manager. La llave de paso controla el tráfico general; los releases del optimizador tienen sus propias etapas.</p></aside>
+</section>
+
+<section class="slide" data-section="Checklist">
+  <div class="head"><div class="eyebrow">Antes de promover</div><h2>Lista de verificación de diez puntos</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card"><ol><li>Un solo cambio, o un grupo coherente.</li><li>Basado en la versión en producción.</li><li>Test run sobre marcas maduras.</li><li>Comparado contra la versión vigente.</li><li>Casos que cambiaron, revisados a mano.</li></ol></div>
+      <div class="card hl"><ol start="6"><li>Escenario de volumen si cambia la operación.</li><li>Mensaje de versión con qué y por qué.</li><li>Migración en franja de bajo volumen.</li><li>Ops y analistas avisados.</li><li>Plan de reversa: a qué versión volver.</li></ol></div>
+    </div>
+  </div>
+  <aside class="notes"><p>El punto 10 es el puente con la sesión 7.</p></aside>
+</section>
+
+<section class="slide" data-section="Práctica">
+  <div class="head"><div class="eyebrow">Práctica · 40 minutos en parejas</div><h2>De punta a punta, con roles cruzados</h2></div>
+  <div class="body">
+    <div class="grid g2">
+      <div class="card hl"><div class="k">Persona A · Channel Manager</div><ol><li>Inicie una versión basada en la vigente.</li><li>Cambie un umbral de una etapa.</li><li>Corra un test run y compárelo.</li><li>Cree la versión con un mensaje claro.</li><li>Programe la migración a 30 minutos.</li></ol></div>
+      <div class="card"><div class="k">Persona B · Release Manager</div><ol><li>Encuentre la solicitud por título.</li><li>Revise diferencias y test.</li><li>Devuélvala una vez con una observación.</li><li>Apruebe la versión corregida.</li><li>Suba la llave de paso un escalón.</li></ol></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Luego invertir los roles. Todo en el ambiente de capacitación.</p></aside>
+</section>
+
+<section class="slide statement">
+  <div class="eyebrow">Cierre</div>
+  <h2>Probado, versionado, aprobado por otro y abierto por escalones.</h2>
+  <p class="lead">Próxima sesión: rollbacks, remarcación y otros temas de operación.</p>
+  <aside class="notes"><p>Pregunta para la próxima: si mañana la versión promovida sube los falsos positivos, ¿qué harían primero?</p></aside>
+</section>
+
+<script src="assets/capacitacion.js"></script>
+</body>
+</html>
