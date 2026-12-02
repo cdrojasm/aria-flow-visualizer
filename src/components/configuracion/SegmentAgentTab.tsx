@@ -60,7 +60,6 @@ export function SegmentAgentTab({
         onChange={(patch) => onChange(selected, { agent: { ...segment.agent, ...patch } })}
         disabled={disabled}
         versionLlmSelection={versionLlmSelection}
-        onVersionLlmSelectionChange={onVersionLlmSelectionChange}
         segmentLabel={channelLabels[selected] ?? selected}
       />
 

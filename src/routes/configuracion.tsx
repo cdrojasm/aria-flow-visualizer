@@ -2304,9 +2304,6 @@ function ConfiguracionPage() {
             channelLabels={channelLabels}
             disabled={locked}
             versionLlmSelection={settings.llmSelection}
-            onVersionLlmSelectionChange={(llmSelection) =>
-              patchSettings("general", { llmSelection })
-            }
           />
         )}
       </div>

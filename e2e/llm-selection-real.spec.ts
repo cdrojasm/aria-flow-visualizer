@@ -168,10 +168,31 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
     await page.getByRole("button", { name: "Detector", exact: true }).click();
     await expect(page.getByTestId("llm-select-detector")).toHaveValue("");
     await page.getByTestId("llm-select-detector").selectOption("GPT-5 mini");
+    // History research and report are also chosen in the segment, in the stage
+    // they affect: here only the first segment gets them (the rest inherit).
+    await expect(page.getByText(/Solo para el segmento/).first()).toBeVisible();
+    if (index === 0) {
+      await expect(page.getByTestId("llm-select-history_research")).toHaveValue("");
+      await page.getByTestId("llm-select-history_research").selectOption("GPT-5 mini");
+      await page.getByRole("button", { name: "Ejecutor", exact: true }).click();
+      await expect(page.getByTestId("llm-select-report")).toHaveValue("");
+      await page.getByTestId("llm-select-report").selectOption("GPT-5 mini");
+    } else {
+      await expect(page.getByTestId("llm-select-history_research")).toHaveValue("");
+    }
   }
   await expect(page.getByTestId("llm-select-assistant_chat")).toBeVisible();
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
+  // The judge is the segment's too (first segment only; the others inherit).
+  const evaluationSegments = page.getByTestId("evaluation-segment-picker").getByRole("button");
+  expect(await evaluationSegments.count()).toBe(segmentCount);
+  await evaluationSegments.nth(0).click();
+  await expect(page.getByTestId("llm-select-judge")).toHaveValue("");
   await page.getByTestId("llm-select-judge").selectOption("GPT-5.2");
+  if (segmentCount > 1) {
+    await evaluationSegments.nth(1).click();
+    await expect(page.getByTestId("llm-select-judge")).toHaveValue("");
+  }
   await page.getByRole("button", { name: "Crear versión", exact: true }).click();
   await page.getByRole("textbox", { name: "Escribe CONFIRMAR para guardar" }).fill("CONFIRMAR");
   await page.getByRole("button", { name: "Confirmar y guardar", exact: true }).click();
@@ -197,11 +218,28 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
             { headers: channelHeaders },
           )
         ).json()) as Json;
-        return { judge: detail.general.llm_selection.judge, detectors: segmentDetectors(detail) };
+        const segments = Object.values(detail.segments as Record<string, Json>);
+        const [first, ...others] = segments.map((segment) => segment.agent.llm_selection ?? {});
+        return {
+          // Version-wide: nothing chosen for the per-segment elements.
+          versionLevel: ["judge", "report", "history_research"].map(
+            (element) => detail.general.llm_selection?.[element] ?? null,
+          ),
+          first: [first.history_research, first.report, first.judge],
+          othersInherit: others.every(
+            (selection) => !selection.history_research && !selection.report && !selection.judge,
+          ),
+          detectors: segmentDetectors(detail),
+        };
       },
       { timeout: 60_000, intervals: [1_500] },
     )
-    .toEqual({ judge: "GPT-5.2", detectors: Array(segmentCount).fill("GPT-5 mini") });
+    .toEqual({
+      versionLevel: [null, null, null],
+      first: ["GPT-5 mini", "GPT-5 mini", "GPT-5.2"],
+      othersInherit: true,
+      detectors: Array(segmentCount).fill("GPT-5 mini"),
+    });
   const versionsNow = (await (
     await request.get(
       `${baseURL}/api/v0/configurations/${encodeURIComponent(seed.configuration_id)}`,
@@ -217,7 +255,14 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   await page.getByRole("button", { name: "Detector", exact: true }).click();
   await expect(page.getByTestId("llm-select-detector")).toHaveValue("GPT-5 mini");
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
+  await page.getByTestId("evaluation-segment-picker").getByRole("button").nth(0).click();
   await expect(page.getByTestId("llm-select-judge")).toHaveValue("GPT-5.2");
+  await page.getByRole("button", { name: "Agente", exact: true }).click();
+  await page.getByTestId("agent-segment-picker").getByRole("button").nth(0).click();
+  await page.getByRole("button", { name: "Detector", exact: true }).click();
+  await expect(page.getByTestId("llm-select-history_research")).toHaveValue("GPT-5 mini");
+  await page.getByRole("button", { name: "Ejecutor", exact: true }).click();
+  await expect(page.getByTestId("llm-select-report")).toHaveValue("GPT-5 mini");
   const managerPage = await page.context().newPage();
   await authenticatePage(managerPage, managerToken);
   await openConfiguration(managerPage, configName);

@@ -101,7 +101,8 @@ const STAGE_ELEMENT: Partial<Record<AgentSubTab, string>> = {
   analyst: "analyst",
   executor: "executor",
 };
-// Version-wide support components used inside a stage: shown there too.
+// Per-alert helpers used inside a stage: chosen per segment too (the judge
+// lives in the segment's Evaluación tab).
 const STAGE_SUPPORT_ELEMENTS: Partial<Record<AgentSubTab, string[]>> = {
   detector: ["history_research"],
   classification: ["history_research"],
@@ -113,15 +114,13 @@ export function SegmentAgentSection({
   onChange,
   disabled,
   versionLlmSelection = {},
-  onVersionLlmSelectionChange,
   segmentLabel,
 }: {
   value: SegmentAgentConfig;
   onChange: (patch: Partial<SegmentAgentConfig>) => void;
   disabled?: boolean;
-  /** The configuration version's selection (general.llm_selection). */
+  /** The configuration version's selection (general.llm_selection): what an empty segment choice inherits. */
   versionLlmSelection?: Record<string, string | null>;
-  onVersionLlmSelectionChange?: (next: Record<string, string | null>) => void;
   segmentLabel?: string;
 }) {
   const [subtab, setSubtab] = useState<AgentSubTab>("deterministic");
@@ -213,11 +212,14 @@ export function SegmentAgentSection({
                   compact
                   key={element}
                   element={element}
-                  value={versionLlmSelection[element]}
-                  scope="Aplica a todos los segmentos de esta versión"
-                  disabled={disabled || !onVersionLlmSelectionChange}
+                  value={value.llmSelection?.[element]}
+                  inherited={versionLlmSelection[element]}
+                  scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
+                  disabled={disabled}
                   onChange={(name) =>
-                    onVersionLlmSelectionChange?.({ ...versionLlmSelection, [element]: name })
+                    onChange({
+                      llmSelection: { ...(value.llmSelection ?? {}), [element]: name },
+                    })
                   }
                 />
               ))}

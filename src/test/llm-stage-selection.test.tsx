@@ -62,7 +62,7 @@ function Harness({ evaluation = false }: { evaluation?: boolean }) {
         }
         channelLabels={{ digital: "Canales digitales", tarjetas: "Tarjetas" }}
         versionLlmSelection={version}
-        onVersionLlmSelectionChange={setVersion}
+        {...(evaluation ? {} : { onVersionLlmSelectionChange: setVersion })}
       />
       <output data-testid="state">
         {JSON.stringify({
@@ -84,13 +84,15 @@ describe("model of language next to each stage", () => {
     await user.click(screen.getByRole("button", { name: "Detector" }));
     const select = await screen.findByTestId("llm-select-detector");
     expect(select).toHaveDisplayValue("Heredar de la versión: preciso (gpt-big)");
-    expect(screen.getByText(/Solo para el segmento Canales digitales/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Solo para el segmento Canales digitales/)).toHaveLength(2);
     await user.selectOptions(select, "rapido");
     expect(state().digital).toEqual({ detector: "rapido" });
     expect(state().tarjetas).toEqual({});
-    // The history research used inside the detector is version-wide.
+    // The history research used inside the detector is also this segment's.
     await user.selectOptions(screen.getByTestId("llm-select-history_research"), "rapido");
-    expect(state().version).toEqual({ detector: "preciso", history_research: "rapido" });
+    expect(state().digital).toEqual({ detector: "rapido", history_research: "rapido" });
+    expect(state().tarjetas).toEqual({});
+    expect(state().version).toEqual({ detector: "preciso" });
   });
 
   it("puts the report model in the executor and the helpers at the end of Agente", async () => {
@@ -99,14 +101,20 @@ describe("model of language next to each stage", () => {
     expect(await screen.findByTestId("llm-select-assistant_chat")).toBeInTheDocument();
     expect(screen.getByTestId("llm-select-optimizer")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ejecutor" }));
-    expect(await screen.findByTestId("llm-select-report")).toBeInTheDocument();
+    const report = await screen.findByTestId("llm-select-report");
     expect(screen.getByTestId("llm-select-executor")).toBeInTheDocument();
+    await user.selectOptions(report, "preciso");
+    expect(state().digital).toEqual({ report: "preciso" });
+    expect(state().version).toEqual({ detector: "preciso" });
   });
 
   it("puts the reasoning judge in Evaluación", async () => {
     const user = userEvent.setup();
     render(<Harness evaluation />);
     await user.selectOptions(await screen.findByTestId("llm-select-judge"), "preciso");
-    expect(state().version.judge).toBe("preciso");
+    expect(state().digital).toEqual({ judge: "preciso" });
+    expect(state().tarjetas).toEqual({});
+    expect(state().version.judge).toBeUndefined();
+    expect(screen.getByText(/Solo para el segmento Canales digitales/)).toBeInTheDocument();
   });
 });

@@ -460,7 +460,7 @@ export type SegmentAgentConfig = {
   // which is now the only model picker) - kept here only for wire-format
   // compatibility with the backend's AgentSettings.active_model_id.
   activeModelId: string | null;
-  // LLM per pipeline step for this segment (catalog name; null/absent =
+  // LLM per pipeline step, history research, report and judge for this segment (catalog name; null/absent =
   // inherit the version's selection, then the step default).
   llmSelection: Record<string, string | null>;
 };

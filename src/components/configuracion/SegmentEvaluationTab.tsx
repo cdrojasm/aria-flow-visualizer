@@ -18,14 +18,12 @@ export function SegmentEvaluationTab({
   channelLabels,
   disabled,
   versionLlmSelection = {},
-  onVersionLlmSelectionChange,
 }: {
   value: Record<SegmentCode, SegmentSettings>;
   onChange: (code: SegmentCode, patch: Partial<SegmentSettings>) => void;
   channelLabels: Record<string, string>;
   disabled?: boolean;
   versionLlmSelection?: Record<string, string | null>;
-  onVersionLlmSelectionChange?: (next: Record<string, string | null>) => void;
 }) {
   const orderedCodes = Object.keys(value).sort((a, b) => value[a].order - value[b].order);
   const [selected, setSelected] = useState<SegmentCode>(orderedCodes[0] ?? "");
@@ -35,7 +33,10 @@ export function SegmentEvaluationTab({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-1 bg-card rounded-xl border border-border p-1.5 w-fit">
+      <div
+        data-testid="evaluation-segment-picker"
+        className="flex items-center gap-1 bg-card rounded-xl border border-border p-1.5 w-fit"
+      >
         {orderedCodes.map((code) => (
           <button
             key={code}
@@ -52,14 +53,22 @@ export function SegmentEvaluationTab({
         ))}
       </div>
 
-      {/* The reasoning judge grades every segment: one model per version. */}
+      {/* The reasoning judge grades the alerts of this segment; empty inherits the version's. */}
       <LlmElementSelect
         compact
         element="judge"
-        value={versionLlmSelection.judge}
-        scope="Aplica a la evaluación de todos los segmentos de esta versión"
-        disabled={disabled || !onVersionLlmSelectionChange}
-        onChange={(name) => onVersionLlmSelectionChange?.({ ...versionLlmSelection, judge: name })}
+        value={segment.agent.llmSelection?.judge}
+        inherited={versionLlmSelection.judge}
+        scope={`Solo para el segmento ${channelLabels[selected] ?? selected}`}
+        disabled={disabled}
+        onChange={(name) =>
+          onChange(selected, {
+            agent: {
+              ...segment.agent,
+              llmSelection: { ...(segment.agent.llmSelection ?? {}), judge: name },
+            },
+          })
+        }
       />
 
       <SegmentEvaluationSection
