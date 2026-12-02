@@ -1,5 +1,5 @@
 import { useMemo, useState, type ComponentProps } from "react";
-import { Gitgraph, Orientation, TemplateName, templateExtend } from "@gitgraph/react";
+import { Gitgraph, TemplateName, templateExtend } from "@gitgraph/react";
 import type { ConfigurationGraphNodeResponse } from "@/lib/api/configurations.functions";
 
 type GraphNode = ConfigurationGraphNodeResponse;
@@ -236,7 +236,7 @@ export function ConfigurationVersionGraph({
           {/* gitgraph only draws on mount, so a new family or selection needs a new key. */}
           <Gitgraph
             key={`${family?.[0].configuration_id}:${family?.[0].version}:${selectedHash}:${density}`}
-            options={{ template, orientation: Orientation.Vertical }}
+            options={{ template }}
           >
             {draw}
           </Gitgraph>

@@ -50,7 +50,7 @@ const evaluated = {
 
 let body: unknown;
 const server = setupServer(
-  http.get(`*/api/v0/alerts/${ALERT}/reasoning-evaluation`, () => HttpResponse.json(body)),
+  http.get(`*/api/v0/alerts/${ALERT}/reasoning-evaluation`, () => HttpResponse.json(body as Record<string, unknown>)),
   http.post(`*/api/v0/alerts/${ALERT}/reasoning-evaluation`, () => {
     asked += 1;
     return HttpResponse.json(

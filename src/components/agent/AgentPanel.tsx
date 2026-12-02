@@ -389,6 +389,8 @@ export function AgentPanel({
       targetId: draftTargetId,
       sourceMessageContent,
     }: DraftRequest): Promise<AgentLibraryDraft | MultiItemDraft> => {
+      // Only watchlists accept "add_elements"; every other kind creates or updates.
+      const baseOperation = draftOperation === "add_elements" ? "create" : draftOperation;
       if (kind === "feature")
         return generateFeatureDraft(activeSessionId, clientMessageId).then(
           (result) => ({ kind: "feature", draft: result }) as MultiItemDraft,
@@ -398,19 +400,19 @@ export function AgentPanel({
           (result) => ({ kind: "configuration", draft: result }) as MultiItemDraft,
         );
       if (kind === "flag")
-        return generateFlagDraft(activeSessionId, clientMessageId, draftOperation, draftTargetId);
+        return generateFlagDraft(activeSessionId, clientMessageId, baseOperation, draftTargetId);
       if (kind === "similar_case")
         return generateSimilarCaseDraft(
           activeSessionId,
           clientMessageId,
-          draftOperation,
+          baseOperation,
           draftTargetId,
         );
       if (kind === "taxonomy")
         return generateTaxonomyDraft(
           activeSessionId,
           clientMessageId,
-          draftOperation,
+          baseOperation,
           draftTargetId,
         );
       if (kind === "watchlist")
@@ -438,7 +440,7 @@ export function AgentPanel({
       return generateModusOperandiDraft(
         activeSessionId,
         clientMessageId,
-        draftOperation,
+        baseOperation,
         draftTargetId,
       );
     },

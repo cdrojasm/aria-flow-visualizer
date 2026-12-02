@@ -212,7 +212,7 @@ describe("Base de conocimiento / Vector Store", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("En producción");
-    expect(screen.queryByRole("button", {name: "Promover", exact: true})).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", {name: "Promover"})).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", {name: "Construir generación"}));
     await waitFor(() => expect(buildRequests).toBe(1));
     expect(screen.getByTestId("vector-generation-1")).toHaveTextContent("En producción");
