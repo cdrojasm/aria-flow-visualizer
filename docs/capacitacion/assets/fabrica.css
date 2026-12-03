@@ -1,0 +1,71 @@
+/* ARIA · Línea de producción en pixel art — láminas con dibujo + panel en la misma fila (sin scroll).
+   Depende de capacitacion.css. El pixel art vive solo dentro del recuadro .fa-frame. */
+.slide.fa h2 { font-size: clamp(1.25rem, 2.3vw, 2.15rem); }
+.slide.fa .head { margin-bottom: 1.2vh; }
+.slide.fa .body { justify-content: stretch; gap: 0; }
+.fa-split { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 1.5vw; align-items: center; }
+.fa-frame.browser { cursor: default; display: flex; flex-direction: column; min-height: 0; min-width: 0; align-self: center; width: 100%; max-height: 100%; }
+.fa-frame.browser:hover { transform: none; }
+.fa-slot { flex: none; width: 100%; aspect-ratio: 2 / 1; container-type: inline-size; background: #e9eef6; position: relative; }
+.fa-vp { position: absolute; inset: 0; }
+.fa-vp canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+
+/* zonas y etiquetas sobre el dibujo */
+.fa-vp .hs { position: absolute; border: 0; background: transparent; padding: 0; cursor: pointer; border-radius: 4px; }
+.fa-vp .hs:hover { box-shadow: inset 0 0 0 2px rgba(20, 100, 165, .55); }
+.fa-vp .hs.sel { box-shadow: inset 0 0 0 2px var(--blue); }
+.fa-vp .hs:disabled { pointer-events: none; }
+.fa-vp .lbl { position: absolute; transform: translateX(-50%); white-space: nowrap; border: 1px solid var(--line); background: #fff; color: var(--navy);
+  font-weight: 700; font-size: clamp(8px, 1.3cqw, 16px); line-height: 1.25; padding: .12em .65em; border-radius: 99px; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(10, 34, 73, .12); z-index: 2; text-align: center; font-family: inherit; }
+.fa-vp .lbl.pt { background: var(--amber-soft); border-color: #ecd3a0; color: #8a5a06; }
+.fa-vp .lbl.ag { background: var(--violet-soft); border-color: #d3cdf3; color: var(--violet); }
+.fa-vp .lbl small { display: block; font-weight: 600; font-size: .8em; color: var(--mute); }
+.fa-vp .lbl.r { transform: translateX(-100%); }
+.fa-vp .lbl.sel { background: var(--navy); border-color: var(--navy); color: #fff; }
+.fa-vp .lbl.sel small { color: #cfe3f7; }
+.fa-vp .chip2 { position: absolute; transform: translateX(-50%); white-space: nowrap; pointer-events: none; font-size: clamp(7px, .95cqw, 12px); font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase; color: #fff; background: rgba(10, 34, 73, .78); padding: .15em .65em; border-radius: 99px; z-index: 1; }
+.fa-vp .chip2.l { transform: none; }
+.fa-vp .num { position: absolute; top: -9px; right: -7px; min-width: 1.9em; height: 1.9em; border-radius: 50%; display: grid; place-items: center; background: var(--navy);
+  color: #fff; font-weight: 700; font-size: clamp(8px, 1.05cqw, 13px); border: 2px solid #fff; z-index: 3; pointer-events: none; }
+.fa-vp .num.b { top: auto; bottom: -9px; }
+.fa-vp .qm { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font-weight: 800; font-size: clamp(14px, 2.2cqw, 26px); color: var(--amber);
+  z-index: 3; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+.fa-vp .bubble { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center;
+  gap: 3px; pointer-events: none; z-index: 4; }
+.fa-vp .bubble.in { bottom: 14px; left: 62%; }
+.fa-vp .bubble span { white-space: nowrap; font-size: clamp(8px, 1.1cqw, 14px); font-weight: 700; padding: .2em .8em; border-radius: 99px; background: var(--navy); color: #fff; }
+
+/* panel lateral compacto */
+.fa-side { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 1.1vh; overflow: hidden; justify-content: center; }
+.fa-side .card { padding: 1.6vh 1.1vw; }
+.fa-card h3 { margin: .1em 0 0; font-size: clamp(1rem, 1.45vw, 1.35rem); }
+.fa-card .k.pt { color: var(--amber); } .fa-card .k.v { color: var(--violet); }
+.fa-card .txt, .fa-side .txt { font-size: clamp(.74rem, .98vw, .94rem); line-height: 1.42; margin: .35em 0 0; }
+.fa-card ul { margin: .1em 0 0; padding-left: 1.05em; }
+.fa-card li { font-size: clamp(.72rem, .94vw, .9rem); line-height: 1.38; margin-bottom: .2em; }
+.fa-h { color: var(--mute); text-transform: uppercase; letter-spacing: .13em; font-size: clamp(.55rem, .7vw, .66rem); font-weight: 700; margin: 1.1vh 0 .3vh; }
+.fa-side .why { font-size: clamp(.74rem, .98vw, .94rem); padding: 1.2vh .9vw; }
+.fa-side .ex { font-size: clamp(.7rem, .92vw, .88rem); padding: 1.1vh .9vw; }
+.fa-side .small { font-size: clamp(.66rem, .86vw, .8rem); }
+.fa-ans { margin-top: .6em; padding: .55em .8em; border-left: 4px solid var(--green); background: var(--green-soft); border-radius: 0 10px 10px 0; color: var(--ink); }
+.fa-btn { align-self: flex-start; margin-top: .6em; border: 0; background: var(--blue-soft); color: var(--blue); font-weight: 700; font-size: clamp(.66rem, .86vw, .82rem);
+  padding: .5em 1.1em; border-radius: 99px; cursor: pointer; font-family: inherit; }
+.fa-btn.solid { background: var(--navy); color: #fff; margin-top: 0; }
+.fa-btn:hover { filter: brightness(.96); }
+.fa-pills { display: flex; flex-wrap: wrap; gap: .35em; }
+.fa-pill { border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 600; font-size: clamp(.62rem, .82vw, .78rem); padding: .35em .8em; border-radius: 99px; cursor: pointer; font-family: inherit; }
+.fa-pill.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.fa-flow, .fa-steps { list-style: none; margin: .6vh 0 0; padding: 0; display: flex; flex-direction: column; gap: .7vh; }
+.fa-flow li { display: flex; flex-direction: column; padding-left: .9em; border-left: 3px solid var(--blue-soft); font-size: clamp(.68rem, .88vw, .84rem); line-height: 1.3; }
+.fa-flow li b { color: var(--navy); } .fa-flow li span { color: var(--mute); }
+.fa-steps li { display: grid; grid-template-columns: auto 1fr; gap: .7em; align-items: start; padding: .35em .5em; border-radius: 10px; transition: background .2s; }
+.fa-steps li.cur { background: var(--blue-soft); }
+.fa-steps li em { font-style: normal; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: clamp(.6rem, .78vw, .74rem); }
+.fa-steps li b { display: block; color: var(--navy); font-size: clamp(.72rem, .92vw, .88rem); }
+.fa-steps li span { color: var(--mute); font-size: clamp(.68rem, .86vw, .82rem); line-height: 1.35; }
+
+/* tabla de promoción */
+.fa-table td, .fa-table th { font-size: clamp(.68rem, .9vw, .86rem); padding: .9vh .7vw; }
+.fa-table td.a { white-space: nowrap; }
