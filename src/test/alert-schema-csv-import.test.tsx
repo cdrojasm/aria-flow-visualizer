@@ -64,7 +64,7 @@ describe("schema CSV parsing", () => {
 
   it("reports invalid rows with their spreadsheet line and skips them", () => {
     const result = importSchemaCsv(
-      "field,type,is_core,essential_role,extra\nok,number,sí,amount,x\nmalo,decimal,quizas,,\n,string,,,\n",
+      "field,field_ds_loc,type,is_core,essential_role,extra\nok,ok,number,sí,amount,x\nmalo,malo,decimal,quizas,,\n,x,string,,,\n",
     );
     expect(result.fields.map((item) => item.field)).toEqual(["ok"]);
     expect(result.fields[0]).toMatchObject({ type: "number", is_core: true, is_alert: true });
@@ -87,7 +87,7 @@ describe("schema CSV parsing", () => {
       field_roles: { event_id: "a-id", channel: "b" },
     };
     const imported = importSchemaCsv(
-      "field,field_name,essential_role\na,Nuevo A,\nc,C,customer_id\n",
+      "field,field_name,field_ds_loc,essential_role\na,Nuevo A,payload.a,\nc,C,payload.c,customer_id\n",
     );
     const merged = mergeImportedFields(current, imported, "merge");
     expect(merged.fields.map((item) => [item.id, item.field_name])).toEqual([
@@ -143,7 +143,9 @@ describe("schema CSV import tab", () => {
     const userE = userEvent.setup();
     await screen.findByText(/Vista: v3/);
     await userE.click(screen.getByRole("button", { name: "Importar CSV" }));
-    const csv = new File(["field,type\nmonto,number\n"], "campos.csv", { type: "text/csv" });
+    const csv = new File(["field,field_ds_loc,type\nmonto,payload.monto,number\n"], "campos.csv", {
+      type: "text/csv",
+    });
     await userE.upload(screen.getByTestId("schema-csv-input"), csv);
     expect(
       await screen.findByText(/1 campos válidos · 1 nuevos · 0 actualizados/),

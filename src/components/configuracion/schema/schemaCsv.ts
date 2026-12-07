@@ -3,7 +3,7 @@ import type {
   AlertSchemaField,
   AlertSchemaFieldType,
 } from "@/lib/api/alertSchema.functions";
-import { ESSENTIAL_ROLES } from "./schemaHelpers";
+import { ESSENTIAL_ROLES, fieldMappingKey, fieldNameKey, requiresLocation } from "./schemaHelpers";
 
 /**
  * CSV import/export of the alert schema fields, parsed in the browser (no
@@ -280,7 +280,11 @@ export function importSchemaCsv(text: string): SchemaCsvImport {
   }
   const fields: AlertSchemaField[] = [];
   const roles: Record<string, string> = {};
-  const seenFields = new Set<string>();
+  // Same identity rules as the backend: names trimmed and case-insensitive
+  // (history fields apart), one mapping per location → field.
+  const seenFields = new Map<string, string>();
+  const seenMappings = new Set<string>();
+  const seenIds = new Set<string>();
   rows.slice(1).forEach((cells, offset) => {
     const line = offset + 2;
     const raw = (key: string) => {
@@ -290,7 +294,6 @@ export function importSchemaCsv(text: string): SchemaCsvImport {
     const rowErrors: string[] = [];
     const name = raw("field");
     if (!name) rowErrors.push("falta el nombre del campo (field)");
-    else if (seenFields.has(name)) rowErrors.push(`campo repetido en el archivo: ${name}`);
     const field = EXAMPLE_FIELD({ field: name });
     for (const column of SCHEMA_CSV_COLUMNS) {
       if (column.key === "field" || column.key === "essential_role") continue;
@@ -314,7 +317,22 @@ export function importSchemaCsv(text: string): SchemaCsvImport {
         (field as Record<string, unknown>)[key] = value;
       }
     }
-    field.id = raw("id") || `field-${slug(name) || line}`;
+    if (name) {
+      if (field.field_ds_loc && seenMappings.has(fieldMappingKey(field)))
+        rowErrors.push(
+          `mapeo repetido en el archivo: ${field.data_source}:${field.field_ds_loc} → ${name}`,
+        );
+      else if (seenFields.has(fieldNameKey(field)))
+        rowErrors.push(
+          `campo repetido en el archivo: ${name} (ya está como ${seenFields.get(fieldNameKey(field))})`,
+        );
+    }
+    if (requiresLocation(field) && !field.field_ds_loc)
+      rowErrors.push("falta la ubicación en el origen (field_ds_loc)");
+    let id = raw("id") || `field-${field.is_history ? "history-" : ""}${slug(name) || line}`;
+    for (let suffix = 2; !raw("id") && seenIds.has(id); suffix++)
+      id = `field-${slug(name)}-${suffix}`;
+    field.id = id;
     const role = raw("essential_role");
     if (role) {
       const essential = ESSENTIAL_ROLES.find((item) => item.name === normalize(role));
@@ -328,7 +346,9 @@ export function importSchemaCsv(text: string): SchemaCsvImport {
       Object.keys(roles).forEach((key) => roles[key] === field.id && delete roles[key]);
       return;
     }
-    seenFields.add(name);
+    seenFields.set(fieldNameKey(field), name);
+    seenMappings.add(fieldMappingKey(field));
+    seenIds.add(field.id);
     fields.push(field);
   });
   if (rows.length === 1) errors.push("El archivo solo tiene encabezados, sin campos.");
@@ -353,12 +373,12 @@ export function mergeImportedFields(
   added: number;
   updated: number;
 } {
-  const byName = new Map(current.fields.map((field) => [field.field, field]));
+  const byName = new Map(current.fields.map((field) => [fieldNameKey(field), field]));
   const idMap = new Map<string, string>();
   let added = 0;
   let updated = 0;
   const incoming = imported.fields.map((field) => {
-    const existing = byName.get(field.field);
+    const existing = byName.get(fieldNameKey(field));
     if (existing) {
       updated++;
       idMap.set(field.id, existing.id);
@@ -372,7 +392,7 @@ export function mergeImportedFields(
       ? incoming
       : [
           ...current.fields.map((field) => incoming.find((item) => item.id === field.id) ?? field),
-          ...incoming.filter((field) => !byName.has(field.field)),
+          ...incoming.filter((field) => !byName.has(fieldNameKey(field))),
         ];
   const keptIds = new Set(fields.map((field) => field.id));
   const baseRoles =

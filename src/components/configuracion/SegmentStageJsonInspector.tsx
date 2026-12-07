@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
+import { getActiveAlertSchema, type AlertSchemaVersion } from "@/lib/api/alertSchema.functions";
+import { FIELD_ROLE_LABELS, deriveFieldRole } from "@/lib/alertSchemaRoles";
 
 type Stage =
   | "parser"
@@ -119,6 +122,11 @@ const outputFor = (stage: Stage, value: unknown) => {
 export function SegmentStageJsonInspector({ stage, value }: { stage: Stage; value: unknown }) {
   const inputs = value;
   const outputs = outputFor(stage, value);
+  // Every stage reads the alert as shaped by the active schema.
+  const activeSchema = useQuery({
+    queryKey: ["alertSchema", "active"],
+    queryFn: getActiveAlertSchema,
+  });
 
   return (
     <details className="group rounded-xl border border-border bg-card p-4 shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
@@ -130,6 +138,11 @@ export function SegmentStageJsonInspector({ stage, value }: { stage: Stage; valu
         <JsonBlock label="Entradas" value={inputs} />
         <JsonBlock label="Salidas" value={outputs} />
       </div>
+      <ActiveSchemaBlock
+        schema={activeSchema.data ?? null}
+        loading={activeSchema.isLoading}
+        failed={activeSchema.isError}
+      />
     </details>
   );
 }
@@ -142,5 +155,61 @@ function JsonBlock({ label, value }: { label: string; value: unknown }) {
         {JSON.stringify(value, null, 2)}
       </pre>
     </div>
+  );
+}
+
+/** The active alert schema: the contract of the alert every stage receives. */
+export function ActiveSchemaBlock({
+  schema,
+  loading,
+  failed,
+}: {
+  schema: AlertSchemaVersion | null;
+  loading: boolean;
+  failed: boolean;
+}) {
+  const roleByField = new Map(
+    Object.entries(schema?.field_roles ?? {}).map(([role, fieldId]) => [fieldId, role]),
+  );
+  return (
+    <section data-testid="contract-active-schema" className="mt-4 border-t border-border pt-4">
+      <h3 className="mb-2 text-[12px] font-medium text-text-primary">
+        {loading
+          ? "Esquema de alerta activo: cargando…"
+          : failed
+            ? "Esquema de alerta activo: no se pudo consultar"
+            : schema
+              ? `Esquema de alerta activo: v${schema.version} · ${schema.fields.length} campos`
+              : "Esquema de alerta activo: no hay una versión activa"}
+      </h3>
+      {schema && schema.fields.length > 0 && (
+        <div className="max-h-80 overflow-auto rounded-lg bg-muted/30">
+          <table className="w-full text-left font-mono text-[12px] text-text-secondary">
+            <thead>
+              <tr className="text-text-primary">
+                <th className="px-3 py-1.5 font-medium">Campo</th>
+                <th className="px-3 py-1.5 font-medium">Tipo</th>
+                <th className="px-3 py-1.5 font-medium">Rol</th>
+                <th className="px-3 py-1.5 font-medium">Ubicación</th>
+                <th className="px-3 py-1.5 font-medium">Esencial</th>
+              </tr>
+            </thead>
+            <tbody>
+              {schema.fields.map((field) => (
+                <tr key={field.id} data-testid={`contract-field-${field.id}`}>
+                  <td className="px-3 py-1">{field.field}</td>
+                  <td className="px-3 py-1">{field.type}</td>
+                  <td className="px-3 py-1">{FIELD_ROLE_LABELS[deriveFieldRole(field)]}</td>
+                  <td className="px-3 py-1">
+                    {field.data_source}:{field.field_ds_loc || "—"}
+                  </td>
+                  <td className="px-3 py-1">{roleByField.get(field.id) ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

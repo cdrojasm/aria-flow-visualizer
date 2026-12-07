@@ -39,21 +39,25 @@ export const ESSENTIAL_ROLES: {
     required: true,
     consumers: "Segmentación, métricas y tags",
   },
+  // Optional: card events may arrive with an empty channel.
   {
     name: "channel",
     type: "string",
-    required: true,
+    required: false,
     consumers: "Segmentación, métricas e historial",
   },
   { name: "entrypoint", type: "string", required: true, consumers: "Segmentación, métricas" },
-  { name: "amount", type: "number", required: true, consumers: "Perfilado y métricas" },
+  // Optional: logins and registrations carry no amount.
+  { name: "amount", type: "number", required: false, consumers: "Perfilado y métricas" },
   { name: "customer_id", type: "string", required: true, consumers: "Consultas al host" },
   { name: "account_id", type: "string", required: false, consumers: "Historial al host" },
   { name: "session_id", type: "string", required: false, consumers: "Señales de ARIC" },
 ];
 
-/** Human message for an API failure: no HTTP code, no raw JSON. */
-export function humanError(error: unknown): string {
+const STALE_DRAFT_FALLBACK =
+  "El borrador se basa en una versión desactualizada del esquema; recárgalo o empieza de nuevo desde la versión activa para continuar.";
+
+function parseApiError(error: unknown): { code: string; detail: string; message: string } {
   const message = error instanceof Error ? error.message : "";
   const status = /->\s*(\d{3}):?\s*([\s\S]*)$/.exec(message);
   const code = status?.[1] ?? /\b(409|422)\b/.exec(message)?.[1] ?? "";
@@ -61,12 +65,28 @@ export function humanError(error: unknown): string {
   try {
     const parsed = JSON.parse(detail) as { detail?: unknown };
     if (typeof parsed.detail === "string") detail = parsed.detail;
-    else if (parsed.detail !== undefined) detail = "";
+    else if (
+      parsed.detail &&
+      typeof parsed.detail === "object" &&
+      typeof (parsed.detail as { message?: unknown }).message === "string"
+    )
+      detail = (parsed.detail as { message: string }).message;
+    else detail = "";
   } catch {
     if (detail.startsWith("{") || detail.startsWith("[")) detail = "";
   }
-  if (code === "409")
-    return "La versión activa cambió mientras editabas. Recarga la página y vuelve a basar el borrador.";
+  return { code, detail, message };
+}
+
+/** The API refused the draft because the active version moved (409). */
+export function isStaleSchemaError(error: unknown): boolean {
+  return parseApiError(error).code === "409";
+}
+
+/** Human message for an API failure: no HTTP code, no raw JSON. */
+export function humanError(error: unknown): string {
+  const { code, detail, message } = parseApiError(error);
+  if (code === "409") return detail || STALE_DRAFT_FALLBACK;
   if (code === "422")
     return detail
       ? `El esquema no cumple las validaciones: ${detail}`
@@ -75,6 +95,63 @@ export function humanError(error: unknown): string {
   if (code === "401") return "Tu sesión terminó. Vuelve a iniciar sesión.";
   if (code) return "No fue posible completar la operación. Intenta de nuevo.";
   return message && !message.includes("->") ? message : "No fue posible completar la operación.";
+}
+
+/* ───────────── field identity (idempotence) ───────────── */
+
+/**
+ * Identity of a field name, same rule as the backend: trimmed and
+ * case-insensitive. History fields are a separate namespace (the rows of the
+ * customer's history), so `amount` may exist as alert field and history field.
+ */
+export function fieldNameKey(field: Pick<AlertSchemaField, "field" | "is_history">): string {
+  return `${field.is_history ? "history" : "alert"}:${field.field.trim().toLowerCase()}`;
+}
+
+/** Identity of a mapping origin location → destination field (locations are case-sensitive). */
+export function fieldMappingKey(field: AlertSchemaField): string {
+  return `${fieldNameKey(field)}|${field.data_source}:${field.field_ds_loc.trim()}`;
+}
+
+/** Fields read from the event need a location; ARIA results are written by the workflow. */
+export function requiresLocation(field: AlertSchemaField): boolean {
+  return field.data_source !== "aria" && (field.is_alert || field.is_label || field.is_history);
+}
+
+/**
+ * Duplicate names, duplicate mappings and read fields without a location.
+ * The same location may feed several destination fields.
+ */
+export function fieldIdentityErrors(fields: AlertSchemaField[]): string[] {
+  const errors: string[] = [];
+  const names = new Map<string, AlertSchemaField>();
+  const mappings = new Set<string>();
+  fields.forEach((field) => {
+    const label = field.field.trim() || field.id;
+    if (!field.field.trim()) {
+      errors.push(`El campo ${field.id} necesita un nombre técnico.`);
+      return;
+    }
+    const mapping = fieldMappingKey(field);
+    if (field.field_ds_loc.trim() && mappings.has(mapping)) {
+      errors.push(
+        `Mapeo duplicado: ${field.data_source}:${field.field_ds_loc.trim()} → ${label}. Una ubicación puede alimentar varios campos, pero cada mapeo solo una vez.`,
+      );
+    } else {
+      const previous = names.get(fieldNameKey(field));
+      if (previous)
+        errors.push(
+          `Campo duplicado: ${label} (ya existe como ${previous.field.trim()}). Los nombres no distinguen mayúsculas ni espacios.`,
+        );
+    }
+    mappings.add(mapping);
+    if (!names.has(fieldNameKey(field))) names.set(fieldNameKey(field), field);
+    if (requiresLocation(field) && !field.field_ds_loc.trim())
+      errors.push(
+        `${label}: falta la ubicación en el origen; sin ella el campo recibiría el evento completo.`,
+      );
+  });
+  return errors;
 }
 
 /* ───────────── comparison (diff) ───────────── */

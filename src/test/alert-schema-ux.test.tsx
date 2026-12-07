@@ -168,8 +168,8 @@ describe("pestaña Esquema", () => {
     renderEditor();
     const band = await screen.findByTestId("schema-status-band");
     expect(await within(band).findByText(/Activa v3/)).toBeInTheDocument();
-    expect(band).toHaveTextContent("Esenciales: 7/7 obligatorios ✓");
-    expect(band).toHaveTextContent("Opcionales: 0/2");
+    expect(band).toHaveTextContent("Esenciales: 5/5 obligatorios ✓");
+    expect(band).toHaveTextContent("Opcionales: 2/4");
     expect(band).toHaveTextContent("Sensibles sin estrategia: 1");
     expect(band).toHaveTextContent("Por revisar: 2");
     expect(screen.getByTestId("schema-chip-essentials")).toHaveAttribute("data-tone", "ok");
@@ -206,7 +206,7 @@ describe("pestaña Esquema", () => {
     await u.click(screen.getByRole("button", { name: "Guardar borrador" }));
     const alert = await screen.findByTestId("schema-action-error");
     expect(alert).not.toHaveTextContent("409");
-    expect(alert).toHaveTextContent("versión activa cambió");
+    expect(alert).toHaveTextContent("versión desactualizada");
   });
 
   it("el rol único hace imposible etiqueta e historial", async () => {
@@ -287,7 +287,7 @@ describe("revisión visual del Esquema", () => {
     renderEditor();
     await screen.findByText(/Activa v3/);
     const chip = await screen.findByTestId("schema-chip-essentials");
-    expect(chip).toHaveTextContent("Esenciales: 6/7 obligatorios");
+    expect(chip).toHaveTextContent("Esenciales: 4/5 obligatorios");
     expect(chip).not.toHaveTextContent("✓");
     expect(chip).toHaveAttribute("data-tone", "bad");
   });

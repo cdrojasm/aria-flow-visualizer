@@ -26,7 +26,9 @@ import { SchemaStatusBand, type PrimaryAction } from "./SchemaStatusBand";
 import {
   ESSENTIAL_ROLES,
   compareLocally,
+  fieldIdentityErrors,
   humanError,
+  isStaleSchemaError,
   impactLabel,
   statusLabel,
   summarizeComparison,
@@ -57,8 +59,11 @@ const emptyField = (id: string): AlertSchemaField => ({
   available_at_decision: true,
 });
 
+/** Version number of a draft that was never saved: the backend assigns the next one. */
+const UNSAVED_VERSION = 0;
+
 const emptyVersion = (basedOn: number | null): AlertSchemaVersion => ({
-  version: basedOn ?? 1,
+  version: UNSAVED_VERSION,
   status: "draft",
   fields: [],
   field_roles: {},
@@ -75,14 +80,9 @@ const emptyVersion = (basedOn: number | null): AlertSchemaVersion => ({
 function validate(fields: AlertSchemaField[], roles: Record<string, string>): string[] {
   const errors: string[] = [];
   const ids = new Set<string>();
-  const locations = new Set<string>();
   fields.forEach((field) => {
     if (ids.has(field.id)) errors.push(`Id de campo duplicado: ${field.id}`);
     ids.add(field.id);
-    const location = `${field.data_source}:${field.field_ds_loc}`;
-    if (field.field_ds_loc && locations.has(location))
-      errors.push(`Ubicación duplicada: ${field.field_ds_loc}`);
-    if (field.field_ds_loc) locations.add(location);
     if (field.is_core && !field.field_name)
       errors.push(`${field.field || "Campo"}: un campo core necesita nombre visible.`);
     if (field.is_label && field.is_history)
@@ -98,6 +98,7 @@ function validate(fields: AlertSchemaField[], roles: Record<string, string>): st
     if (KNOWN_OUTCOME_FIELDS.has(field.field) && !field.is_label)
       errors.push(`${field.field}: un campo de desenlace conocido debe tener el rol Desenlace.`);
   });
+  errors.push(...fieldIdentityErrors(fields));
   const byId = new Map(fields.map((field) => [field.id, field]));
   ESSENTIAL_ROLES.filter((role) => role.required || roles[role.name]).forEach((role) => {
     const selected = byId.get(roles[role.name]);
@@ -184,10 +185,14 @@ export function AlertSchemaEditor() {
       if (action === "save")
         return saveAlertSchemaDraft({
           data: {
-            version: selected.version,
+            // A draft never saved has no number yet: the backend assigns the next one.
+            version: selected.version > UNSAVED_VERSION ? selected.version : null,
             based_on_version: selected.based_on_version ?? active?.version ?? null,
             fields,
-            field_roles: selected.field_roles,
+            // "Sin asignar" leaves an empty id: the optional role is not sent.
+            field_roles: Object.fromEntries(
+              Object.entries(selected.field_roles).filter(([, id]) => !!id),
+            ),
           },
         });
       if (action === "propose") return proposeAlertSchema(selected.version);
@@ -211,16 +216,33 @@ export function AlertSchemaEditor() {
       ...current,
       fields: current.fields.map((field) => (field.id === id ? { ...field, ...patch } : field)),
     }));
-  const baseDraft = (): AlertSchemaVersion =>
-    selected
-      ? {
-          ...selected,
-          status: "draft",
-          version: selected.version || 1,
-          fields: selected.fields.map((field) => ({ ...field })),
-          field_roles: { ...selected.field_roles },
-        }
+  /**
+   * A saved draft is edited in place. Any other version (active, proposed,
+   * archived) is copied into a NEW draft based on the active version: never on
+   * the copied version's own base, which is stale as soon as there is more than
+   * one version.
+   */
+  const draftFrom = (source: AlertSchemaVersion | null): AlertSchemaVersion =>
+    source
+      ? source.status === "draft"
+        ? {
+            ...source,
+            fields: source.fields.map((field) => ({ ...field })),
+            field_roles: { ...source.field_roles },
+          }
+        : {
+            ...emptyVersion(active?.version ?? null),
+            fields: source.fields.map((field) => ({ ...field })),
+            field_roles: { ...source.field_roles },
+          }
       : emptyVersion(active?.version ?? null);
+  const baseDraft = (): AlertSchemaVersion => draftFrom(selected);
+  const restartFromActive = () => {
+    setViewedVersion(null);
+    setDraft(draftFrom(active));
+    setDirty(true);
+    mutation.reset();
+  };
   const startDraft = () => {
     setDraft(baseDraft());
     setDirty(selected?.status !== "draft");
@@ -265,6 +287,15 @@ export function AlertSchemaEditor() {
     ? `${statusLabel(editing ? "draft" : status)}${editing || status === "draft" || status === "proposed" ? ` con ${changeCount} ${changeCount === 1 ? "cambio" : "cambios"}` : ` v${selected?.version}`}`
     : null;
 
+  // A saved draft whose base is no longer the active version cannot be saved or
+  // proposed: offer to restart it from the active version.
+  const staleDraft =
+    !!selected &&
+    selected.status === "draft" &&
+    selected.version > UNSAVED_VERSION &&
+    !!active &&
+    selected.based_on_version !== active.version;
+  const showRestart = !!active && (staleDraft || isStaleSchemaError(mutation.error));
   let primary: PrimaryAction = "edit";
   let primaryDisabled = false;
   let primaryHint: string | null = null;
@@ -286,6 +317,10 @@ export function AlertSchemaEditor() {
       primaryHint = "Confirma el impacto en la pestaña Propuestas para aprobar.";
     }
   }
+  if (staleDraft && (primary === "save" || primary === "propose")) {
+    primaryDisabled = true;
+    primaryHint = "El borrador quedó atrás de la versión activa: empieza de nuevo desde la activa.";
+  }
   const onPrimary = () => {
     if (primary === "edit") startDraft();
     else if (primary === "save") mutation.mutate("save");
@@ -305,7 +340,12 @@ export function AlertSchemaEditor() {
         <div>
           <p className="text-sm font-semibold">Esquema de alerta</p>
           <p className="mt-1 text-xs text-text-secondary">
-            Vista: v{selected?.version ?? "—"} · Estado: {statusLabel(status)} · Propuso:{" "}
+            Vista:{" "}
+            {selected && selected.version === UNSAVED_VERSION
+              ? "borrador nuevo"
+              : `v${selected?.version ?? "—"}`}{" "}
+            · Base: {selected?.based_on_version ? `v${selected.based_on_version}` : "—"} · Estado:{" "}
+            {statusLabel(status)} · Propuso:{" "}
             <span title={selected?.proposed_by ?? undefined}>
               {shortActor(selected?.proposed_by)}
             </span>{" "}
@@ -359,6 +399,28 @@ export function AlertSchemaEditor() {
           className="rounded-md border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
         >
           {actionError}
+        </div>
+      )}
+      {showRestart && (
+        <div
+          role="status"
+          data-testid="schema-stale-draft"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/50 bg-warning/10 p-3 text-xs"
+        >
+          <span>
+            {staleDraft
+              ? `Este borrador se basa en v${selected?.based_on_version ?? "—"}, pero la versión activa es v${active?.version}. No se puede guardar ni proponer.`
+              : `La versión activa es v${active?.version}.`}{" "}
+            Empieza de nuevo desde la activa para continuar (los cambios de este borrador no se
+            copian).
+          </span>
+          <button
+            type="button"
+            onClick={restartFromActive}
+            className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium"
+          >
+            Empezar de nuevo desde la activa
+          </button>
         </div>
       )}
       {showErrors && <ValidationErrors errors={errors} />}

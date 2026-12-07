@@ -10,7 +10,8 @@ import {
   flagsForRole,
   type FieldRole,
 } from "@/lib/alertSchemaRoles";
-import { fieldConsumers } from "./schemaHelpers";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { fieldConsumers, type FieldConsumer } from "./schemaHelpers";
 
 export const FIELD_TYPES: AlertSchemaFieldType[] = [
   "string",
@@ -42,6 +43,66 @@ export function patchForRole(field: AlertSchemaField, role: FieldRole): Partial<
 const inputClass = "w-full rounded border border-border bg-background px-2 py-1 text-xs";
 const chipClass =
   "rounded-full border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium";
+
+/** "Usado por" never grows past this width: chips truncate and the rest go to "+N". */
+export const USED_BY_MAX_WIDTH = 220;
+const USED_BY_VISIBLE = 2;
+
+export function UsedByCell({
+  consumers,
+  fieldId,
+}: {
+  consumers: FieldConsumer[];
+  fieldId: string;
+}) {
+  if (!consumers.length) return <span className="text-text-secondary">—</span>;
+  const hidden = consumers.length - USED_BY_VISIBLE;
+  return (
+    <span
+      data-testid={`usage-${fieldId}`}
+      className="flex min-w-0 flex-wrap items-center gap-1"
+      style={{ maxWidth: USED_BY_MAX_WIDTH }}
+    >
+      {consumers.slice(0, USED_BY_VISIBLE).map((consumer) => (
+        <span
+          key={consumer.label}
+          title={consumer.title}
+          className={`${chipClass} block max-w-[150px] truncate`}
+        >
+          {consumer.label}
+        </span>
+      ))}
+      {hidden > 0 && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Ver los ${consumers.length} consumidores de ${fieldId}`}
+              title={consumers.map((consumer) => consumer.title).join("\n")}
+              className={`${chipClass} shrink-0`}
+            >
+              +{hidden}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            className="max-h-64 w-80 overflow-auto p-3 text-xs"
+            data-testid={`usage-list-${fieldId}`}
+          >
+            <p className="mb-2 font-semibold">Usado por ({consumers.length})</p>
+            <ul className="space-y-1">
+              {consumers.map((consumer) => (
+                <li key={consumer.label} title={consumer.title} className="break-words">
+                  {consumer.label}
+                </li>
+              ))}
+            </ul>
+          </PopoverContent>
+        </Popover>
+      )}
+    </span>
+  );
+}
 
 export function RoleSelect({
   field,
@@ -157,28 +218,9 @@ export function fieldColumns(
             key: "used_by",
             label: "Usado por",
             minWidth: 120,
-            render: (f) => {
-              const consumers = fieldConsumers(f, usage, impact);
-              return consumers.length ? (
-                <span data-testid={`usage-${f.id}`} className="flex flex-wrap gap-1">
-                  {consumers.slice(0, 2).map((consumer) => (
-                    <span key={consumer.label} title={consumer.title} className={chipClass}>
-                      {consumer.label}
-                    </span>
-                  ))}
-                  {consumers.length > 2 && (
-                    <span
-                      className={chipClass}
-                      title={consumers.map((consumer) => consumer.title).join("\n")}
-                    >
-                      +{consumers.length - 2}
-                    </span>
-                  )}
-                </span>
-              ) : (
-                <span className="text-text-secondary">—</span>
-              );
-            },
+            render: (f) => (
+              <UsedByCell consumers={fieldConsumers(f, usage, impact)} fieldId={f.id} />
+            ),
           } satisfies DataTableColumn<AlertSchemaField>,
         ]
       : []),
