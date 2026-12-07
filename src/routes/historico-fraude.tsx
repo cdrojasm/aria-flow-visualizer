@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { Archive, ChevronRight, History, Loader2, ShieldCheck } from "lucide-react";
+import { Archive, ChevronRight, DatabaseZap, History, Loader2, ShieldCheck } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import {
   ActionButton,
@@ -15,6 +15,7 @@ import { FilterBar, PageHeader } from "@/components/PageHeader";
 import { ErrorBox, RangeControl } from "@/components/metrics/MetricsShared";
 import { initialRange, type RangeState } from "@/lib/api/metricsMapping";
 import { FraudArchiveDrawer } from "@/components/fraude/FraudArchive";
+import { AlertHistoryImportDialog } from "@/components/fraude/AlertHistoryImport";
 import { FraudReviewDialog, FraudReviewTrailDialog } from "@/components/fraude/FraudReview";
 import { useFraudReviewImport } from "@/hooks/useFraudReviewImport";
 import { MARK_BADGES, MARK_LABELS } from "@/lib/fraudLabels";
@@ -241,6 +242,8 @@ function HistoricoFraudePage() {
   const permissions = user?.permissions ?? [];
   const canReview = permissions.includes("fraud_review");
   const canReadArchive = permissions.includes("fraud_archive");
+  const canImportHistory = permissions.includes("history_import");
+  const [historyImportOpen, setHistoryImportOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const queryClient = useQueryClient();
   const [range, setRange] = useState<RangeState>(() => initialRange());
@@ -302,6 +305,15 @@ function HistoricoFraudePage() {
                   Archivo
                 </ActionButton>
               )}
+              {canImportHistory && (
+                <ActionButton
+                  icon={<DatabaseZap className="h-3 w-3" />}
+                  onClick={() => setHistoryImportOpen(true)}
+                  data-testid="open-alert-history-import"
+                >
+                  Importar histórico
+                </ActionButton>
+              )}
               {canReview && (
                 <>
                   {importer.input}
@@ -334,6 +346,13 @@ function HistoricoFraudePage() {
         </FilterBar>
 
         {importer.panel}
+        {canImportHistory && (
+          <AlertHistoryImportDialog
+            open={historyImportOpen}
+            onOpenChange={setHistoryImportOpen}
+            onFinished={onImportFinished}
+          />
+        )}
         {history.isError && <ErrorBox error={history.error} what="el histórico de alertas" />}
 
         <DataTable
