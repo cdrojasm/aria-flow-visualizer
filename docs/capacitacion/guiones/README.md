@@ -17,6 +17,8 @@ Un guion por sesión, pensado para que quien presenta alterne **diapositiva → 
 | 6 | [Configuración, Pruebas y Promoción](sesion-6.md) | [../sesion-6-configuracion-pruebas-promocion.html](../sesion-6-configuracion-pruebas-promocion.html) |
 | 7 | [Rollbacks, Remarcación y Otros](sesion-7.md) | [../sesion-7-rollbacks-remarcacion-otros.html](../sesion-7-rollbacks-remarcacion-otros.html) |
 
+Qué debe existir en el ambiente por sesión, qué recursos cargar para generar una prueba y qué documentación preparar: [PREPARACION_PRUEBAS.md](PREPARACION_PRUEBAS.md). La programación por hitos está en [PLAN_ACTIVIDADES.md](PLAN_ACTIVIDADES.md).
+
 ## El hilo conductor: una sola historia en las 7 sesiones
 
 El demo es más convincente si las sesiones cuentan **la misma historia** de punta a punta, en vez de mostrar pantallas sueltas. Todos los datos son ficticios.

@@ -51,7 +51,7 @@
       <h2>Un segmento decide qué alertas atiende</h2>
       <ul class="legend">
         <li><em>1</em><span><b>Canal</b>: viene de Biblioteca → Canales (Canales digitales, Tarjetas…).</span></li>
-        <li><em>2</em><span><b>Condiciones Y (AND) / O (OR)</b>, con grupos anidados.</span></li>
+        <li><em>2</em><span><b>Condiciones Y (AND) / O (OR)</b> sobre tipo de evento, punto de integración o regla disparada, con grupos anidados.</span></li>
         <li><em>3</em><span><b>Interruptor</b> de procesamiento: solo Manager o Release Manager.</span></li>
       </ul>
       <div class="why"><span class="k">Ojo</span>El segmento por defecto siempre está activo. Quitar un canal borra su filtro y ajustes: mejor iniciar una nueva versión.</div>
@@ -59,7 +59,7 @@
     <div><figure class="browser" data-src="screenshots/config-segmento.webp" data-url="/configuracion"></figure>
       <div class="cap"><span class="pill b">Channel Manager</span> Configuración · Segmento</div></div>
   </div>
-  <aside class="notes"><p>Demostración: en una configuración de prueba, crear un segmento con dos condiciones. «Sin condiciones: el segmento no filtra» significa que recibe todo lo del canal.</p></aside>
+  <aside class="notes"><p>Demostración: en una configuración de prueba, crear un segmento con dos condiciones. «Sin condiciones: el segmento no filtra» significa que recibe todo lo del canal. El filtro no admite monto ni hora: esos criterios van en las rúbricas o en las reglas deterministas de cada etapa.</p></aside>
 </section>
 
 <section class="slide">
