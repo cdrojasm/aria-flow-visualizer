@@ -5,6 +5,7 @@ import { Loader2, Search } from "lucide-react";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { PaginationFooter } from "@/components/ui/PaginationFooter";
 import { appendDatasetRows, getDatasetRows, getDatasets } from "@/lib/api/datasets.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 const PAGE_SIZE = 25;
 
@@ -253,7 +254,7 @@ export function PickDatasetRecordsModal({
       )}
 
       {appendMutation.isError && (
-        <p className="text-[12px] text-danger">{(appendMutation.error as Error).message}</p>
+        <p className="text-[12px] text-danger">{apiErrorMessage(appendMutation.error)}</p>
       )}
     </SideDrawer>
   );

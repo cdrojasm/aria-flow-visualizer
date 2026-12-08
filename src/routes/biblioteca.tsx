@@ -1,6 +1,8 @@
 import { VectorStoreGenerationsPanel } from "@/components/biblioteca/VectorStoreGenerationsPanel";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { toastApiError } from "@/lib/notifyError";
 import {
   BookOpen,
   Check,
@@ -535,9 +537,7 @@ function BibliotecaPage() {
       setPendingDocumentAddition({ instanceId, assetType, assetId, impact });
     } catch (error) {
       setDocumentAdditionError(
-        error instanceof Error
-          ? error.message
-          : "No fue posible calcular el impacto.",
+        apiErrorMessage(error, "No fue posible calcular el impacto."),
       );
     } finally {
       setIsPreviewingDocumentAddition(false);
@@ -556,9 +556,7 @@ function BibliotecaPage() {
       setPendingDocumentAddition(null);
     } catch (error) {
       setDocumentAdditionError(
-        error instanceof Error
-          ? error.message
-          : "No fue posible agregar los documentos.",
+        apiErrorMessage(error, "No fue posible agregar los documentos."),
       );
     } finally {
       setIsAddingDocument(false);
@@ -598,6 +596,7 @@ function BibliotecaPage() {
   const [deletingChannel, setDeletingChannel] =
     useState<ChannelLibraryEntry | null>(null);
   const saveChannelMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<ChannelLibraryEntry>) =>
       draft.id
         ? updateChannelLibraryEntry({
@@ -622,6 +621,7 @@ function BibliotecaPage() {
     },
   });
   const deleteChannelMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entryId: string) =>
       deleteChannelLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
@@ -630,6 +630,7 @@ function BibliotecaPage() {
     },
   });
   const toggleChannelActive = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entry: ChannelLibraryEntry) =>
       updateChannelLibraryEntry({
         data: { entryId: entry.id, active: !entry.active },
@@ -645,6 +646,7 @@ function BibliotecaPage() {
     null,
   );
   const saveTaxMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<TaxonomyLibraryEntry>) =>
       draft.id
         ? updateTaxonomyLibraryEntry({
@@ -673,6 +675,7 @@ function BibliotecaPage() {
     },
   });
   const deleteTaxMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entryId: string) =>
       deleteTaxonomyLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
@@ -681,6 +684,7 @@ function BibliotecaPage() {
     },
   });
   const toggleTaxActive = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entry: TaxonomyLibraryEntry) =>
       updateTaxonomyLibraryEntry({
         data: { entryId: entry.id, active: !entry.active },
@@ -697,6 +701,7 @@ function BibliotecaPage() {
   const [playbookMO, setPlaybookMO] =
     useState<ModusOperandiLibraryEntry | null>(null);
   const saveMOMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<ModusOperandiLibraryEntry>) =>
       draft.id
         ? updateModusOperandiLibraryEntry({
@@ -724,6 +729,7 @@ function BibliotecaPage() {
     },
   });
   const deleteMOMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entryId: string) =>
       deleteModusOperandiLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
@@ -732,6 +738,7 @@ function BibliotecaPage() {
     },
   });
   const toggleMOActive = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entry: ModusOperandiLibraryEntry) =>
       updateModusOperandiLibraryEntry({
         data: { entryId: entry.id, active: !entry.active },
@@ -747,6 +754,7 @@ function BibliotecaPage() {
     null,
   );
   const saveFlagMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<FlagLibraryEntry>) =>
       draft.id
         ? updateFlagLibraryEntry({
@@ -775,6 +783,7 @@ function BibliotecaPage() {
     },
   });
   const deleteFlagMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entryId: string) =>
       deleteFlagLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
@@ -783,6 +792,7 @@ function BibliotecaPage() {
     },
   });
   const toggleFlagActive = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entry: FlagLibraryEntry) =>
       updateFlagLibraryEntry({
         data: { entryId: entry.id, active: !entry.active },
@@ -814,6 +824,7 @@ function BibliotecaPage() {
   const [deletingCase, setDeletingCase] =
     useState<SimilarCaseLibraryEntry | null>(null);
   const saveCaseMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<SimilarCaseLibraryEntry>) =>
       draft.id
         ? updateSimilarCaseLibraryEntry({
@@ -842,6 +853,7 @@ function BibliotecaPage() {
     },
   });
   const deleteCaseMutation = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entryId: string) =>
       deleteSimilarCaseLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
@@ -850,6 +862,7 @@ function BibliotecaPage() {
     },
   });
   const toggleCaseActive = useMutation({
+    onError: (error) => toastApiError(error),
     mutationFn: (entry: SimilarCaseLibraryEntry) =>
       updateSimilarCaseLibraryEntry({
         data: { entryId: entry.id, active: !entry.active },

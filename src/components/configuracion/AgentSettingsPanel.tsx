@@ -17,6 +17,7 @@ import {
   type AssistantOptimizerSettings,
   type MatureSamplerSchemaConfiguration,
 } from "@/lib/api/assistantOptimizerSettings.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 type NumberField = {
   key: keyof AssistantOptimizerSettings;
@@ -816,7 +817,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
                 )}
                 {saveSchemaMappingMutation.isError && (
                   <p role="alert" className="text-xs text-danger md:col-span-2">
-                    {saveSchemaMappingMutation.error.message}
+                    {apiErrorMessage(saveSchemaMappingMutation.error)}
                   </p>
                 )}
                 {saveSchemaMappingMutation.isSuccess && (
@@ -941,7 +942,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
         )}
         {saveMutation.isError && (
           <p role="alert" className="mt-3 text-xs text-danger">
-            {saveMutation.error.message}
+            {apiErrorMessage(saveMutation.error)}
           </p>
         )}
         {saveMutation.isSuccess && (

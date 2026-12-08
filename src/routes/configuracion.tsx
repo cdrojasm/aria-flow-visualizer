@@ -93,6 +93,9 @@ import {
 import { listTestRuns } from "@/lib/api/testing.functions";
 import { useApiHealth } from "@/hooks/useApiHealth";
 import { useRole } from "@/hooks/useRole";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { toastApiError } from "@/lib/notifyError";
+import { DEPLOY_GATE_MESSAGE, hasFinishedTestFor } from "@/lib/deployGate";
 
 export const Route = createFileRoute("/configuracion")({
   head: () => ({
@@ -363,10 +366,9 @@ function ConfiguracionPage() {
     queryFn: () => getActiveConfiguration(),
     refetchInterval: 10_000,
   });
-  // Gates "Activar esta versión" below: test runs (src/routes/testing.index.tsx)
-  // have no configuration_id link back to a draft yet, so this is a coarse
-  // system-wide guardrail ("has ARIA ever passed a real test") rather than
-  // "has THIS draft been tested" - tighten once that link exists.
+  // Gates deploys: a version can only be deployed or requested once a test
+  // run pinned to that exact configuration version finished
+  // (hasFinishedTestFor, same rule as the backend's activation gate).
   const testRunsQuery = useQuery({
     queryKey: ["testRuns", "desc"],
     queryFn: () => listTestRuns({ data: { order: "desc" } }),
@@ -377,7 +379,8 @@ function ConfiguracionPage() {
     enabled: isDeployApprover,
     refetchInterval: isDeployApprover ? 10_000 : false,
   });
-  const hasSucceededTestRun = (testRunsQuery.data ?? []).some((run) => run.status === "COMPLETED");
+  const versionHasFinishedTest = (configurationId: string, version: number) =>
+    hasFinishedTestFor(testRunsQuery.data, configurationId, version);
   // Segment keys come from this catalog now (see biblioteca.tsx's
   // "Segmentos" tab) - a fresh draft with no base config seeds its segments
   // from these instead of the old fixed 2-value enum.
@@ -767,8 +770,22 @@ function ConfiguracionPage() {
     !isDraftView && typeof selectedVersion === "number"
       ? backendVersions.find((version) => version.version === selectedVersion)
       : undefined;
+  const selectedVersionTested =
+    !!selectedSavedVersion &&
+    versionHasFinishedTest(selectedConfigId ?? "", selectedSavedVersion.version);
   const canRequestDeploy =
-    isChannelManager && !!selectedSavedVersion?.ever_tested && !selectedSavedVersion.active;
+    isChannelManager &&
+    !!selectedSavedVersion &&
+    selectedVersionTested &&
+    !selectedSavedVersion.active;
+  // A test of this version was launched but has not finished yet: show why
+  // "Solicitar despliegue" is not available instead of hiding it silently.
+  const awaitingVersionTest =
+    isChannelManager &&
+    !!selectedSavedVersion?.ever_tested &&
+    !selectedSavedVersion.active &&
+    !selectedVersionTested &&
+    !testRunsQuery.isLoading;
   // "Probar configuración" step of the Borrador → Guardar → Probar →
   // Desplegar cycle (see ConfigurationVersionGuide) — a real button next to
   // Guardar/Desplegar's, not just the passive "Ir a Testing" links below.
@@ -948,7 +965,7 @@ function ConfiguracionPage() {
   // Saves the draft as a new version — does NOT touch production. Going
   // live is a separate, explicit step via openDeploy/confirmDeploy below
   // (the same "Desplegar" flow every other saved version already uses),
-  // which is where the real-test-run gate (hasSucceededTestRun) applies.
+  // which is where the per-version test gate (deployTargetTested) applies.
   // Every persisted save is a new immutable version. Keep its base version
   // so the server can detect and safely merge edits made from an older snapshot.
   const buildSaveRequest = (): CreateConfigurationRequest => {
@@ -1201,7 +1218,7 @@ function ConfiguracionPage() {
       setDeployRequestTarget(null);
       setDeployRequestError(null);
     } catch (error) {
-      setDeployRequestError(error instanceof Error ? error.message : "No se pudo crear la solicitud.");
+      setDeployRequestError(apiErrorMessage(error, "No se pudo crear la solicitud."));
     }
   };
   const approveDeployRequest = async (requestId: string) => {
@@ -1218,9 +1235,7 @@ function ConfiguracionPage() {
       setDeployApprovalError(
         isConflict
           ? "La producción cambió o alguien ya procesó esta solicitud. Se actualizará el estado; revisa antes de volver a solicitar el despliegue."
-          : error instanceof Error
-            ? error.message
-            : "No se pudo aprobar la solicitud.",
+          : apiErrorMessage(error, "No se pudo aprobar la solicitud."),
       );
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["configurationDeployRequests"] }),
@@ -1246,13 +1261,15 @@ function ConfiguracionPage() {
     deployDetailQuery.data?.general.migration_window_datetime ?? "2000-01-01T02:00";
   const deployWindowDatetimeValid = isMigrationDatetimeValid(deployWindowDatetime);
   const deployConfirmed = deployConfirmText.trim().toUpperCase() === "CONFIRMAR";
+  const deployTargetTested =
+    !!deployTarget && versionHasFinishedTest(deployTarget.configId, deployTarget.version);
   const canConfirmDeploy =
     deployConfirmed &&
-    hasSucceededTestRun &&
+    deployTargetTested &&
     (deployMode === "immediate" || (deployWindowEnabled && deployWindowDatetimeValid));
 
   const confirmDeploy = async () => {
-    if (!deployTarget || !deployConfirmed || !hasSucceededTestRun) return;
+    if (!deployTarget || !deployConfirmed || !deployTargetTested) return;
     if (
       deployMode === "window" &&
       (!deployWindowEnabled || !isMigrationDatetimeValid(deployWindowDatetime))
@@ -1260,7 +1277,12 @@ function ConfiguracionPage() {
       return;
     const { configId, version } = deployTarget;
     if (deployMode === "immediate") {
-      await activateMutation.mutateAsync({ configurationId: configId, version });
+      try {
+        await activateMutation.mutateAsync({ configurationId: configId, version });
+      } catch (error) {
+        toastApiError(error, "No se pudo desplegar la versión.");
+        return;
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["activeConfiguration"] }),
         queryClient.invalidateQueries({ queryKey: ["configurations"] }),
@@ -1531,6 +1553,16 @@ function ConfiguracionPage() {
             >
               <ShieldCheck className="h-4 w-4" /> Probar configuración
             </Link>
+          )}
+          {awaitingVersionTest && (
+            <button
+              type="button"
+              disabled
+              title={DEPLOY_GATE_MESSAGE}
+              className={`${actionButtonClass} bg-border text-text-secondary cursor-not-allowed`}
+            >
+              <Send className="h-4 w-4" /> Solicitar despliegue
+            </button>
           )}
           {canRequestDeploy && (
             <button
@@ -2368,7 +2400,10 @@ function ConfiguracionPage() {
                 <div className="flex items-center gap-2 text-[12px] text-text-secondary"><Loader2 className="h-4 w-4 animate-spin" /> Detectando cambios…</div>
               ) : deployRequestPreviewQuery.isError ? (
                 <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
-                  No se pudieron detectar los cambios. Esta versión debe haber pasado un test antes de solicitar el despliegue.
+                  {apiErrorMessage(
+                    deployRequestPreviewQuery.error,
+                    "No se pudieron detectar los cambios de esta versión.",
+                  )}
                 </p>
               ) : (
                 <div>
@@ -2441,23 +2476,11 @@ function ConfiguracionPage() {
                 <p className="text-[12px] text-text-secondary">{validationSummary}</p>
               )}
 
-              {!hasSucceededTestRun && !testRunsQuery.isLoading ? (
-                <div className="flex items-start gap-2.5 bg-warning/10 border border-warning/30 rounded-lg px-4 py-3">
-                  <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
-                  <p className="text-[12px] text-text-primary">
-                    Guardar no pone esta versión en producción. Además, ARIA aún no ha pasado ningún
-                    test — no podrás desplegarla hasta correr al menos uno en Testing.{" "}
-                    <Link to="/testing" className="underline">
-                      Ir a Testing
-                    </Link>
-                  </p>
-                </div>
-              ) : (
-                <p className="text-[12px] text-text-secondary">
-                  Guardar no pone esta versión en producción. Usa "Desplegar" desde el historial de
-                  versiones para llevarla a producción.
-                </p>
-              )}
+              <p className="text-[12px] text-text-secondary">
+                Guardar no pone esta versión en producción. Para desplegarla, corre un test de la
+                nueva versión en Testing y, cuando termine, usa "Desplegar" desde el historial de
+                versiones.
+              </p>
 
               {pendingSave.preview.warnings.map((warning) => (
                 <div
@@ -2815,12 +2838,16 @@ function ConfiguracionPage() {
                   click. Give it a bordered box right against the button, and
                   make the button itself switch to a visibly neutral/disabled
                   look instead of a dimmed version of the active one. */}
-              {!hasSucceededTestRun && !testRunsQuery.isLoading && (
-                <div className="flex items-start gap-2.5 bg-warning/10 border border-warning/30 rounded-lg px-3 py-2.5">
+              {!deployTargetTested && !testRunsQuery.isLoading && (
+                <div
+                  data-testid="deploy-gate-warning"
+                  className="flex items-start gap-2.5 bg-warning/10 border border-warning/30 rounded-lg px-3 py-2.5"
+                >
                   <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
                   <p className="text-[12px] text-text-primary">
-                    Esta configuración no ha sido probada y no puede desplegarse hasta satisfacer
-                    esta condición — corre al menos un test en Testing.{" "}
+                    La versión v{deployTarget.version} no tiene un test terminado y no puede
+                    desplegarse. Corre un test de esta versión en Testing y espera a que termine;
+                    los tests de otras versiones no cuentan.{" "}
                     <Link
                       to="/testing"
                       search={{ configurationId: deployTarget.configId, version: deployTarget.version }}
@@ -2843,8 +2870,8 @@ function ConfiguracionPage() {
                 onClick={confirmDeploy}
                 disabled={!canConfirmDeploy}
                 title={
-                  !hasSucceededTestRun
-                    ? "Corre al menos un test en Testing antes de desplegar"
+                  !deployTargetTested
+                    ? DEPLOY_GATE_MESSAGE
                     : !deployConfirmed
                       ? "Escribe CONFIRMAR para habilitar el despliegue"
                       : undefined

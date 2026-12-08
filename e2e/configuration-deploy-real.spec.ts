@@ -67,7 +67,11 @@ async function restoreActiveConfiguration(
     `/api/v0/configurations/${encodeURIComponent(original.configuration_id)}/versions/${original.version}/activate`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  if (response.status() === 409 && /deploy request/.test(await response.text())) {
+  const body = await response.text();
+  if (
+    response.status() === 409 &&
+    (body.includes("configuration.vector_store_requires_approval") || /deploy request/.test(body))
+  ) {
     // A version that searches other vector-store generations is only
     // published through an approved deploy request, also when restoring.
     const created = await api.post("/api/v0/configuration-deploy-requests", {
@@ -87,7 +91,7 @@ async function restoreActiveConfiguration(
     );
     expect(approved.ok(), `aprobación de restauración: ${await approved.text()}`).toBeTruthy();
   } else {
-    expect(response.ok(), `restauración de producción: ${await response.text()}`).toBeTruthy();
+    expect(response.ok(), `restauración de producción: ${body}`).toBeTruthy();
   }
   await expect
     .poll(async () => {

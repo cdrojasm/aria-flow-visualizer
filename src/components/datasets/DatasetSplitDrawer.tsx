@@ -9,6 +9,7 @@ import {
   previewDatasetSplit,
   type DatasetSplitRequest,
 } from "@/lib/api/datasets.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 const PARTITIONS = [
   ["training", "Entrenamiento"],
@@ -207,7 +208,7 @@ export function DatasetSplitDrawer({
         )}
         {preview.isError && (
           <p role="alert" className="text-[12px] text-danger">
-            {(preview.error as Error).message}
+            {apiErrorMessage(preview.error)}
           </p>
         )}
         {preview.data && (
@@ -242,7 +243,7 @@ export function DatasetSplitDrawer({
       </section>
       {splitMutation.isError && (
         <p role="alert" className="text-[12px] text-danger">
-          {(splitMutation.error as Error).message}
+          {apiErrorMessage(splitMutation.error)}
         </p>
       )}
       {splitMutation.data && (

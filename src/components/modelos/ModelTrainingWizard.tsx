@@ -33,6 +33,7 @@ import {
   leakBlocker,
   suggestedTargets,
 } from "./wizard/trainingContract";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 const input =
   "w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary";
@@ -878,7 +879,7 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
             {savedId
               ? "El borrador está guardado, pero no se pudo iniciar el entrenamiento. "
               : "No se pudo guardar el modelo. "}
-            {fieldErrorFor(save.error, "tag") ?? (retry.error ?? save.error)?.message}
+            {fieldErrorFor(save.error, "tag") ?? apiErrorMessage(retry.error ?? save.error)}
             {savedId && (
               <button
                 className={`${button} ml-2`}

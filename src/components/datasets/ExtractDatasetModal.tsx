@@ -5,6 +5,7 @@ import { useState } from "react";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { Field } from "@/components/configuracion/shared/FormControls";
 import { extractDataset, getDatasets } from "@/lib/api/datasets.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 /* Derives a new dataset from one or more existing ones - source_names are
    pooled, `filters` (exact-match field=value) narrow the pool, `percentage`
@@ -187,7 +188,7 @@ export function ExtractDatasetModal({ open, onClose }: { open: boolean; onClose:
       </Field>
 
       {extractMutation.isError && (
-        <p className="text-[12px] text-danger">{(extractMutation.error as Error).message}</p>
+        <p className="text-[12px] text-danger">{apiErrorMessage(extractMutation.error)}</p>
       )}
     </SideDrawer>
   );

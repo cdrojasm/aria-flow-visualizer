@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { Field, TagInput } from "@/components/configuracion/shared/FormControls";
 import { createEmptyDataset } from "@/lib/api/datasets.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 export function CreateEmptyDatasetModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -79,7 +80,7 @@ export function CreateEmptyDatasetModal({ open, onClose }: { open: boolean; onCl
       </Field>
 
       {createMutation.isError && (
-        <p className="text-[12px] text-danger">{(createMutation.error as Error).message}</p>
+        <p className="text-[12px] text-danger">{apiErrorMessage(createMutation.error)}</p>
       )}
     </SideDrawer>
   );

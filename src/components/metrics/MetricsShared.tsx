@@ -16,6 +16,7 @@ import {
   warningText,
   type RangeState,
 } from "@/lib/api/metricsMapping";
+import { apiErrorMessage, apiErrorStatus } from "@/lib/api/errors";
 
 /* Building blocks shared by /dashboard, /monitor and /historico-fraude. */
 
@@ -203,8 +204,8 @@ export function LoadingOverlay({ label }: { label: string }) {
 }
 
 export function ErrorBox({ error, what }: { error: unknown; what: string }) {
-  const text = String(error);
-  const forbidden = text.includes("-> 403");
+  const text = apiErrorMessage(error);
+  const forbidden = apiErrorStatus(error) === 403 || String(error).includes("-> 403");
   return (
     <div className="rounded-xl border border-danger/40 bg-danger/5 p-4 text-[13px] text-danger mb-6">
       {forbidden

@@ -9,6 +9,7 @@ import {
   getDatasetSummary,
   saveAlertFieldMapping,
 } from "@/lib/api/datasets.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 /* ─── Alert field mapping editor ─────────────────────────────────────────
    Admin screen (opened from DatasetLibraryManager's row actions) that lets
@@ -201,7 +202,7 @@ export function AlertFieldMappingEditor({
 
       {saveMutation.isError && (
         <p className="text-[12px] text-danger">
-          Error al guardar el mapeo: {(saveMutation.error as Error).message}
+          Error al guardar el mapeo: {apiErrorMessage(saveMutation.error)}
         </p>
       )}
     </SideDrawer>

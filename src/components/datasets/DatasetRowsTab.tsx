@@ -13,6 +13,7 @@ import {
 import { truncateCellValue } from "@/lib/tableCell";
 import { PickDatasetRecordsModal } from "./PickDatasetRecordsModal";
 import { RowJsonModal } from "./RowJsonModal";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 const PAGE_SIZE = 25;
 
@@ -161,7 +162,7 @@ export function DatasetRowsTab({ datasetName }: { datasetName: string }) {
           />
           {jsonError && <p className="text-[12px] text-danger">{jsonError}</p>}
           {appendMutation.isError && (
-            <p className="text-[12px] text-danger">{(appendMutation.error as Error).message}</p>
+            <p className="text-[12px] text-danger">{apiErrorMessage(appendMutation.error)}</p>
           )}
           <div className="flex justify-end gap-2">
             <button
