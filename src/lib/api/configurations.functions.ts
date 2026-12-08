@@ -243,6 +243,11 @@ export type ConfigurationSummaryResponse = {
   created_at: string;
   updated_at: string;
   parent_ref: { configuration_id: string; version: number } | null;
+  // Hidden from the default lists (never deleted). A configuration counts as
+  // archived when its newest version is.
+  archived?: boolean;
+  archived_at?: string | null;
+  archived_by?: string | null;
 };
 
 export type ConfigurationGraphNodeResponse = ConfigurationSummaryResponse & {
@@ -281,10 +286,18 @@ export type ConfigurationDeployRequest = {
   changes: ConfigurationChangeResponse[];
   requested_by: string;
   requested_at: string;
-  status: "pending" | "approved";
+  status: ConfigurationDeployRequestStatus;
   approved_by: string | null;
   approved_at: string | null;
+  // Who rejected or withdrew it, when and why (status says which).
+  closed_by?: string | null;
+  closed_at?: string | null;
+  close_reason?: string | null;
+  // True when the signed-in user created it (may withdraw it).
+  requested_by_me?: boolean;
 };
+
+export type ConfigurationDeployRequestStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
 export type ConfigurationDeployRequestPreview = Pick<
   ConfigurationDeployRequest,
@@ -297,8 +310,14 @@ export type ConfigurationDeployRequestPreview = Pick<
 
 // --- Client functions -------------------------------------------------------
 
-export function listConfigurations(): Promise<ConfigurationSummaryResponse[]> {
-  return apiFetch("/api/v0/configurations");
+export function listConfigurations({
+  data,
+}: { data?: { includeArchived?: boolean } } = {}): Promise<ConfigurationSummaryResponse[]> {
+  return apiFetch(
+    data?.includeArchived
+      ? "/api/v0/configurations?include_archived=true"
+      : "/api/v0/configurations",
+  );
 }
 
 export function getConfigurationGraph(): Promise<ConfigurationGraphNodeResponse[]> {
@@ -318,9 +337,55 @@ export async function getActiveConfiguration(): Promise<ConfigurationDetailRespo
 export function listConfigurationVersions({
   data,
 }: {
+  data: { configurationId: string; includeArchived?: boolean };
+}): Promise<ConfigurationSummaryResponse[]> {
+  const path = `/api/v0/configurations/${encodeURIComponent(data.configurationId)}`;
+  return apiFetch(data.includeArchived ? `${path}?include_archived=true` : path);
+}
+
+// Archive = hide from the default lists; nothing is deleted. The backend
+// refuses the active version, rollback targets and versions with a pending
+// deploy request (409 with the reason in Spanish).
+export function archiveConfiguration({
+  data,
+}: {
   data: { configurationId: string };
 }): Promise<ConfigurationSummaryResponse[]> {
-  return apiFetch(`/api/v0/configurations/${encodeURIComponent(data.configurationId)}`);
+  return apiFetch(`/api/v0/configurations/${encodeURIComponent(data.configurationId)}/archive`, {
+    method: "POST",
+  });
+}
+
+export function unarchiveConfiguration({
+  data,
+}: {
+  data: { configurationId: string };
+}): Promise<ConfigurationSummaryResponse[]> {
+  return apiFetch(`/api/v0/configurations/${encodeURIComponent(data.configurationId)}/unarchive`, {
+    method: "POST",
+  });
+}
+
+export function archiveConfigurationVersion({
+  data,
+}: {
+  data: { configurationId: string; version: number };
+}): Promise<ConfigurationSummaryResponse> {
+  return apiFetch(
+    `/api/v0/configurations/${encodeURIComponent(data.configurationId)}/versions/${data.version}/archive`,
+    { method: "POST" },
+  );
+}
+
+export function unarchiveConfigurationVersion({
+  data,
+}: {
+  data: { configurationId: string; version: number };
+}): Promise<ConfigurationSummaryResponse> {
+  return apiFetch(
+    `/api/v0/configurations/${encodeURIComponent(data.configurationId)}/versions/${data.version}/unarchive`,
+    { method: "POST" },
+  );
 }
 
 export function getConfigurationVersion({
@@ -411,5 +476,27 @@ export function approveConfigurationDeployRequest({
     {
       method: "POST",
     },
+  );
+}
+
+export function rejectConfigurationDeployRequest({
+  data,
+}: {
+  data: { requestId: string; reason: string };
+}): Promise<ConfigurationDeployRequest> {
+  return apiFetch(
+    `/api/v0/configuration-deploy-requests/${encodeURIComponent(data.requestId)}/reject`,
+    { method: "POST", body: JSON.stringify({ reason: data.reason }) },
+  );
+}
+
+export function withdrawConfigurationDeployRequest({
+  data,
+}: {
+  data: { requestId: string; reason?: string | null };
+}): Promise<ConfigurationDeployRequest> {
+  return apiFetch(
+    `/api/v0/configuration-deploy-requests/${encodeURIComponent(data.requestId)}/withdraw`,
+    { method: "POST", body: JSON.stringify({ reason: data.reason || null }) },
   );
 }

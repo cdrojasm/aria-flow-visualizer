@@ -179,8 +179,9 @@ function TestingPage() {
   }, [deepLinkConfigurationId]);
 
   const configurationsQuery = useQuery({
-    queryKey: ["configurations"],
-    queryFn: () => listConfigurations(),
+    // Names only: archived configurations still label their history.
+    queryKey: ["configurations", "withArchived"],
+    queryFn: () => listConfigurations({ data: { includeArchived: true } }),
   });
   const testRunsQuery = useQuery({
     queryKey: ["testRuns"],
