@@ -93,7 +93,7 @@ function draftTitle(kind: DraftKind, content?: Record<string, unknown>) {
   if (kind === "taxonomy") return "taxonomía";
   if (kind === "watchlist") return "watchlist";
   if (kind === "watchlist_element") return "elementos de watchlist";
-  if (kind === "channel") return "canal";
+  if (kind === "channel") return "segmento";
   if (kind === "catalog_entry") return "catálogo de configuración";
   if (kind === "dataset_empty") return "dataset vacío";
   if (kind === "alert_schema_field") return "campo del esquema de alertas";
@@ -771,7 +771,7 @@ export function AgentPanel({
                                     : kind === "catalog_entry"
                                       ? "catálogo de configuración"
                                       : kind === "channel"
-                                        ? "canal"
+                                        ? "segmento"
                                         : kind === "modus_operandi"
                                           ? "modus operandi"
                                           : kind === "similar_case"

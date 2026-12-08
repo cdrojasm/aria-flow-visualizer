@@ -26,7 +26,10 @@ export function SegmentEvaluationTab({
   versionLlmSelection?: Record<string, string | null>;
 }) {
   const orderedCodes = Object.keys(value).sort((a, b) => value[a].order - value[b].order);
-  const [selected, setSelected] = useState<SegmentCode>(orderedCodes[0] ?? "");
+  const [selectedCode, setSelected] = useState<SegmentCode>(orderedCodes[0] ?? "");
+  // The picked segment can leave `value` (e.g. deactivated in the catalog
+  // while this tab is open): fall back to the first one still shown.
+  const selected = selectedCode in value ? selectedCode : (orderedCodes[0] ?? "");
   const segment = value[selected];
 
   if (!segment) return null;

@@ -51,8 +51,8 @@ describe("default segment", () => {
     expect(within(card).getByText("Por defecto (sin segmento)")).toBeInTheDocument();
     expect(within(card).getByRole("switch")).toBeDisabled();
     expect(within(card).getByRole("switch")).toBeChecked();
-    expect(within(card).queryByTitle("Quitar canal de esta configuración")).toBeNull();
+    expect(within(card).queryByTitle("Quitar segmento de esta configuración")).toBeNull();
     // Only the channel card offers deletion.
-    expect(screen.getAllByTitle("Quitar canal de esta configuración")).toHaveLength(1);
+    expect(screen.getAllByTitle("Quitar segmento de esta configuración")).toHaveLength(1);
   });
 });

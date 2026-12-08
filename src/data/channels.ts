@@ -12,7 +12,7 @@ export function subcanalesFor(canal: Canal): readonly string[] {
   return canal === "Todos" ? [] : SUBCANALES[canal];
 }
 
-// Segmento agrupa canales según el catálogo de canales (Biblioteca → Canales,
+// Segmento viene del catálogo de segmentos (Biblioteca → Segmentos, antes «Canales»;
 // channel_library_port.py) — dimensión independiente de canal/subcanal, no
 // depende de qué canal esté elegido. Ya no es un enum fijo de 2 valores: las
 // opciones de segmento las trae ChannelFilter desde el catálogo en vivo.

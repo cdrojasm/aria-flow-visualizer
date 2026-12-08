@@ -7,6 +7,16 @@ import { apiFetch } from "./client";
 // buildSegmentsFromChannels in data/configs.ts), same "import, don't
 // reference live" semantics as knowledgeLibrary.functions.ts.
 
+// User-visible name: "Segmentos" (Biblioteca → Segmentos). The API and the
+// persisted data keep the "channel" name.
+//
+// React Query keys: active-only readers (filters, configuration segment tabs)
+// and the admin's full list must not share a cache entry - one would
+// overwrite the other. Invalidate CHANNEL_LIBRARY_KEY to refresh both.
+export const CHANNEL_LIBRARY_KEY = ["channelLibrary"] as const;
+export const CHANNEL_LIBRARY_ACTIVE_KEY = ["channelLibrary", "active"] as const;
+export const CHANNEL_LIBRARY_ALL_KEY = ["channelLibrary", "all"] as const;
+
 export type ChannelLibraryEntry = {
   id: string;
   code: string;
@@ -28,6 +38,7 @@ export function listChannelLibraryEntries({
 export function createChannelLibraryEntry({
   data,
 }: {
+  /** Every new segment starts inactive; activate it with updateChannelLibraryEntry. */
   data: { code: string; name: string; description?: string };
 }): Promise<ChannelLibraryEntry> {
   return apiFetch("/api/v0/library/channels", { method: "POST", body: JSON.stringify(data) });

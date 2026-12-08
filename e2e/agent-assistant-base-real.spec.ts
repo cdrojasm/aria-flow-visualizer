@@ -137,7 +137,7 @@ async function proposeAndConfirmFromChat(
             : kind === "alert_schema_field"
               ? "campo del esquema"
               : kind === "channel"
-                ? "canal"
+                ? "segmento"
                 : kind;
   const draftRequestMatches = (request: { url(): string; method(): string }) =>
     request.url().includes(`/api/v0/agent/sessions/${encodeURIComponent(sessionId)}/`) &&
@@ -189,7 +189,7 @@ async function proposeAndConfirmFromChat(
         : kind === "watchlist_element"
           ? "elementos de watchlist"
           : kind === "channel"
-            ? "canal"
+            ? "segmento"
             : kind === "catalog_entry"
               ? "catálogo de configuración"
               : kind === "dataset_empty"
@@ -467,8 +467,8 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
   const watchlistName = `ARIA E2E watchlist ${randomUUID().slice(0, 8)}`;
   const watchlistPrompt = `Crea una watchlist blacklist con name exacto ${watchlistName} y description: identificadores confirmados de pruebas E2E. No agregues elementos.`;
   const channelCode = `E2E-${randomUUID().slice(0, 8)}`;
-  const channelName = `ARIA E2E canal ${channelCode}`;
-  const channelPrompt = `Crea un canal de negocio nuevo con code exacto ${channelCode}, name exacto ${channelName} y description: canal de pruebas automatizadas.`;
+  const channelName = `ARIA E2E segmento ${channelCode}`;
+  const channelPrompt = `Crea un segmento de negocio nuevo con code exacto ${channelCode}, name exacto ${channelName} y description: segmento de humo automatizado.`;
   const catalogValue = `ARIA_E2E_EVENT_${randomUUID().slice(0, 8)}`;
   const catalogPrompt = `Crea un elemento nuevo del catálogo event_type con value exacto ${catalogValue}.`;
   draftDatasetName = `aria_e2e_empty_${randomUUID().slice(0, 8)}`;
@@ -678,7 +678,7 @@ test("agent resource-drafts real: canal, catálogo y dataset vacío con aprobaci
 }) => {
   test.setTimeout(600_000);
   const channelCode = `E2E-${randomUUID().slice(0, 8)}`;
-  const channelName = `ARIA E2E canal ${channelCode}`;
+  const channelName = `ARIA E2E segmento ${channelCode}`;
   const catalogValue = `ARIA_E2E_EVENT_${randomUUID().slice(0, 8)}`;
   draftDatasetName = `aria_e2e_empty_${randomUUID().slice(0, 8)}`;
   const context = await browser.newContext({ baseURL: "http://localhost" });
@@ -688,7 +688,7 @@ test("agent resource-drafts real: canal, catálogo y dataset vacío con aprobaci
     const channel = await proposeAndConfirmFromChat(
       page,
       sessionId,
-      `Crea un canal de negocio nuevo con code exacto ${channelCode}, name exacto ${channelName} y description: canal de pruebas automatizadas.`,
+      `Crea un segmento de negocio nuevo con code exacto ${channelCode}, name exacto ${channelName} y description: segmento de humo automatizado.`,
       "channel",
       channelName,
     );

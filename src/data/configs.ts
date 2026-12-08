@@ -551,6 +551,23 @@ export const DEFAULT_SEGMENT_ORDER = 1_000_000;
 
 export const isDefaultSegment = (code: string) => code === DEFAULT_SEGMENT_CODE;
 
+// The channel manager only works on segments a Manager keeps active in
+// Biblioteca → Segmentos: a configuration's segments dict is a snapshot of the
+// catalog, so a later (de)activation would otherwise never show up there.
+// `activeCodes` null (catalog not loaded / failed) leaves everything visible;
+// the default segment is always kept.
+export const segmentsActiveInCatalog = (
+  segments: Record<SegmentCode, SegmentSettings>,
+  activeCodes: ReadonlySet<string> | null,
+): Record<SegmentCode, SegmentSettings> =>
+  activeCodes
+    ? Object.fromEntries(
+        Object.entries(segments).filter(
+          ([code]) => isDefaultSegment(code) || activeCodes.has(code),
+        ),
+      )
+    : segments;
+
 /** Segments plus the fallback one, normalized (enabled, catch-all, last). */
 export const withDefaultSegment = (
   segments: Record<SegmentCode, SegmentSettings>,

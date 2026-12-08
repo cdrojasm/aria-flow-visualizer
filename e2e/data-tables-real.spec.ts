@@ -223,8 +223,11 @@ test("assistant launcher can be dragged away and remembers its place", async ({ 
 
 test("biblioteca tables put search at 70% and general actions at 30%", async ({ page }) => {
   await open(page, "/biblioteca");
-  await page.getByRole("button", { name: "Canales", exact: true }).click();
-  const createButton = page.getByRole("button", { name: "Nuevo canal" });
+  // Runs as channel_manager: Biblioteca → Segmentos is admin-only (16.5), so
+  // the layout is checked on a table this role does manage.
+  await expect(page.getByRole("button", { name: "Segmentos", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Listas negras/blancas", exact: true }).click();
+  const createButton = page.getByRole("button", { name: "Nueva lista" });
   await expect(createButton).toBeVisible();
   const search = page.getByRole("textbox", { name: "Buscar en la tabla" });
   const [searchBox, buttonBox, tableBox] = await Promise.all([
@@ -240,7 +243,7 @@ test("biblioteca tables put search at 70% and general actions at 30%", async ({ 
     /Acciones/i,
   );
 
-  for (const tab of ["Datasets", "Listas negras/blancas"]) {
+  for (const tab of ["Datasets"]) {
     await page.getByRole("button", { name: tab, exact: true }).click();
     await expect(page.getByRole("table").first()).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Buscar en la tabla" })).toBeVisible();

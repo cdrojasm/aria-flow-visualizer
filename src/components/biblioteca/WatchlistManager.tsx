@@ -17,7 +17,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { SideDrawer } from "@/components/ui/side-drawer";
 
 /* ─── Blacklist / whitelist admin ────────────────────────
-   Same "global catalog" footing as Canales above (channelLibrary), but
+   Same "global catalog" footing as Segmentos above (channelLibrary), but
    elements aren't loaded here at all - a watchlist can hold tens of
    thousands of values, way past what a table row or a whole-list PATCH
    should carry. This table only shows metadata + element_count; clicking

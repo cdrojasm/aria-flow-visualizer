@@ -18,7 +18,7 @@ import { FilterGroupBuilder } from "./FilterGroupBuilder";
 
 /* ─── Segmento tab ────────────────────────────────────────
    Segment keys come from the channel_library_port.py catalog now (see
-   biblioteca.tsx's "Canales" tab), not a fixed 2-value enum - this tab
+   biblioteca.tsx's "Segmentos" tab), not a fixed 2-value enum - this tab
    renders whatever keys the config's segments dict has. Order is the tie-
    break ResolveAlertSegmentUseCase uses when more than one enabled
    segment's filter matches the same alert - editable here via
@@ -35,6 +35,7 @@ export function SegmentoTab({
   channelsOnly = false,
   allowChannelManagement = false,
   allowProcessingToggle = true,
+  activeCodes = null,
 }: {
   value: Record<SegmentCode, SegmentSettings>;
   onChange: (segments: Record<SegmentCode, SegmentSettings>) => void;
@@ -47,13 +48,26 @@ export function SegmentoTab({
   allowChannelManagement?: boolean;
   /** Only Manager and Release Manager can enable processing for a channel. */
   allowProcessingToggle?: boolean;
+  /** Codes active in the catalog. When given, only those segments (plus the
+   * default one) are shown - the channel manager's view follows what a Manager
+   * activates/deactivates in Biblioteca → Segmentos. `value` and `onChange`
+   * still carry every segment, so hidden ones are never dropped. */
+  activeCodes?: ReadonlySet<string> | null;
 }) {
   const [draggedCode, setDraggedCode] = useState<string | null>(null);
   const [removingCode, setRemovingCode] = useState<string | null>(null);
   // The fallback segment is rendered apart, always last (see DefaultSegmentCard).
-  const orderedCodes = Object.keys(value)
+  const allOrderedCodes = Object.keys(value)
     .filter((code) => !isDefaultSegment(code))
     .sort((a, b) => value[a].order - value[b].order);
+  const orderedCodes = activeCodes
+    ? allOrderedCodes.filter((code) => activeCodes.has(code))
+    : allOrderedCodes;
+  // Active in the catalog but not part of this configuration yet: only a
+  // Manager / Release Manager can add them (allowChannelManagement).
+  const activeNotInConfig = activeCodes
+    ? channels.filter((c) => activeCodes.has(c.code) && !(c.code in value))
+    : [];
   const channelLabels = Object.fromEntries(channels.map((c) => [c.code, c.name]));
   const availableToAdd = channels.filter((c) => !(c.code in value));
 
@@ -68,7 +82,7 @@ export function SegmentoTab({
         filter: emptyFilterGroup(),
         monitoring: defaultSegmentMonitoring(),
         agent: defaultSegmentAgent(),
-        order: orderedCodes.length,
+        order: allOrderedCodes.length,
       },
     });
   };
@@ -95,12 +109,12 @@ export function SegmentoTab({
   return (
     <div className="space-y-6">
       <p className="text-[12px] text-text-secondary">
-        Los canales se gestionan en{" "}
-        <Link to="/biblioteca" className="text-primary underline">
-          Biblioteca → Canales
+        Los segmentos los administra un Manager o Release Manager en{" "}
+        <Link to="/biblioteca" search={{ tab: "segmentos" }} className="text-primary underline">
+          Biblioteca → Segmentos
         </Link>
         {channelsOnly
-          ? ". Aquí solo se habilita o deshabilita el procesamiento por canal."
+          ? ". Aquí solo se habilita o deshabilita el procesamiento por segmento."
           : <>. Los valores de punto de integración, regla disparada y tipo de evento en{" "}
               <Link to="/biblioteca" className="text-primary underline">
                 Biblioteca → Catálogos de eventos
@@ -110,7 +124,7 @@ export function SegmentoTab({
 
       {!disabled && allowChannelManagement && availableToAdd.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 bg-card rounded-xl border border-border p-4">
-          <span className="text-[11px] font-medium text-text-secondary">Agregar canal a esta configuración:</span>
+          <span className="text-[11px] font-medium text-text-secondary">Agregar segmento a esta configuración:</span>
           {availableToAdd.map((channel) => (
             <button
               key={channel.code}
@@ -122,6 +136,19 @@ export function SegmentoTab({
             </button>
           ))}
         </div>
+      )}
+
+      {!allowChannelManagement && activeNotInConfig.length > 0 && (
+        <p
+          data-testid="segments-pending-membership"
+          className="text-[12px] text-text-secondary bg-card rounded-xl border border-dashed border-border p-4"
+        >
+          Segmentos activos que aún no están en esta configuración:{" "}
+          <strong className="text-text-primary">
+            {activeNotInConfig.map((c) => c.name).join(", ")}
+          </strong>
+          . Un Manager o Release Manager debe agregarlos para configurarlos aquí.
+        </p>
       )}
 
       {orderedCodes.map((code) => (
@@ -141,7 +168,7 @@ export function SegmentoTab({
                 <h2 className="text-[14px] font-semibold text-text-primary">{channelLabels[code] ?? code}</h2>
                 <p className="text-[12px] text-text-secondary mt-0.5">
                   {channelsOnly
-                    ? "Habilita o deshabilita el procesamiento para este canal."
+                    ? "Habilita o deshabilita el procesamiento para este segmento."
                     : allowProcessingToggle
                       ? "Enciende el procesamiento de este segmento y define, con condiciones AND/OR, qué eventos maneja."
                       : "Define, con condiciones AND/OR, qué eventos maneja. El procesamiento lo habilita o deshabilita un Manager o Release Manager."}
@@ -163,7 +190,7 @@ export function SegmentoTab({
               {!disabled && !channelsOnly && allowChannelManagement && (
                 <button
                   type="button"
-                  title="Quitar canal de esta configuración"
+                  title="Quitar segmento de esta configuración"
                   onClick={() => setRemovingCode(code)}
                   className="text-text-secondary hover:text-danger"
                 >
@@ -194,7 +221,7 @@ export function SegmentoTab({
                 {DEFAULT_SEGMENT_LABEL}
               </h2>
               <p className="text-[12px] text-text-secondary mt-0.5">
-                Atiende las alertas que no cumplen el filtro de ningún canal habilitado. Siempre
+                Atiende las alertas que no cumplen el filtro de ningún segmento habilitado. Siempre
                 está activo y va de último; su agente y su evaluación se configuran en las
                 pestañas Agente y Evaluación como cualquier otro segmento.
               </p>
@@ -211,15 +238,15 @@ export function SegmentoTab({
       {orderedCodes.length === 0 && (
         <p className="text-[13px] text-text-secondary text-center py-8">
           {channelsOnly
-            ? "No hay canales disponibles para habilitar. Agrégalos en Biblioteca."
-            : "Sin canales activos en Biblioteca — agrega uno para configurar segmentos."}
+            ? "No hay segmentos disponibles para habilitar. Agrégalos en Biblioteca → Segmentos."
+            : "Sin segmentos activos en Biblioteca → Segmentos para configurar."}
         </p>
       )}
 
       <ConfirmDeleteDialog
         open={!!removingCode}
         onOpenChange={(open) => !open && setRemovingCode(null)}
-        itemName={`canal "${removingCode ? (channelLabels[removingCode] ?? removingCode) : ""}" de esta configuración`}
+        itemName={`segmento "${removingCode ? (channelLabels[removingCode] ?? removingCode) : ""}" de esta configuración`}
         consequence="Se pierden su filtro y ajustes de este segmento."
         onConfirm={confirmRemoveChannel}
       />
