@@ -19,6 +19,14 @@ import { format } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { MetricsFilterBar } from "@/components/MetricsFilterBar";
+import {
+  countFiltroSelection,
+  FiltroBar,
+  useFiltroUrlState,
+  useSurfaceFiltros,
+} from "@/components/FiltroBar";
+import { FiltroDistributionCard } from "@/components/metrics/FiltroDistributionCard";
+import { useRole } from "@/hooks/useRole";
 import { FilterBar, PageHeader } from "@/components/PageHeader";
 import { CapabilityInfo, LifecycleDiagram } from "@/components/aria/CapabilityInfo";
 import {
@@ -502,9 +510,22 @@ function VersionEventLines({
 function DashboardPage() {
   const [range, setRange] = useState<RangeState>(() => initialRange());
   const [filters, setFilters] = useState<FilterSelection>({});
-  const query = toMetricsQuery({ from: range.from, to: range.to }, filters);
+  const { user } = useRole();
+  // Filtros: the rollups hold one filtro per row, so one at a time here.
+  const [filtroSelection, setFiltroSelection] = useFiltroUrlState();
+  const dashboardFiltros = useSurfaceFiltros("dashboard");
+  const query = {
+    ...toMetricsQuery({ from: range.from, to: range.to }, filters),
+    filtros: filtroSelection,
+  };
   const overviewQuery = useQuery({
-    queryKey: ["metrics", "overview", { from: range.from, to: range.to }, query.filters],
+    queryKey: [
+      "metrics",
+      "overview",
+      { from: range.from, to: range.to },
+      query.filters,
+      filtroSelection,
+    ],
     queryFn: () => getMetricsOverview({ data: query }),
   });
   const versionEventsQuery = useQuery({
@@ -590,10 +611,23 @@ function DashboardPage() {
           }
         />
         <FilterBar
-          activeCount={Object.values(filters).filter(Boolean).length}
-          onClear={() => setFilters({})}
+          activeCount={
+            Object.values(filters).filter(Boolean).length + countFiltroSelection(filtroSelection)
+          }
+          onClear={() => {
+            setFilters({});
+            setFiltroSelection({});
+          }}
           trailing={<RangeControl value={range} onChange={setRange} />}
         >
+          <FiltroBar
+            surface="dashboard"
+            mode="single"
+            value={filtroSelection}
+            onChange={setFiltroSelection}
+            filtros={dashboardFiltros.data}
+            canManage={Boolean(user?.permissions.includes("filtros"))}
+          />
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
@@ -611,6 +645,20 @@ function DashboardPage() {
         <div className="relative">
           {overviewQuery.isFetching && (
             <LoadingOverlay label="Calculando analíticas para el rango seleccionado…" />
+          )}
+
+          {(dashboardFiltros.data ?? []).length > 0 && (
+            <section className={`${CARD} p-5 mb-6`}>
+              <SectionHeader
+                title="Por filtro"
+                help="Cómo se reparten las alertas del rango en los buckets de cada filtro (Configuración → Filtros). Se suman periodos; un filtro cuenta desde que se activa."
+              />
+              <FiltroDistributionCard
+                filtros={dashboardFiltros.data ?? []}
+                distributions={data?.filtro_distributions}
+                selected={filtroSelection}
+              />
+            </section>
           )}
 
           <section className={`${CARD} p-5 mb-6`}>
