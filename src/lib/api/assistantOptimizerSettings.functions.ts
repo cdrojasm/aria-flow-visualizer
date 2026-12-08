@@ -1,12 +1,20 @@
 import { apiFetch } from "./client";
 
-export type AssistantOptimizerSettings = Record<string, boolean | number | string | string[]> & {
+export type AssistantOptimizerSettings = Record<
+  string,
+  boolean | number | string | string[] | null
+> & {
   assistant_enabled: boolean;
   assistant_max_message_chars: number;
   assistant_max_messages_per_session: number;
   max_sessions_per_user: number;
   chat_retention_days: number;
+  /* Global LLM choice (catalog name; null = the element's default). Not
+     versioned: applies to the whole installation (16.16). */
+  assistant_chat_llm: string | null;
+  agent_drafts_llm: string | null;
   optimizer_enabled: boolean;
+  optimizer_llm: string | null;
   optimizer_max_concurrent_sessions: number;
   optimizer_max_concurrent_runs: number;
   optimizer_max_parallel_experiments: number;

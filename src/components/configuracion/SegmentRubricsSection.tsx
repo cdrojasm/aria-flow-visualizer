@@ -3,17 +3,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { createId } from "@/lib/createId";
 import type { Rubric, RuleComparison, RuleCondition } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
-
-const COMPARISONS: { value: RuleComparison; label: string; values: number }[] = [
-  { value: "gt", label: "es mayor que", values: 1 },
-  { value: "gte", label: "es mayor o igual que", values: 1 },
-  { value: "lt", label: "es menor que", values: 1 },
-  { value: "lte", label: "es menor o igual que", values: 1 },
-  { value: "eq", label: "es igual a", values: 1 },
-  { value: "neq", label: "es distinto de", values: 1 },
-  { value: "between", label: "está entre", values: 2 },
-  { value: "in", label: "está en categoría", values: 1 },
-];
+import { RuleOperatorHelp, ValueListInput } from "./RuleOperatorHelp";
+import { RULE_OPERATORS, initialValueCount, ruleOperator } from "./ruleOperators";
 
 // Each rubric is an additive scorecard: every matched condition adds its
 // points, and a rubric's points must sum to exactly 100 (0-100 score). The
@@ -68,8 +59,7 @@ export function RuleConditionEditor({
       value.map((condition) => (condition.id === id ? { ...condition, ...patch } : condition)),
     );
   const comparison = (id: string, next: RuleComparison) => {
-    const required = COMPARISONS.find((item) => item.value === next)?.values ?? 1;
-    update(id, { comparison: next, values: Array(required).fill("") });
+    update(id, { comparison: next, values: Array(initialValueCount(next)).fill("") });
   };
   return (
     <div className="space-y-2">
@@ -79,11 +69,11 @@ export function RuleConditionEditor({
         ))}
       </datalist>
       {value.map((condition) => {
-        const definition = COMPARISONS.find((item) => item.value === condition.comparison)!;
+        const definition = ruleOperator(condition.comparison);
         return (
           <div
             key={condition.id}
-            className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-background p-3 md:grid-cols-[minmax(130px,1fr)_150px_minmax(110px,1fr)_auto] md:items-center"
+            className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-background p-3 md:grid-cols-[minmax(130px,1fr)_190px_minmax(110px,1fr)_auto] md:items-center"
           >
             <input
               list="agent-rule-variables"
@@ -93,35 +83,47 @@ export function RuleConditionEditor({
               onChange={(event) => update(condition.id, { variable: event.target.value })}
               className="h-8 rounded-md border border-border bg-background px-2 text-[12px] focus:outline-none focus:border-primary"
             />
-            <select
-              value={condition.comparison}
-              disabled={disabled}
-              onChange={(event) => comparison(condition.id, event.target.value as RuleComparison)}
-              className="h-8 rounded-md border border-border bg-background px-2 text-[12px] focus:outline-none focus:border-primary"
-            >
-              {COMPARISONS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-1">
+              <select
+                value={condition.comparison}
+                disabled={disabled}
+                aria-label="Operador"
+                onChange={(event) => comparison(condition.id, event.target.value as RuleComparison)}
+                className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-[12px] focus:outline-none focus:border-primary"
+              >
+                {RULE_OPERATORS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+              <RuleOperatorHelp comparison={condition.comparison} />
+            </div>
             <div className="flex gap-2">
-              {Array.from({ length: definition.values }, (_, index) => (
-                <input
-                  key={index}
-                  value={condition.values[index] ?? ""}
+              {definition.input === "list" ? (
+                <ValueListInput
+                  values={condition.values}
                   disabled={disabled}
-                  placeholder={
-                    definition.values === 2 ? (index === 0 ? "Desde" : "Hasta") : "Valor"
-                  }
-                  onChange={(event) => {
-                    const values = [...condition.values];
-                    values[index] = event.target.value;
-                    update(condition.id, { values });
-                  }}
-                  className="min-w-0 flex-1 h-8 rounded-md border border-border bg-background px-2 text-[12px] focus:outline-none focus:border-primary"
+                  onChange={(values) => update(condition.id, { values })}
                 />
-              ))}
+              ) : (
+                Array.from({ length: definition.input === "range" ? 2 : 1 }, (_, index) => (
+                  <input
+                    key={index}
+                    value={condition.values[index] ?? ""}
+                    disabled={disabled}
+                    placeholder={
+                      definition.input === "range" ? (index === 0 ? "Desde" : "Hasta") : "Valor"
+                    }
+                    onChange={(event) => {
+                      const values = [...condition.values];
+                      values[index] = event.target.value;
+                      update(condition.id, { values });
+                    }}
+                    className="min-w-0 flex-1 h-8 rounded-md border border-border bg-background px-2 text-[12px] focus:outline-none focus:border-primary"
+                  />
+                ))
+              )}
             </div>
             <div className="flex items-center gap-2">
               {showScore && (

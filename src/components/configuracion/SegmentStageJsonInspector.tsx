@@ -64,7 +64,7 @@ const outputFor = (stage: Stage, value: unknown) => {
         decisions: asRecords(config.rules).map((rule) => ({
           variable: rule.variable,
           decision: rule.decision,
-          aricAction: rule.aricAction,
+          ariaAction: rule.ariaAction,
         })),
       };
     case "profiling":

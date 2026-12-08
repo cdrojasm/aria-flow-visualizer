@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -51,7 +51,7 @@ function Harness({ evaluation = false }: { evaluation?: boolean }) {
     digital: segment(0),
     tarjetas: segment(1),
   });
-  const [version, setVersion] = useState<Record<string, string | null>>({ detector: "preciso" });
+  const [version] = useState<Record<string, string | null>>({ detector: "preciso" });
   const Tab = evaluation ? SegmentEvaluationTab : SegmentAgentTab;
   return (
     <QueryClientProvider client={new QueryClient()}>
@@ -62,7 +62,6 @@ function Harness({ evaluation = false }: { evaluation?: boolean }) {
         }
         channelLabels={{ digital: "Canales digitales", tarjetas: "Tarjetas" }}
         versionLlmSelection={version}
-        {...(evaluation ? {} : { onVersionLlmSelectionChange: setVersion })}
       />
       <output data-testid="state">
         {JSON.stringify({
@@ -95,17 +94,41 @@ describe("model of language next to each stage", () => {
     expect(state().version).toEqual({ detector: "preciso" });
   });
 
-  it("puts the report model in the executor and the helpers at the end of Agente", async () => {
+  it("puts the report model in the executor and no assistant/optimizer models in Agente", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    expect(await screen.findByTestId("llm-select-assistant_chat")).toBeInTheDocument();
-    expect(screen.getByTestId("llm-select-optimizer")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Detector" }));
+    await screen.findByTestId("llm-select-detector");
+    // 16.14/16.16: global models live in Asistente y optimizador, never in a stage.
+    expect(screen.queryByTestId("assistant-models")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("llm-select-assistant_chat")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("llm-select-optimizer")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("llm-select-agent_drafts")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ejecutor" }));
     const report = await screen.findByTestId("llm-select-report");
     expect(screen.getByTestId("llm-select-executor")).toBeInTheDocument();
     await user.selectOptions(report, "preciso");
     expect(state().digital).toEqual({ report: "preciso" });
     expect(state().version).toEqual({ detector: "preciso" });
+  });
+
+  it("shows the profiling model next to the prompt mode, only for LLM prompts", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Perfilamiento" }));
+    // Not in the stage header any more (16.15).
+    expect(screen.queryByTestId("llm-select-profiling")).not.toBeInTheDocument();
+    const card = screen
+      .getByRole("heading", { name: /1\. Perfilamiento de usuario/ })
+      .closest("section")!;
+    const fstring = within(card).getByRole("button", { name: "F-string (sin LLM)" });
+    await user.click(fstring);
+    expect(screen.queryByTestId("llm-select-profiling-usuario")).not.toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Prompt (LLM)" }));
+    const select = await screen.findByTestId("llm-select-profiling-usuario");
+    expect(select).toHaveDisplayValue("Por defecto (default-profiling)");
+    await user.selectOptions(select, "preciso");
+    expect(state().digital).toEqual({ profiling: "preciso" });
   });
 
   it("puts the reasoning judge in Evaluación", async () => {

@@ -204,7 +204,7 @@ function agentToApi(a: SegmentAgentConfig): ApiAgentSettings {
       values: rule.values,
       score: rule.score,
       decision: rule.decision,
-      aric_action: rule.aricAction,
+      aria_action: rule.ariaAction,
     })),
   };
   const profiling: ApiProfilingConfig = {
@@ -318,9 +318,9 @@ function agentFromApi(a: ApiAgentSettings): SegmentAgentConfig {
       ? {
           alertFilter: filterGroupFromApi(a.deterministic.alert_filter),
           fieldEnrichment: a.deterministic.field_enrichment,
-          rules: a.deterministic.rules.map((rule) => ({
+          rules: a.deterministic.rules.map(({ aria_action, aric_action, ...rule }) => ({
             ...rule,
-            aricAction: rule.aric_action ?? "soft_block",
+            ariaAction: aria_action ?? aric_action ?? "soft_block",
           })),
         }
       : defaults.deterministic,

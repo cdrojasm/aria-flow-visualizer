@@ -181,7 +181,14 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
       await expect(page.getByTestId("llm-select-history_research")).toHaveValue("");
     }
   }
-  await expect(page.getByTestId("llm-select-assistant_chat")).toBeVisible();
+  // 16.14/16.16: assistant and optimizer models are global (Asistente y
+  // optimizador), never part of a configuration version's Agente tab.
+  await expect(page.getByTestId("assistant-models")).toHaveCount(0);
+  await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
+  await expect(page.getByTestId("llm-select-optimizer")).toHaveCount(0);
+  // 16.15: the profiling model sits beside the prompt mode, not in the header.
+  await page.getByRole("button", { name: "Perfilamiento", exact: true }).click();
+  await expect(page.getByTestId("llm-select-profiling")).toHaveCount(0);
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   // The judge is the segment's too (first segment only; the others inherit).
   const evaluationSegments = page.getByTestId("evaluation-segment-picker").getByRole("button");

@@ -1,5 +1,11 @@
-import type { AricAction, DeterministicConfig, DeterministicDecision, DeterministicRule } from "@/data/configs";
+import type {
+  AriaAction,
+  DeterministicConfig,
+  DeterministicDecision,
+  DeterministicRule,
+} from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
+import { RuleOperatorGuide } from "./RuleOperatorHelp";
 import { RuleConditionEditor } from "./SegmentRubricsSection";
 
 export function SegmentDeterministicSection({
@@ -26,6 +32,7 @@ export function SegmentDeterministicSection({
           </p>
         </div>
         <div className="space-y-3 p-5">
+          <RuleOperatorGuide />
           {rules.map((rule) => (
             <div key={rule.id} className="space-y-2">
               <RuleConditionEditor
@@ -35,7 +42,7 @@ export function SegmentDeterministicSection({
                     next.length
                       ? rules.map((item) =>
                           item.id === rule.id
-                            ? { ...next[0], decision: item.decision, aricAction: item.aricAction }
+                            ? { ...next[0], decision: item.decision, ariaAction: item.ariaAction }
                             : item,
                         )
                       : rules.filter((item) => item.id !== rule.id),
@@ -46,40 +53,51 @@ export function SegmentDeterministicSection({
                 showScore={false}
                 allowAdd={false}
               />
-              <select
-                value={rule.decision}
-                disabled={disabled}
-                onChange={(event) =>
-                  updateRules(
-                    rules.map((item) =>
-                      item.id === rule.id
-                        ? { ...item, decision: event.target.value as DeterministicDecision }
-                        : item,
-                    ),
-                  )
-                }
-                className="h-8 rounded-md border border-border bg-background px-2 text-[12px] focus:outline-none focus:border-primary"
-              >
-                <option value="risk_suspected">Marcar como riesgo sospechoso</option>
-                <option value="risk">Marcar como riesgo</option>
-              </select>
-              <select
-                value={rule.aricAction}
-                disabled={disabled}
-                onChange={(event) =>
-                  updateRules(
-                    rules.map((item) =>
-                      item.id === rule.id
-                        ? { ...item, aricAction: event.target.value as AricAction }
-                        : item,
-                    ),
-                  )
-                }
-                className="ml-2 h-8 rounded-md border border-border bg-background px-2 text-[12px] focus:outline-none focus:border-primary"
-              >
-                <option value="soft_block">ARIC: bloqueo suave</option>
-                <option value="hard_block">ARIC: bloqueo duro</option>
-              </select>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex items-center gap-2 text-[12px] text-text-secondary">
+                  Decisión
+                  <select
+                    value={rule.decision}
+                    disabled={disabled}
+                    onChange={(event) =>
+                      updateRules(
+                        rules.map((item) =>
+                          item.id === rule.id
+                            ? { ...item, decision: event.target.value as DeterministicDecision }
+                            : item,
+                        ),
+                      )
+                    }
+                    className="h-8 rounded-md border border-border bg-background px-2 text-[12px] text-text-primary focus:outline-none focus:border-primary"
+                  >
+                    <option value="risk_suspected">Marcar como riesgo sospechoso</option>
+                    <option value="risk">Marcar como riesgo</option>
+                  </select>
+                </label>
+                <label
+                  className="flex items-center gap-2 text-[12px] text-text-secondary"
+                  data-testid="deterministic-aria-action"
+                >
+                  ARIAAction
+                  <select
+                    value={rule.ariaAction}
+                    disabled={disabled}
+                    onChange={(event) =>
+                      updateRules(
+                        rules.map((item) =>
+                          item.id === rule.id
+                            ? { ...item, ariaAction: event.target.value as AriaAction }
+                            : item,
+                        ),
+                      )
+                    }
+                    className="h-8 rounded-md border border-border bg-background px-2 text-[12px] text-text-primary focus:outline-none focus:border-primary"
+                  >
+                    <option value="soft_block">Bloqueo suave (soft_block)</option>
+                    <option value="hard_block">Bloqueo duro (hard_block)</option>
+                  </select>
+                </label>
+              </div>
             </div>
           ))}
           <button
@@ -95,7 +113,7 @@ export function SegmentDeterministicSection({
                   values: [""],
                   score: 0,
                   decision: "risk_suspected",
-                  aricAction: "soft_block",
+                  ariaAction: "soft_block",
                 },
               ])
             }
