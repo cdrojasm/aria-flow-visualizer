@@ -4,6 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Loader2, ChevronRight, Database, Eye, Trash2, RotateCcw, X } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { NewTestRunPanel } from "@/components/testing/NewTestRunModal";
+import { CancelTestRunAction } from "@/components/testing/CancelTestRunAction";
+import {
+  DELETE_RUNS_CONSEQUENCE,
+  RUN_LIFECYCLE_STYLE,
+  canCancelRun,
+  canDeleteRun,
+  runStatusLabel,
+} from "@/components/testing/runLifecycle";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
   ActionButton,
@@ -59,6 +67,7 @@ const STATUS_STYLE: Record<TestRunResponse["status"], string> = {
   RUNNING: "bg-primary/10 text-primary",
   SUCCEEDED: "bg-success/10 text-success",
   FAILED: "bg-danger/10 text-danger",
+  ...RUN_LIFECYCLE_STYLE,
 };
 
 // Scenarios (Generador strategy) aren't TestRunRecords - separate shape,
@@ -153,7 +162,7 @@ function buildRunColumns(
         <span
           className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${STATUS_STYLE[run.status]}`}
         >
-          {run.status}
+          {runStatusLabel(run.status)}
         </span>
       ),
     },
@@ -194,6 +203,8 @@ function TestingPage() {
   });
 
   const deleteMutation = useMutation({
+    // 202: the runs show "Borrando…" (DELETING) until the background task
+    // removes them; the 5 s list polling picks that up.
     mutationFn: (testRunIds: string[]) => deleteTestRuns({ data: { test_run_ids: testRunIds } }),
     onSuccess: () => {
       setSelectedRunIds(new Set());
@@ -219,7 +230,7 @@ function TestingPage() {
   }
 
   function handleDeleteSelected() {
-    if (selectedRunIds.size === 0) return;
+    if (selectedRunIds.size === 0 || !selectedDeletable) return;
     setShowDeleteConfirm(true);
   }
 
@@ -262,6 +273,9 @@ function TestingPage() {
     [configurationsQuery.data],
   );
   const hasActiveFilters = !!(datasetFilter || statusFilter);
+  const selectedRuns = runs.filter((run) => selectedRunIds.has(run.id));
+  const selectedDeletable =
+    selectedRuns.length > 0 && selectedRuns.every((run) => canDeleteRun(run.status));
 
   return (
     <DashboardLayout>
@@ -296,7 +310,8 @@ function TestingPage() {
                   )}
                   {deleteMutation.isError && (
                     <p className="px-5 py-2 text-[12px] text-danger">
-                      No se pudieron borrar las pruebas seleccionadas.
+                      No se pudieron borrar las pruebas seleccionadas:{" "}
+                      {(deleteMutation.error as Error).message}
                     </p>
                   )}
                   {retryMutation.isError && (
@@ -312,7 +327,7 @@ function TestingPage() {
                 onToggleAll: toggleSelectAll,
                 rowLabel: (run) => `Seleccionar prueba ${run.name}`,
               }}
-              actionsWidth={130}
+              actionsWidth={210}
               actions={(run) => {
                 const isRetrying =
                   retryMutation.isPending && retryMutation.variables?.id === run.id;
@@ -340,6 +355,9 @@ function TestingPage() {
                     >
                       Repetir
                     </ActionButton>
+                    {canCancelRun(run.status) && (
+                      <CancelTestRunAction runId={run.id} runName={run.name} />
+                    )}
                   </>
                 );
               }}
@@ -369,7 +387,7 @@ function TestingPage() {
                     <option value="">Todos los estados</option>
                     {(Object.keys(STATUS_STYLE) as TestRunResponse["status"][]).map((st) => (
                       <option key={st} value={st}>
-                        {st}
+                        {runStatusLabel(st)}
                       </option>
                     ))}
                   </select>
@@ -401,7 +419,12 @@ function TestingPage() {
                     <ActionButton
                       tone="danger"
                       onClick={handleDeleteSelected}
-                      disabled={deleteMutation.isPending}
+                      disabled={deleteMutation.isPending || !selectedDeletable}
+                      title={
+                        selectedDeletable
+                          ? "Borra las pruebas y todos sus casos"
+                          : "Solo se pueden borrar pruebas terminadas o canceladas: cancela primero las que siguen en curso"
+                      }
                       icon={
                         deleteMutation.isPending ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -472,7 +495,7 @@ function TestingPage() {
           open={showDeleteConfirm}
           onOpenChange={setShowDeleteConfirm}
           itemName={`${selectedRunIds.size} prueba${selectedRunIds.size > 1 ? "s" : ""}`}
-          consequence="Se borran también todos sus casos, alertas y operaciones asociadas. Esta acción no se puede deshacer."
+          consequence={DELETE_RUNS_CONSEQUENCE}
           pending={deleteMutation.isPending}
           onConfirm={() => deleteMutation.mutate(Array.from(selectedRunIds))}
         />
