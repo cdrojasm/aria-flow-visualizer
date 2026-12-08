@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Plus, Settings, Trash2, X } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { FieldError } from "@/components/ui/field-error";
 import { Switch } from "@/components/ui/switch";
 import {
   type DistributionValue,
@@ -22,10 +23,13 @@ import { VariableCatalogManager } from "../VariableCatalogManager";
 export function Field({
   label,
   hint,
+  error,
   children,
 }: {
   label: string;
   hint?: string;
+  // Field-level API error (e.g. fieldErrorFor(mutation.error, "name")).
+  error?: string;
   children: ReactNode;
 }) {
   return (
@@ -33,6 +37,7 @@ export function Field({
       <label className="block text-[12px] font-medium text-text-primary mb-1">{label}</label>
       {hint && <p className="text-[11px] text-text-secondary mb-1.5">{hint}</p>}
       {children}
+      <FieldError message={error} />
     </div>
   );
 }

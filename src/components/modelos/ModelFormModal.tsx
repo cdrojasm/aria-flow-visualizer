@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { Field } from "@/components/configuracion/shared/FormControls";
 import { getDatasets, getDatasetSummary } from "@/lib/api/datasets.functions";
+import { fieldErrorFor } from "@/lib/api/fieldErrors";
 import {
   createModel,
   type FieldTransform,
@@ -154,6 +155,7 @@ export function ModelFormModal({ open, onClose }: { open: boolean; onClose: () =
         <Field
           label="Tag"
           hint="Identificador legible que tú eliges (el id interno se autogenera)."
+          error={fieldErrorFor(createMutation.error, "tag")}
         >
           <input
             value={tag}
@@ -371,7 +373,7 @@ export function ModelFormModal({ open, onClose }: { open: boolean; onClose: () =
           </>
         )}
 
-        {createMutation.isError && (
+        {createMutation.isError && !fieldErrorFor(createMutation.error, "tag") && (
           <p className="text-[12px] text-danger">
             Error al crear el modelo: {(createMutation.error as Error).message}
           </p>

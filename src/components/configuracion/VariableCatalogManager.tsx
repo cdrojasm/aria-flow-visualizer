@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field-error";
+import { fieldErrorFor } from "@/lib/api/fieldErrors";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { Input } from "@/components/ui/input";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
@@ -34,6 +36,8 @@ export function VariableCatalogManager({
   const [variables, setVariables] = useState<VariableResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [newValue, setNewValue] = useState("");
+  // Duplicate value reported by the API, shown under the new-value input.
+  const [createError, setCreateError] = useState<string | undefined>();
   const [newDescription, setNewDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<VariableResponse | null>(null);
@@ -60,11 +64,14 @@ export function VariableCatalogManager({
     try {
       await createVariable({ data: { value: trimmed, description: newDescription.trim() } });
       setNewValue("");
+      setCreateError(undefined);
       setNewDescription("");
       refresh();
       invalidatePool();
-    } catch {
-      setError("No se pudo crear la variable.");
+    } catch (error) {
+      const duplicate = fieldErrorFor(error, "value");
+      if (duplicate) setCreateError(duplicate);
+      else setError("No se pudo crear la variable.");
     }
   };
 
@@ -119,7 +126,10 @@ export function VariableCatalogManager({
         <div className="flex items-center gap-2">
           <Input
             value={newValue}
-            onChange={(e) => setNewValue(e.target.value)}
+            onChange={(e) => {
+              setNewValue(e.target.value);
+              setCreateError(undefined);
+            }}
             placeholder="Nuevo campo de origen…"
             className="flex-1"
           />
@@ -139,6 +149,7 @@ export function VariableCatalogManager({
             Agregar
           </Button>
         </div>
+        <FieldError message={createError} />
 
         <DataTable<VariableResponse>
           storageKey="configuration.variables"
