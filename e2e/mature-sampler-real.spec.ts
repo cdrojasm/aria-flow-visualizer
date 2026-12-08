@@ -182,9 +182,11 @@ test("H6 real: los campos del muestreador vienen del esquema y la vista previa u
       .poll(async () => (await getSettings(request, token)).sampler_strata)
       .toContain(field);
     await sampler.getByRole("button", { name: "Vista previa del muestreo" }).click();
-    await expect(
-      sampler.getByRole("status").filter({ hasText: "Alertas elegibles:" }),
-    ).toBeVisible();
+    // The preview reads every alert of the sampled period page by page; on a
+    // stack already filled by the rest of the suite it takes longer than 5 s.
+    await expect(sampler.getByRole("status").filter({ hasText: "Alertas elegibles:" })).toBeVisible(
+      { timeout: 60_000 },
+    );
     await sampler.getByRole("button", { name: "Crear muestra madura" }).click();
     const runText = await sampler
       .getByRole("status")

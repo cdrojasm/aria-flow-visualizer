@@ -109,6 +109,8 @@ test("listas: el nombre es único por tipo de lista", async ({ page, request }) 
     await page.getByRole("button", { name: "Nueva lista" }).click();
     const drawer = page.getByRole("dialog");
     await drawer.getByPlaceholder("Cuentas mula conocidas").fill(name.toUpperCase());
+    // La descripción es obligatoria: sin ella "Crear" sigue deshabilitado.
+    await drawer.locator("textarea:not([placeholder])").fill("e2e duplicada");
     await drawer.getByRole("button", { name: "Crear" }).click();
     await expect(drawer.getByTestId("field-error")).toHaveText(
       /^Ya existe una lista con el nombre/,

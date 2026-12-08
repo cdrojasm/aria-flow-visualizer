@@ -211,7 +211,8 @@ test("E01 real: consulta versiones y despliega una versión con aprobación", as
     await expect(page.getByText(/Cambios frente a producción/)).toBeVisible({
       timeout: 30_000,
     });
-    await page.getByLabel("Título").fill(requestTitle);
+    // Exacto al prefijo: el buscador del panel de solicitudes también menciona "título".
+    await page.getByRole("textbox", { name: /^Título/ }).fill(requestTitle);
     await page.getByLabel("Mensaje").fill(requestMessage);
     await page.getByRole("button", { name: "Enviar solicitud" }).click();
     await expect(page.getByRole("heading", { name: "Solicitar despliegue" })).toHaveCount(0);

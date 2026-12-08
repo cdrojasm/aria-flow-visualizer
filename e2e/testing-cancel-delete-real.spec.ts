@@ -37,9 +37,17 @@ async function waitOperation(request: APIRequestContext, operationId: string) {
 
 test.beforeAll(async ({ request }) => {
   test.skip(process.env.ARIA_E2E_REAL !== "1", "Requiere el stack real (nginx, API y workers).");
-  expect(process.env.E2E_MANAGER_EMAIL, "Credenciales del runner real requeridas").toBeTruthy();
+  // Testing lo opera el channel manager: el manager no tiene /testing en su
+  // navegación y la página lo redirige a /dashboard (ROLE_NAV).
+  expect(
+    process.env.E2E_CHANNEL_MANAGER_EMAIL,
+    "Define E2E_CHANNEL_MANAGER_EMAIL/PASSWORD (Testing lo opera el channel manager).",
+  ).toBeTruthy();
   const login = await request.post("/api/v0/auth/login", {
-    data: { email: process.env.E2E_MANAGER_EMAIL, password: process.env.E2E_MANAGER_PASSWORD },
+    data: {
+      email: process.env.E2E_CHANNEL_MANAGER_EMAIL,
+      password: process.env.E2E_CHANNEL_MANAGER_PASSWORD,
+    },
   });
   expect(login.ok(), await login.text()).toBeTruthy();
   token = (await login.json()).access_token;
@@ -80,6 +88,8 @@ test("Cancelar una prueba en curso la detiene sin borrarla y luego Borrar la qui
   );
   test.skip(!live, "La muestra terminó antes de poder cancelarla; repetir con más filas.");
 
+  // Falla rápido (no a los 10 min) si la página no muestra la acción.
+  await expect(cancelButton).toBeVisible({ timeout: 30_000 });
   await cancelButton.click();
   await expect(page.getByRole("alertdialog")).toContainText("Los casos terminados");
   await page.getByRole("button", { name: "Sí, cancelar" }).click();

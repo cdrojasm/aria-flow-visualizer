@@ -69,7 +69,7 @@ async function chatAndDraft(
   }, token);
   await page.goto(route);
   await page.getByRole("button", { name: "Abrir asistente ARIA" }).click();
-  await page.getByRole("button", { name: "Nueva" }).click();
+  await page.getByRole("button", { name: "Nueva", exact: true }).click();
   await page.getByLabel("Mensaje para ARIA").fill(prompt);
   // Like a person: ask for the draft once ARIA has answered the message.
   const { response } = await captureTurn(page, () =>

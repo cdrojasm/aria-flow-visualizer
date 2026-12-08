@@ -132,7 +132,10 @@ test.describe("errores con código y candado de despliegue por versión", () => 
     await configPicker.getByRole("button", { name: "Configuración", exact: true }).click();
     await configPicker.getByRole("button").filter({ hasText: untested.name }).last().click();
 
-    await page.getByRole("button", { name: "Desplegar" }).first().click();
+    // El historial de versiones arranca contraído; "Desplegar" vive en cada fila.
+    // Nombre exacto: el panel de solicitudes tiene botones "Aprobar y desplegar".
+    await configSection.getByRole("button", { name: /^Versión/ }).click();
+    await configSection.getByRole("button", { name: "Desplegar", exact: true }).first().click();
     const warning = page.getByTestId("deploy-gate-warning");
     await expect(warning).toContainText(
       `La versión v${untested.version} no tiene un test terminado`,

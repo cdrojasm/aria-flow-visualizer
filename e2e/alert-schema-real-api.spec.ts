@@ -421,7 +421,12 @@ test("API real: gobierno del esquema y bloqueo de autoaprobación", async ({ pag
   await expect(page.getByTestId("schema-diff-chips")).toContainText(/\+\d+ añadidos/);
   await expect(page.getByTestId("schema-diff-chips")).toContainText(/eliminados/);
   await expect(page.getByTestId("schema-diff").locator("pre")).toBeHidden();
-  if (candidate.impact.length > 0) await expect(page.getByText("Impacto en uso")).toBeVisible();
+  if (candidate.impact.length > 0) {
+    await expect(page.getByText("Impacto en uso")).toBeVisible();
+    // With impact, approval waits for the acknowledgement (not a self-approval block).
+    await expect(page.getByRole("button", { name: "Aprobar propuesta" })).toBeDisabled();
+    await page.getByRole("checkbox", { name: "Entiendo el impacto" }).check();
+  }
   // Managers own the app: they can approve their own proposal as well as another's.
   await expect(page.getByRole("button", { name: "Aprobar propuesta" })).toBeEnabled();
   await expect(page.getByText(/No puedes aprobar tu propia propuesta/)).toHaveCount(0);

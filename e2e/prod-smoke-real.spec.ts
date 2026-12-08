@@ -39,7 +39,7 @@ const ROLES: RoleCase[] = [
 
 // Mirror of ROLE_PERMISSIONS (backend/src/application/ports/local_auth_port.py).
 const PERMISSIONS: Record<string, string[]> = {
-  MANAGER: ["dashboard", "in_progress", "fraud_history", "fraud_review", "monitor", "configuration", "library", "alert_schema", "segments"],
+  MANAGER: ["dashboard", "in_progress", "fraud_history", "fraud_review", "audit", "monitor", "configuration", "library", "alert_schema", "segments"],
   RELEASE_MANAGER: ["dashboard", "in_progress", "fraud_history", "monitor", "configuration", "testing", "alert_schema", "segments"],
   CHANNEL_MANAGER: ["dashboard", "in_progress", "fraud_history", "monitor", "configuration", "testing", "library", "models"],
   DATA_ANALYST: ["monitor", "library", "testing", "models"],
@@ -97,8 +97,15 @@ for (const role of ROLES) {
     page.on("response", (r) => {
       const url = r.url();
       if (url.includes("/api/") && (r.status() >= 500 || r.status() === 401)) {
-        // 401 is expected only for the (not-yet-logged-in) login probe.
-        if (!url.endsWith("/auth/login")) apiProblems.push(`${r.status()} ${r.request().method()} ${url}`);
+        // 401 is expected only before login: the login POST itself and the
+        // session probe useRole sends without a bearer token (GET /auth/me
+        // with only cookies, for the Nauthilus/OIDC session). A 401 on any
+        // request that carried a token is a real failure.
+        const preLoginProbe =
+          r.status() === 401 && url.endsWith("/auth/me") && !r.request().headers()["authorization"];
+        if (!url.endsWith("/auth/login") && !preLoginProbe) {
+          apiProblems.push(`${r.status()} ${r.request().method()} ${url}`);
+        }
       }
     });
 
@@ -150,7 +157,8 @@ const dateRange = () => {
 const GATED_READS: Array<{ permission: string; path: () => string }> = [
   { permission: "dashboard", path: () => `/metrics/overview?${range()}` },
   { permission: "monitor", path: () => `/metrics/agent?${range()}` },
-  { permission: "monitor", path: () => `/audit-logs?${dateRange()}&limit=5` },
+  // Auditoría: manager only (permission "audit", not "monitor").
+  { permission: "audit", path: () => `/audit-logs?${dateRange()}&limit=5` },
   { permission: "fraud_history", path: () => "/alerts/history" },
   // Biblioteca → Segmentos: the inactive entries are admin-only.
   { permission: "segments", path: () => "/library/channels?active_only=false" },

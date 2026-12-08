@@ -88,7 +88,7 @@ async function openAssistantSession(page: Page) {
       new URL(response.url()).pathname.endsWith("/api/v0/agent/sessions") &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Nueva" }).click();
+  await page.getByRole("button", { name: "Nueva", exact: true }).click();
   const session = await checked(await sessionResponsePromise, "crear sesión assistant paralela");
   await expect(page.getByLabel("Conversación")).toHaveValue(session.session_id);
   return session.session_id as string;
@@ -395,7 +395,7 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
     (response) =>
       response.url().includes("/api/v0/agent/sessions") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Nueva" }).click();
+  await page.getByRole("button", { name: "Nueva", exact: true }).click();
   const createdSession = await checked(await createSessionResponse, "crear sesión assistant");
   const sessionId = createdSession.session_id as string;
   await expect(page.getByLabel("Conversación")).toHaveValue(sessionId);
@@ -853,7 +853,14 @@ test("agent draft actions: role sin permiso de Biblioteca no ve acciones ni pued
     await request.get("/api/v0/agent/draft-actions", auth),
     "listar acciones disponibles para release_manager",
   );
-  expect(actions).toEqual([]);
+  // release_manager has "configuration" but not "library": it may keep the
+  // configuration-change draft (gated by "configuration" only), never a
+  // library/catalog draft.
+  const actionList = actions as Array<{ action_id: string; required_permissions: string[] }>;
+  expect(actionList.filter((action) => action.required_permissions.includes("library"))).toEqual(
+    [],
+  );
+  expect(actionList.map((action) => action.action_id)).toEqual(["configuration"]);
   const denied = await request.post("/api/v0/agent/sessions/no-session/flag-drafts", {
     ...auth,
     data: {

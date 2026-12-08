@@ -94,7 +94,7 @@ test("assistant chat is dense, keeps insights in the feed and sends the page", a
     (response) =>
       response.url().includes("/api/v0/agent/sessions") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Nueva" }).click();
+  await page.getByRole("button", { name: "Nueva", exact: true }).click();
   const response = await created;
   expect(response.ok(), `crear sesión ARIA: ${await response.text()}`).toBeTruthy();
   const { session_id: sessionId } = (await response.json()) as { session_id: string };
@@ -156,7 +156,7 @@ async function ask(page: Page, question: string) {
     (response) =>
       response.url().includes("/api/v0/agent/sessions") && response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Nueva" }).click();
+  await page.getByRole("button", { name: "Nueva", exact: true }).click();
   const response = await created;
   expect(response.ok(), `crear sesión ARIA: ${await response.text()}`).toBeTruthy();
   const { session_id: sessionId } = (await response.json()) as { session_id: string };
