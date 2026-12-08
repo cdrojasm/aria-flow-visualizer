@@ -9,11 +9,20 @@ import { apiFetch } from "./client";
 
 // Processing lifecycle of a run: COMPLETED = every case finished (some may
 // have failed). Whether the cases went well is TestRunResult.
-export type TestRunStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+export type TestRunStatus =
+  | "PENDING"
+  | "RUNNING"
+  | "COMPLETED"
+  | "FAILED"
+  // Stored states: a cancellation was asked / finished; a delete is running.
+  | "CANCELLING"
+  | "CANCELLED"
+  | "DELETING";
 // null while the run is still processing; "failed" when at least one case
 // failed (or the run itself ended FAILED).
 export type TestRunResult = "success" | "failed";
-export type StepStatus = "PENDING" | "DISPATCHED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+export type StepStatus =
+  "PENDING" | "DISPATCHED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
 
 // null = this run tested whatever configuration was active at dispatch
 // time (the only behavior before configuration_ref existed).
@@ -158,12 +167,28 @@ export function listTestRuns({
   return apiFetch(`/api/v0/test-runs?order=${data?.order ?? "desc"}`);
 }
 
+// 202: the runs become DELETING and a background task removes them with all
+// their cases (follow async_operation_id). 409 while a run still has cases
+// pending or running: cancel it first.
 export function deleteTestRuns({
   data,
 }: {
   data: { test_run_ids: string[] };
-}): Promise<{ deleted_test_runs: number; deleted_cases: number }> {
+}): Promise<{ test_run_ids: string[]; async_operation_id: string }> {
   return apiFetch("/api/v0/test-runs", { method: "DELETE", body: JSON.stringify(data) });
+}
+
+// 202: the run becomes CANCELLING (no case starts another step, so no more
+// LLM calls) and CANCELLED once every pending case was stopped. Its results
+// are kept.
+export function cancelTestRun({ data }: { data: { id: string } }): Promise<{
+  test_run_id: string;
+  status: TestRunStatus;
+  async_operation_id: string | null;
+}> {
+  return apiFetch(`/api/v0/test-runs/${encodeURIComponent(data.id)}/cancel`, {
+    method: "POST",
+  });
 }
 
 export function getTestRun({ data }: { data: { id: string } }): Promise<TestRunDetailResponse> {

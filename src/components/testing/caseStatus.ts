@@ -8,6 +8,7 @@ export const CASE_STATUS_META: Record<StepStatus, { label: string; className: st
   RUNNING: { label: "En curso", className: "bg-warning/10 text-warning" },
   SUCCEEDED: { label: "Completado", className: "bg-primary/10 text-primary" },
   FAILED: { label: "Fallido", className: "bg-danger/10 text-danger" },
+  CANCELLED: { label: "Cancelado", className: "bg-surface text-text-secondary" },
 };
 
 // Debe coincidir con _IS_FRAUD_TO_ANALYST de classification_metrics.py en el backend.

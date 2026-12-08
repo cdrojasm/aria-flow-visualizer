@@ -1,3 +1,4 @@
+import { CancelOperationButton } from "@/components/async/CancelOperationButton";
 import { Progress } from "@/components/ui/progress";
 import type { AsyncOperationResponse } from "@/lib/api/asyncOperations.functions";
 
@@ -17,6 +18,7 @@ const STAGE_LABEL: Record<string, string> = {
 const RESULT_LABEL: Record<string, { label: string; className: string }> = {
   SUCCEEDED: { label: "Completado", className: "bg-success/10 text-success" },
   FAILED: { label: "Fallido", className: "bg-danger/10 text-danger" },
+  CANCELLED: { label: "Cancelado", className: "bg-surface text-text-secondary" },
 };
 
 const ACTIVE = new Set(["PENDING", "DISPATCHED", "RUNNING"]);
@@ -82,9 +84,13 @@ export function TrainingMonitorPanel({
                 <li key={op.id} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-3 text-[12px]">
                     <span className="font-medium text-text-primary">{tagOf(op)}</span>
-                    <span className="text-text-secondary">
+                    <span className="flex items-center gap-2 text-text-secondary">
                       {STAGE_LABEL[stage] ?? stage} · {pct}% ·{" "}
                       {duration(op.created_at, new Date().toISOString())}
+                      <CancelOperationButton
+                        operationId={op.id}
+                        label={`entrenamiento ${tagOf(op)}`}
+                      />
                     </span>
                   </div>
                   <Progress value={pct} />

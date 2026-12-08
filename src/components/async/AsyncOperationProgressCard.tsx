@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import { CancelOperationButton } from "@/components/async/CancelOperationButton";
 import { Progress } from "@/components/ui/progress";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 
@@ -13,6 +14,7 @@ const LABELS: Record<string, string> = {
   scanning_rows: "Analizando marcas y tiempos",
   analysis_complete: "Finalizando análisis",
   done: "Completado",
+  CANCELLED: "Cancelado",
 };
 
 export function AsyncOperationProgressCard({
@@ -37,7 +39,9 @@ export function AsyncOperationProgressCard({
     typeof operation?.payload?.dataset_name === "string"
       ? operation.payload.dataset_name
       : null;
-  const failed = operation?.status === "FAILED";
+  const cancelled = operation?.status === "CANCELLED";
+  const failed = operation?.status === "FAILED" || cancelled;
+  const active = !!operation && !failed && operation.status !== "SUCCEEDED";
   const done = operation?.status === "SUCCEEDED";
   const notified = useRef(false);
 
@@ -64,8 +68,9 @@ export function AsyncOperationProgressCard({
           ) : (
             <Loader2 className="inline h-3.5 w-3.5 mr-1 animate-spin" />
           )}
-          {LABELS[stage] ?? stage}
+          {cancelled ? LABELS.CANCELLED : (LABELS[stage] ?? stage)}
         </span>
+        {active && <CancelOperationButton operationId={operationId} label={title.toLowerCase()} />}
       </div>
       {!failed && <Progress value={pct} />}
       <div className="flex justify-between text-[11px] text-text-secondary">

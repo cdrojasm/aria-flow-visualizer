@@ -15,6 +15,12 @@ import { RunResultBadge } from "@/components/testing/RunResultBadge";
 import { RefreshControl } from "@/components/RefreshControl";
 import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { getTestRun, getTestCase, type TestRunStatus } from "@/lib/api/testing.functions";
+import { CancelTestRunAction } from "@/components/testing/CancelTestRunAction";
+import {
+  RUN_LIFECYCLE_STYLE,
+  canCancelRun,
+  runStatusLabel,
+} from "@/components/testing/runLifecycle";
 
 export const Route = createFileRoute("/testing/$runId")({
   head: () => ({
@@ -31,6 +37,7 @@ const RUN_STATUS_STYLE: Record<TestRunStatus, string> = {
   RUNNING: "bg-primary/10 text-primary",
   COMPLETED: "bg-success/10 text-success",
   FAILED: "bg-danger/10 text-danger",
+  ...RUN_LIFECYCLE_STYLE,
 };
 
 function TestRunDetailPage() {
@@ -42,7 +49,10 @@ function TestRunDetailPage() {
     queryFn: () => getTestRun({ data: { id: runId } }),
   });
 
-  const isLive = runQuery.data?.status === "RUNNING" || runQuery.data?.status === "PENDING";
+  const isLive =
+    runQuery.data?.status === "RUNNING" ||
+    runQuery.data?.status === "PENDING" ||
+    runQuery.data?.status === "CANCELLING";
   const { lastRefresh, refresh } = useAutoRefresh(isLive ? 4000 : 60000);
 
   useEffect(() => {
@@ -106,7 +116,7 @@ function TestRunDetailPage() {
                 <span
                   className={`text-[12px] font-semibold px-2.5 py-1 rounded-md shrink-0 ${RUN_STATUS_STYLE[run.status]}`}
                 >
-                  {run.status}
+                  {runStatusLabel(run.status)}
                 </span>
                 {run.result && (
                   <RunResultBadge
@@ -115,6 +125,9 @@ function TestRunDetailPage() {
                     total={run.total}
                     className="text-[12px] px-2.5 py-1 shrink-0"
                   />
+                )}
+                {canCancelRun(run.status) && (
+                  <CancelTestRunAction runId={run.id} runName={run.name} size="md" />
                 )}
               </nav>
               <p className="mt-0.5 text-[12px] text-text-secondary truncate">
