@@ -6,7 +6,7 @@ import type { TestRunStatus } from "@/lib/api/testing.functions";
 const ALL: TestRunStatus[] = [
   "PENDING",
   "RUNNING",
-  "SUCCEEDED",
+  "COMPLETED",
   "FAILED",
   "CANCELLING",
   "CANCELLED",
@@ -19,7 +19,7 @@ describe("ciclo de vida de una prueba", () => {
   });
 
   it("borrar solo aplica a pruebas terminadas o canceladas, nunca a la vez que cancelar", () => {
-    expect(ALL.filter(canDeleteRun)).toEqual(["SUCCEEDED", "FAILED", "CANCELLED"]);
+    expect(ALL.filter(canDeleteRun)).toEqual(["COMPLETED", "FAILED", "CANCELLED"]);
     expect(ALL.some((status) => canCancelRun(status) && canDeleteRun(status))).toBe(false);
   });
 

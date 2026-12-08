@@ -340,21 +340,6 @@ const isDraftShapeValid = (draft: DraftState): boolean => {
   );
 };
 
-// apiFetch errors read "<path> -> <status>: <body>"; show the backend's
-// Spanish `detail` when there is one.
-function apiErrorMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof Error)) return fallback;
-  const body = error.message.split(/ -> \d{3}: /)[1];
-  if (!body) return error.message || fallback;
-  try {
-    const detail = (JSON.parse(body) as { detail?: unknown }).detail;
-    if (typeof detail === "string") return detail;
-  } catch {
-    // not JSON: fall through to the raw body
-  }
-  return body;
-}
-
 function ConfiguracionPage() {
   const { role, user } = useRole();
   const isChannelManager = role === "channel_manager";
