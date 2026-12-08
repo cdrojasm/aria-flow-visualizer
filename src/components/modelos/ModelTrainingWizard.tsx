@@ -23,6 +23,7 @@ import {
 } from "@/lib/api/models.functions";
 import { getAlertFieldMapping, getDatasets, getDatasetSummary } from "@/lib/api/datasets.functions";
 import { getActiveAlertSchema } from "@/lib/api/alertSchema.functions";
+import { fieldErrorFor } from "@/lib/api/fieldErrors";
 import { TrainingContractSummary } from "./wizard/TrainingContractSummary";
 import {
   assessTarget,
@@ -435,7 +436,7 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
           {step === "0" && (
             <div className="grid md:grid-cols-[1fr_300px] gap-5">
               <section className={panel}>
-                <Field label="Nombre del modelo">
+                <Field label="Nombre del modelo" error={fieldErrorFor(save.error, "tag")}>
                   <input
                     className={input}
                     maxLength={120}
@@ -877,7 +878,7 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
             {savedId
               ? "El borrador está guardado, pero no se pudo iniciar el entrenamiento. "
               : "No se pudo guardar el modelo. "}
-            {(retry.error ?? save.error)?.message}
+            {fieldErrorFor(save.error, "tag") ?? (retry.error ?? save.error)?.message}
             {savedId && (
               <button
                 className={`${button} ml-2`}

@@ -21,6 +21,8 @@ import {
   VariablePicker,
 } from "@/components/configuracion/shared/FormControls";
 import { TAG_CATEGORY_LABELS, type TagCategory } from "@/data/configs";
+import { FieldError } from "@/components/ui/field-error";
+import { fieldErrorFor } from "@/lib/api/fieldErrors";
 import { createId } from "@/lib/createId";
 import {
   useAddVectorStoreDocument,
@@ -375,6 +377,7 @@ function BibliotecaPage() {
   const [selectedVectorStoreId, setSelectedVectorStoreId] =
     useState<string>("");
   const [newVersionName, setNewVersionName] = useState("");
+  const [newVersionError, setNewVersionError] = useState<string | undefined>();
   const [newVersionDescription, setNewVersionDescription] = useState("");
   const [documentTypeFilter, setDocumentTypeFilter] = useState("all");
   const [documentSearch, setDocumentSearch] = useState("");
@@ -1000,7 +1003,12 @@ function BibliotecaPage() {
         {showChannelForm && editingChannel && (
           <SideDrawer
             open={showChannelForm}
-            onOpenChange={(open) => !open && setShowChannelForm(false)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setShowChannelForm(false);
+                saveChannelMutation.reset();
+              }
+            }}
             title={editingChannel.id ? "Editar segmento" : "Nuevo segmento"}
             description="Nombre y descripción del segmento que las configuraciones pueden activar."
             dirty={formBaseline !== JSON.stringify(editingChannel)}
@@ -1019,6 +1027,7 @@ function BibliotecaPage() {
               <Field
                 label="Nombre"
                 hint="Nombre con el que el segmento aparece en las configuraciones y en los filtros."
+                error={fieldErrorFor(saveChannelMutation.error, "name", "code")}
               >
                 <input
                   value={editingChannel.name ?? ""}
@@ -1114,10 +1123,15 @@ function BibliotecaPage() {
                     <div className="pt-3 mt-3 border-t border-border space-y-2">
                       <input
                         value={newVersionName}
-                        onChange={(e) => setNewVersionName(e.target.value)}
+                        onChange={(e) => {
+                          setNewVersionName(e.target.value);
+                          setNewVersionError(undefined);
+                        }}
                         placeholder="Nombre de versión"
+                        aria-label="Nombre de versión"
                         className="w-full h-8 rounded-md border border-border px-2 text-[12px]"
                       />
+                      <FieldError message={newVersionError} />
                       <input
                         value={newVersionDescription}
                         onChange={(e) =>
@@ -1136,10 +1150,18 @@ function BibliotecaPage() {
                         type="button"
                         disabled={!newVersionName.trim() || !currentUserName}
                         onClick={async () => {
-                          const createdId = await createVectorStoreVersion({
-                            name: newVersionName.trim(),
-                            description: newVersionDescription.trim(),
-                          });
+                          let createdId: string;
+                          try {
+                            createdId = await createVectorStoreVersion({
+                              name: newVersionName.trim(),
+                              description: newVersionDescription.trim(),
+                            });
+                          } catch (error) {
+                            setNewVersionError(
+                              fieldErrorFor(error, "name") ?? "No se pudo crear la versión.",
+                            );
+                            return;
+                          }
                           setSelectedVectorStoreId(createdId);
                           setNewVersionName("");
                           setNewVersionDescription("");
@@ -2014,7 +2036,12 @@ function BibliotecaPage() {
         {showTaxForm && editingTax && (
           <SideDrawer
             open={showTaxForm}
-            onOpenChange={(open) => !open && setShowTaxForm(false)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setShowTaxForm(false);
+                saveTaxMutation.reset();
+              }
+            }}
             title={editingTax.id ? "Editar taxonomía" : "Nueva taxonomía"}
             description="Define la categoría y los datos que ayudan a encontrarla en Biblioteca."
             size="lg"
@@ -2031,7 +2058,7 @@ function BibliotecaPage() {
             }
           >
             <div className="space-y-4">
-                <Field label="Nombre">
+                <Field label="Nombre" error={fieldErrorFor(saveTaxMutation.error, "name", "code")}>
                   <input
                     value={editingTax.name ?? ""}
                     onChange={(e) =>
@@ -2089,7 +2116,12 @@ function BibliotecaPage() {
         {showMOForm && editingMO && (
           <SideDrawer
             open={showMOForm}
-            onOpenChange={(open) => !open && setShowMOForm(false)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setShowMOForm(false);
+                saveMOMutation.reset();
+              }
+            }}
             title={editingMO.id ? "Editar modus operandi" : "Nuevo modus operandi"}
             description="Describe el patrón de fraude y vincúlalo con una taxonomía."
             size="lg"
@@ -2114,6 +2146,7 @@ function BibliotecaPage() {
                 <Field
                   label="Nombre del caso"
                   hint="Este nombre se utiliza para encontrar el modus operandi en las búsquedas."
+                error={fieldErrorFor(saveMOMutation.error, "title")}
                 >
                   <input
                     value={editingMO.title ?? ""}
@@ -2180,7 +2213,12 @@ function BibliotecaPage() {
         {showFlagForm && editingFlag && (
           <SideDrawer
             open={showFlagForm}
-            onOpenChange={(open) => !open && setShowFlagForm(false)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setShowFlagForm(false);
+                saveFlagMutation.reset();
+              }
+            }}
             title={editingFlag.id ? "Editar flag" : "Nueva flag"}
             description="Configura el tipo de flag, su descripción y sus relaciones."
             size="lg"
@@ -2216,6 +2254,7 @@ function BibliotecaPage() {
                 <Field
                   label="Nombre"
                   hint="El nombre se usa para buscar esta flag en la base de conocimiento."
+                error={fieldErrorFor(saveFlagMutation.error, "name")}
                 >
                   <input
                     value={editingFlag.name ?? ""}
@@ -2544,7 +2583,12 @@ function EventCatalogSection({ category }: { category: TagCategory }) {
       />
       <SideDrawer
         open={showForm}
-        onOpenChange={(open) => !open && setShowForm(false)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowForm(false);
+            createMutation.reset();
+          }
+        }}
         title={`Nuevo valor de ${TAG_CATEGORY_LABELS[category]}`}
         description="Agrega un valor al catálogo global que usan las condiciones de filtro."
         dirty={!!newValue.trim()}
@@ -2559,7 +2603,7 @@ function EventCatalogSection({ category }: { category: TagCategory }) {
           </button>
         }
       >
-        <Field label="Valor">
+        <Field label="Valor" error={fieldErrorFor(createMutation.error, "value")}>
           <input
             autoFocus
             value={newValue}
@@ -2571,7 +2615,7 @@ function EventCatalogSection({ category }: { category: TagCategory }) {
             className="h-9 w-full rounded-md border border-border px-3 text-[13px] focus:border-primary focus:outline-none"
           />
         </Field>
-        {createMutation.isError && (
+        {createMutation.isError && !fieldErrorFor(createMutation.error, "value") && (
           <p role="alert" className="mt-3 text-[12px] text-danger">
             No se pudo agregar el valor: {String(createMutation.error)}
           </p>

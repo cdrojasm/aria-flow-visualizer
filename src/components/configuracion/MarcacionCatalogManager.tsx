@@ -2,6 +2,8 @@ import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field-error";
+import { fieldErrorFor } from "@/lib/api/fieldErrors";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { Input } from "@/components/ui/input";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
@@ -37,6 +39,8 @@ export function MarcacionCatalogManager({
   const [categories, setCategories] = useState<MarcacionCategoryResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [newValue, setNewValue] = useState("");
+  // Duplicate value reported by the API, shown under the new-value input.
+  const [createError, setCreateError] = useState<string | undefined>();
   const [newRiskLabel, setNewRiskLabel] = useState<RiskLabel>("risk-suspected");
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<MarcacionCategoryResponse | null>(null);
@@ -61,9 +65,12 @@ export function MarcacionCatalogManager({
     try {
       await createMarcacionCategory({ data: { value: trimmed, riskLabel: newRiskLabel } });
       setNewValue("");
+      setCreateError(undefined);
       refresh();
-    } catch {
-      setError("No se pudo crear la categoría.");
+    } catch (error) {
+      const duplicate = fieldErrorFor(error, "value");
+      if (duplicate) setCreateError(duplicate);
+      else setError("No se pudo crear la categoría.");
     }
   };
 
@@ -115,7 +122,10 @@ export function MarcacionCatalogManager({
         <div className="flex items-center gap-2">
           <Input
             value={newValue}
-            onChange={(e) => setNewValue(e.target.value)}
+            onChange={(e) => {
+              setNewValue(e.target.value);
+              setCreateError(undefined);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -139,6 +149,7 @@ export function MarcacionCatalogManager({
             Agregar
           </Button>
         </div>
+        <FieldError message={createError} />
 
         <DataTable<MarcacionCategoryResponse>
           storageKey="configuration.marcacion-categories"

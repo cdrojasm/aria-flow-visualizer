@@ -17,6 +17,8 @@ import {
   type SimulationScenario,
 } from "@/lib/api/eventSimulation.functions";
 import { getDatasets } from "@/lib/api/datasets.functions";
+import { fieldErrorFor } from "@/lib/api/fieldErrors";
+import { FieldError } from "@/components/ui/field-error";
 import { getActiveAlertSchema } from "@/lib/api/alertSchema.functions";
 
 /* ─── Generador strategy: simulador de alertas por microservicio ─────────
@@ -265,6 +267,7 @@ export function GeneradorScenarioForm({ onClose }: { onClose: () => void }) {
             placeholder="Ej: Pico de fraude BreB fin de mes"
             className="w-full rounded-md border border-border px-3 py-2 text-[13px] bg-background disabled:opacity-60"
           />
+          <FieldError message={fieldErrorFor(createMutation.error, "name")} />
         </div>
         <div>
           <label className={LABEL_CLS}>Destino de los eventos generados</label>
@@ -457,7 +460,7 @@ export function GeneradorScenarioForm({ onClose }: { onClose: () => void }) {
             )}
             Crear borrador
           </button>
-          {createMutation.isError && (
+          {createMutation.isError && !fieldErrorFor(createMutation.error, "name") && (
             <span className="inline-flex items-center gap-1.5 text-[12px] text-danger">
               <AlertTriangle className="h-3.5 w-3.5" />
               {(createMutation.error as Error).message}

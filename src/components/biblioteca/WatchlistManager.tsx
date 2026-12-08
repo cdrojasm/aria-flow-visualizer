@@ -3,6 +3,7 @@ import { ListTree, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Field } from "@/components/configuracion/shared/FormControls";
+import { fieldErrorFor } from "@/lib/api/fieldErrors";
 import {
   createWatchlist,
   deleteWatchlist,
@@ -108,6 +109,7 @@ export function WatchlistManager() {
     setShowForm(true);
   };
   const closeForm = () => {
+    saveMutation.reset();
     setShowForm(false);
     setEditing(null);
     setInitialDraft(null);
@@ -277,7 +279,7 @@ export function WatchlistManager() {
               </div>
             </Field>
           )}
-          <Field label="Nombre">
+          <Field label="Nombre" error={fieldErrorFor(saveMutation.error, "name")}>
             <input
               value={editing.name}
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}
