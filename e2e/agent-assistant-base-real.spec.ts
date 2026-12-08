@@ -430,7 +430,12 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
     response,
     turn: posted,
     reply,
-  } = await captureTurn(page, () => page.getByRole("button", { name: "Enviar" }).click());
+  } = await captureTurn(
+    page,
+    () => page.getByRole("button", { name: "Enviar" }).click(),
+    // Drafting a full modus with tools can take ~2 min on the real LLM.
+    180_000,
+  );
   expect(response.ok(), `enviar mensaje en el chat: ${response.status()}`).toBeTruthy();
   const turn = { ...posted, assistant_message: reply };
   expect(turn.assistant_message?.message_id).toBeTruthy();
