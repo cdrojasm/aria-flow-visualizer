@@ -24,6 +24,8 @@ import {
   Zap,
   CalendarClock,
   ShieldCheck,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -79,6 +81,12 @@ import {
   createConfigurationDeployRequest,
   listConfigurationDeployRequests,
   approveConfigurationDeployRequest,
+  rejectConfigurationDeployRequest,
+  withdrawConfigurationDeployRequest,
+  archiveConfiguration,
+  unarchiveConfiguration,
+  archiveConfigurationVersion,
+  unarchiveConfigurationVersion,
   type CreateConfigurationRequest,
   type TestConfigurationResponse,
 } from "@/lib/api/configurations.functions";
@@ -332,6 +340,21 @@ const isDraftShapeValid = (draft: DraftState): boolean => {
   );
 };
 
+// apiFetch errors read "<path> -> <status>: <body>"; show the backend's
+// Spanish `detail` when there is one.
+function apiErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  const body = error.message.split(/ -> \d{3}: /)[1];
+  if (!body) return error.message || fallback;
+  try {
+    const detail = (JSON.parse(body) as { detail?: unknown }).detail;
+    if (typeof detail === "string") return detail;
+  } catch {
+    // not JSON: fall through to the raw body
+  }
+  return body;
+}
+
 function ConfiguracionPage() {
   const { role, user } = useRole();
   const isChannelManager = role === "channel_manager";
@@ -342,6 +365,12 @@ function ConfiguracionPage() {
   const isDeployApprover = isManager || isReleaseManager;
   const canManageChannelMembership = role === "manager" || isReleaseManager;
   const canEditConfiguration = role === "manager" || isChannelManager || isReleaseManager;
+  // Archive hides unused configurations/versions (never deletes); the backend
+  // allows manager and channel_manager. Channel managers also follow and
+  // withdraw their own deploy requests.
+  const canArchiveConfiguration = isManager || isChannelManager;
+  const canSeeDeployRequests = isDeployApprover || isChannelManager;
+  const [showArchived, setShowArchived] = useState(false);
   const queryClient = useQueryClient();
   const { healthy: apiHealthy, checked: apiChecked } = useApiHealth();
   const apiDown = apiChecked && !apiHealthy;
@@ -352,8 +381,8 @@ function ConfiguracionPage() {
   // persists them (see saveVersion) — mirrors the old mock's versions:[]
   // draft.
   const configsQuery = useQuery({
-    queryKey: ["configurations"],
-    queryFn: () => listConfigurations(),
+    queryKey: ["configurations", { includeArchived: showArchived }],
+    queryFn: () => listConfigurations({ data: { includeArchived: showArchived } }),
   });
 
   const configurationGraphQuery = useQuery({
@@ -376,8 +405,8 @@ function ConfiguracionPage() {
   const deployRequestsQuery = useQuery({
     queryKey: ["configurationDeployRequests"],
     queryFn: () => listConfigurationDeployRequests(),
-    enabled: isDeployApprover,
-    refetchInterval: isDeployApprover ? 10_000 : false,
+    enabled: canSeeDeployRequests,
+    refetchInterval: canSeeDeployRequests ? 10_000 : false,
   });
   const versionHasFinishedTest = (configurationId: string, version: number) =>
     hasFinishedTestFor(testRunsQuery.data, configurationId, version);
@@ -489,12 +518,14 @@ function ConfiguracionPage() {
       name: c.name,
       description: c.description,
       latestVersion: c.version as number | null,
+      archived: Boolean(c.archived),
     })),
     ...localConfigs.map((c) => ({
       id: c.id,
       name: c.name,
       description: c.description,
       latestVersion: null as number | null,
+      archived: false,
     })),
   ];
 
@@ -664,8 +695,11 @@ function ConfiguracionPage() {
   }, [selectedConfigId, backendConfigs.length]);
 
   const versionsQuery = useQuery({
-    queryKey: ["configurationVersions", selectedConfigId],
-    queryFn: () => listConfigurationVersions({ data: { configurationId: selectedConfigId! } }),
+    queryKey: ["configurationVersions", selectedConfigId, { includeArchived: showArchived }],
+    queryFn: () =>
+      listConfigurationVersions({
+        data: { configurationId: selectedConfigId!, includeArchived: showArchived },
+      }),
     enabled: !!selectedConfigId && !isTempId(selectedConfigId),
     refetchInterval: 10_000,
   });
@@ -682,6 +716,9 @@ function ConfiguracionPage() {
   const selectedListItem = configListItems.find((c) => c.id === selectedConfigId);
   const selectedDraft = selectedConfigId ? drafts[selectedConfigId] : undefined;
   const backendVersions = versionsQuery.data ?? [];
+  const archivedVersions = new Set(
+    backendVersions.filter((entry) => entry.archived).map((entry) => entry.version),
+  );
   const versions: VersionEntry[] = [...backendVersions]
     .sort((a, b) => a.version - b.version)
     .map((v) => ({
@@ -961,6 +998,73 @@ function ConfiguracionPage() {
   const approveDeployRequestMutation = useMutation({
     mutationFn: (requestId: string) => approveConfigurationDeployRequest({ data: { requestId } }),
   });
+  const closeDeployRequestMutation = useMutation({
+    mutationFn: (payload: {
+      mode: "reject" | "withdraw";
+      requestId: string;
+      reason: string | null;
+    }) =>
+      payload.mode === "reject"
+        ? rejectConfigurationDeployRequest({
+            data: { requestId: payload.requestId, reason: payload.reason ?? "" },
+          })
+        : withdrawConfigurationDeployRequest({
+            data: { requestId: payload.requestId, reason: payload.reason },
+          }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["configurationDeployRequests"] }),
+  });
+  const resolveDeployRequest = async (
+    mode: "reject" | "withdraw",
+    requestId: string,
+    reason: string | null,
+  ) => {
+    try {
+      await closeDeployRequestMutation.mutateAsync({ mode, requestId, reason });
+    } catch (error) {
+      throw new Error(apiErrorMessage(error, "No se pudo actualizar la solicitud."));
+    }
+  };
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const archiveMutation = useMutation({
+    mutationFn: async (payload: {
+      configurationId: string;
+      version?: number;
+      archive: boolean;
+    }) => {
+      const data = { configurationId: payload.configurationId };
+      if (payload.version === undefined) {
+        await (payload.archive ? archiveConfiguration({ data }) : unarchiveConfiguration({ data }));
+        return;
+      }
+      const versionData = { ...data, version: payload.version };
+      await (payload.archive
+        ? archiveConfigurationVersion({ data: versionData })
+        : unarchiveConfigurationVersion({ data: versionData }));
+    },
+  });
+  const toggleArchive = async (payload: {
+    configurationId: string;
+    version?: number;
+    archive: boolean;
+  }) => {
+    setArchiveError(null);
+    try {
+      await archiveMutation.mutateAsync(payload);
+      // An archived configuration disappears from the default list: drop the
+      // selection so the page falls back to production (or the first one).
+      if (payload.archive && payload.version === undefined && !showArchived) {
+        setSelectedConfigId(null);
+        setSelectedVersion("draft");
+      }
+    } catch (error) {
+      setArchiveError(apiErrorMessage(error, "No se pudo actualizar el archivado."));
+    } finally {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["configurations"] }),
+        queryClient.invalidateQueries({ queryKey: ["configurationVersions"] }),
+      ]);
+    }
+  };
 
   // Saves the draft as a new version — does NOT touch production. Going
   // live is a separate, explicit step via openDeploy/confirmDeploy below
@@ -1660,6 +1764,54 @@ function ConfiguracionPage() {
               <Plus className="h-3.5 w-3.5" /> Nueva configuración
             </button>}
           </div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-2 text-[12px] text-text-secondary">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => setShowArchived(event.target.checked)}
+                data-testid="show-archived-configurations"
+                className="h-3.5 w-3.5 accent-primary"
+              />
+              Mostrar archivadas
+            </label>
+            {canArchiveConfiguration && selectedConfigId && !isTempId(selectedConfigId) && selectedListItem && (
+              selectedListItem.archived ? (
+                <button
+                  type="button"
+                  disabled={archiveMutation.isPending}
+                  onClick={() => void toggleArchive({ configurationId: selectedConfigId, archive: false })}
+                  title="Vuelve a mostrar la configuración y todas sus versiones en las listas"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[12px] font-medium text-text-primary hover:bg-surface disabled:opacity-50"
+                >
+                  <ArchiveRestore className="h-3.5 w-3.5" /> Desarchivar configuración
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={archiveMutation.isPending || running.configId === selectedConfigId}
+                  onClick={() => void toggleArchive({ configurationId: selectedConfigId, archive: true })}
+                  title={
+                    running.configId === selectedConfigId
+                      ? "No se puede archivar la configuración que está en producción"
+                      : "Oculta la configuración y todas sus versiones; no borra nada"
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[12px] font-medium text-text-secondary hover:bg-surface disabled:opacity-50"
+                >
+                  <Archive className="h-3.5 w-3.5" /> Archivar configuración
+                </button>
+              )
+            )}
+          </div>
+          {archiveError && (
+            <p
+              role="alert"
+              data-testid="archive-error"
+              className="mb-3 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger"
+            >
+              {archiveError}
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="self-start border border-border rounded-lg overflow-hidden">
               <button
@@ -1727,6 +1879,14 @@ function ConfiguracionPage() {
                                 title={`Despliegue en ventana programado — ${c.name}:v${scheduledDeploys[c.id].version} el ${formatMigrationDatetime(scheduledDeploys[c.id].hour)}`}
                               >
                                 <CalendarClock className="h-3.5 w-3.5" />
+                              </span>
+                            )}
+                            {configListItems.find((item) => item.id === c.id)?.archived && (
+                              <span
+                                data-testid="configuration-archived-badge"
+                                className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary"
+                              >
+                                Archivada
                               </span>
                             )}
                             {isRunning && (
@@ -1817,6 +1977,42 @@ function ConfiguracionPage() {
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
+                            {archivedVersions.has(v.version) && (
+                              <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary">
+                                Archivada
+                              </span>
+                            )}
+                            {canArchiveConfiguration && !isRunningVersion && (
+                              <button
+                                type="button"
+                                disabled={archiveMutation.isPending}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void toggleArchive({
+                                    configurationId: selectedConfig.id,
+                                    version: v.version,
+                                    archive: !archivedVersions.has(v.version),
+                                  });
+                                }}
+                                title={
+                                  archivedVersions.has(v.version)
+                                    ? "Vuelve a mostrar esta versión"
+                                    : "Oculta esta versión de las listas; no la borra"
+                                }
+                                aria-label={
+                                  archivedVersions.has(v.version)
+                                    ? `Desarchivar v${v.version}`
+                                    : `Archivar v${v.version}`
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-1 text-[10px] font-semibold text-text-secondary hover:bg-surface disabled:opacity-50"
+                              >
+                                {archivedVersions.has(v.version) ? (
+                                  <ArchiveRestore className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Archive className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            )}
                             {isScheduledVersion && (
                               <span
                                 className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary"
@@ -1926,7 +2122,7 @@ function ConfiguracionPage() {
           </section>
         )}
 
-        {isDeployApprover && (
+        {canSeeDeployRequests && (
           <DeployRequestsPanel
             requests={deployRequestsQuery.data ?? []}
             isLoading={deployRequestsQuery.isLoading}
@@ -1935,6 +2131,12 @@ function ConfiguracionPage() {
             isStale={deployRequestIsStale}
             approving={approveDeployRequestMutation.isPending}
             onApprove={(id) => void approveDeployRequest(id)}
+            canApprove={isDeployApprover}
+            canReject={isDeployApprover}
+            canWithdraw={(request) => Boolean(request.requested_by_me) || isManager}
+            closing={closeDeployRequestMutation.isPending}
+            onReject={(id, reason) => resolveDeployRequest("reject", id, reason)}
+            onWithdraw={(id, reason) => resolveDeployRequest("withdraw", id, reason)}
           />
         )}
 

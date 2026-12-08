@@ -150,8 +150,9 @@ export function MetricsFilterBar({
     enabled: has("segment"),
   });
   const configurationsQuery = useQuery({
-    queryKey: ["configurations"],
-    queryFn: () => listConfigurations(),
+    // Names only: archived configurations still label their history.
+    queryKey: ["configurations", "withArchived"],
+    queryFn: () => listConfigurations({ data: { includeArchived: true } }),
     enabled: has("configuration_id"),
   });
   const tierOptions = useAmountTierOptions();
