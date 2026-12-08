@@ -48,8 +48,10 @@ export function CaseResult({
       >
         <p className="text-[12px] text-text-primary">
           Variable evaluada: <b>{String(deterministic.variable)}</b> · Decisión:{" "}
-          <b>{String(deterministic.decision)}</b> · Acción ARIC:{" "}
-          <b>{String(deterministic.aric_action)}</b>. No se llamó al LLM.
+          <b>{String(deterministic.decision)}</b> · ARIAAction:{" "}
+          {/* Runs before 16.12 stored the step output as aric_action. */}
+          <b>{String(deterministic.aria_action ?? deterministic.aric_action)}</b>. No se llamó al
+          LLM.
         </p>
       </ResultBox>
     );

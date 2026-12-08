@@ -92,8 +92,9 @@ const SUBTAB_META: {
    versioned, in Biblioteca -> Repositorio de Conocimiento. */
 
 // Pipeline element whose model each stage subtab chooses (per segment).
+// Profiling is not here: its model sits beside each strategy's prompt mode,
+// shown only when that prompt goes to an LLM (SegmentProfilingSection).
 const STAGE_ELEMENT: Partial<Record<AgentSubTab, string>> = {
-  profiling: "profiling",
   detector: "detector",
   detectorAdversarial: "detector_adversarial",
   classification: "classification",
@@ -255,6 +256,13 @@ export function SegmentAgentSection({
             .filter((r) => r.enabled)
             .map((r) => r.name)}
           disabled={disabled}
+          model={{
+            value: value.llmSelection?.profiling,
+            inherited: versionLlmSelection.profiling,
+            scope: `Solo para el segmento ${segmentLabel ?? ""}`.trim(),
+            onChange: (name) =>
+              onChange({ llmSelection: { ...(value.llmSelection ?? {}), profiling: name } }),
+          }}
         />
       )}
       {subtab === "detector" && (

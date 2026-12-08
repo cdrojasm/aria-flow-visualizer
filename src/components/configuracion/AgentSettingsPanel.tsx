@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, Loader2, RotateCcw, Save } from "lucide-react";
 import { Field, SwitchField } from "@/components/configuracion/shared/FormControls";
+import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
+import { SectionTabs } from "@/components/ui/section-tabs";
 import { useRole } from "@/hooks/useRole";
 import {
   getAssistantOptimizerSettings,
@@ -29,10 +31,30 @@ type ToggleField = {
   label: string;
   hint: string;
 };
+// Global LLM elements (backend GLOBAL_LLM_ELEMENTS) and the settings field
+// that stores each one's catalog name.
+type GlobalLlmElement = "assistant_chat" | "agent_drafts" | "optimizer";
+const LLM_FIELD: Record<GlobalLlmElement, keyof AssistantOptimizerSettings> = {
+  assistant_chat: "assistant_chat_llm",
+  agent_drafts: "agent_drafts_llm",
+  optimizer: "optimizer_llm",
+};
+const LLM_SCOPE =
+  "Aplica a toda la instalación, no a una versión. Vacío: el modelo que tenga la versión activa o, si no tiene, el por defecto.";
+
+type SubTab = "optimizer" | "assistant";
+const SUB_TABS: { key: SubTab; label: string }[] = [
+  { key: "optimizer", label: "Agente optimizador" },
+  { key: "assistant", label: "Asistente ARIA" },
+];
+
 type SectionDefinition = {
   id: string;
+  tab: SubTab;
   title: string;
   description: string;
+  /** Model selectors shown first in the section, saved with it. */
+  models?: GlobalLlmElement[];
   toggles?: ToggleField[];
   numbers?: NumberField[];
   lists?: {
@@ -46,8 +68,11 @@ type SectionDefinition = {
 const SECTIONS: SectionDefinition[] = [
   {
     id: "assistant",
+    tab: "assistant",
     title: "Asistente",
-    description: "Límites de uso y retención del chat. Los cambios se aplican de inmediato.",
+    description:
+      "Modelos, límites de uso y retención del chat. Los cambios se aplican de inmediato.",
+    models: ["assistant_chat", "agent_drafts"],
     toggles: [
       {
         key: "assistant_enabled",
@@ -80,8 +105,11 @@ const SECTIONS: SectionDefinition[] = [
   },
   {
     id: "optimizer",
+    tab: "optimizer",
     title: "Optimizador",
-    description: "Interruptor de seguridad, concurrencia, presupuesto y criterio de parada.",
+    description:
+      "Modelo, interruptor de seguridad, concurrencia, presupuesto y criterio de parada.",
+    models: ["optimizer"],
     toggles: [
       {
         key: "optimizer_enabled",
@@ -163,6 +191,7 @@ const SECTIONS: SectionDefinition[] = [
   },
   {
     id: "objective",
+    tab: "optimizer",
     title: "Objetivo y límites",
     description: "Valores por defecto y topes que se copian en cada sesión nueva.",
     numbers: [
@@ -191,6 +220,7 @@ const SECTIONS: SectionDefinition[] = [
   },
   {
     id: "sampler",
+    tab: "optimizer",
     title: "Muestreo de datos",
     description: "Configuración de disparadores, precisión estadística y particiones del dataset.",
     toggles: [
@@ -319,7 +349,10 @@ const DEFAULT_SETTINGS: AssistantOptimizerSettings = {
   assistant_max_messages_per_session: 100,
   max_sessions_per_user: 5,
   chat_retention_days: 730,
+  assistant_chat_llm: null,
+  agent_drafts_llm: null,
   optimizer_enabled: false,
+  optimizer_llm: null,
   optimizer_max_concurrent_sessions: 2,
   optimizer_max_concurrent_runs: 6,
   optimizer_max_parallel_experiments: 3,
@@ -360,6 +393,7 @@ const DEFAULT_SETTINGS: AssistantOptimizerSettings = {
 
 function keysFor(section: SectionDefinition): (keyof AssistantOptimizerSettings)[] {
   return [
+    ...(section.models?.map((element) => LLM_FIELD[element]) ?? []),
     ...(section.toggles?.map(({ key }) => key) ?? []),
     ...(section.numbers?.map(({ key }) => key) ?? []),
     ...(section.lists?.map(({ key }) => key) ?? []),
@@ -404,6 +438,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
     },
   });
   const [draft, setDraft] = useState<AssistantOptimizerSettings | null>(null);
+  const [subTab, setSubTab] = useState<SubTab>("optimizer");
   const [schemaMappingDraft, setSchemaMappingDraft] = useState<
     MatureSamplerSchemaConfiguration["mapping"] | null
   >(null);
@@ -432,7 +467,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
 
   const updateDraft = (
     key: keyof AssistantOptimizerSettings,
-    value: boolean | number | string | string[],
+    value: boolean | number | string | string[] | null,
   ) => {
     setDraft((current) => (current ? { ...current, [key]: value } : current));
   };
@@ -508,9 +543,17 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
           </button>
         </div>
       )}
-      {SECTIONS.map((section) => (
+      <SectionTabs
+        label="Asistente y optimizador"
+        variant="pills"
+        items={SUB_TABS}
+        value={subTab}
+        onValueChange={setSubTab}
+      />
+      {SECTIONS.filter((section) => section.tab === subTab).map((section) => (
         <section
           key={section.id}
+          data-testid={`agent-settings-section-${section.id}`}
           className="rounded-xl border border-border bg-card shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
         >
           <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
@@ -538,6 +581,20 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
             </button>
           </div>
           <div className="grid gap-5 p-6 md:grid-cols-2">
+            {section.models && (
+              <div className="space-y-2 md:col-span-2" data-testid={`global-models-${section.id}`}>
+                {section.models.map((element) => (
+                  <LlmElementSelect
+                    key={element}
+                    element={element}
+                    value={draft[LLM_FIELD[element]] as string | null}
+                    scope={LLM_SCOPE}
+                    disabled={!canEdit}
+                    onChange={(name) => updateDraft(LLM_FIELD[element], name)}
+                  />
+                ))}
+              </div>
+            )}
             {section.toggles?.map(({ key, label, hint }) => (
               <SwitchField
                 key={key}

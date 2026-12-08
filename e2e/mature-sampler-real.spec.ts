@@ -101,6 +101,7 @@ test("H6 real: los campos del muestreador vienen del esquema y la vista previa u
     await authenticatePage(page, token);
     await page.goto("/configuracion");
     await page.getByRole("button", { name: "Asistente y optimizador" }).click();
+    await page.getByRole("button", { name: "Agente optimizador", exact: true }).click();
     const sampler = page.locator("section").filter({
       has: page.getByRole("heading", { name: "Muestreo de datos" }),
     });

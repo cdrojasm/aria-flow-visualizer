@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-type Settings = Record<string, boolean | number | string[]> & {
+type Settings = Record<string, boolean | number | string | string[] | null> & {
   assistant_max_message_chars: number;
 };
 type Auth = { access_token: string };
@@ -40,6 +40,7 @@ test("H2 real: guarda ajustes del asistente y registra el historial", async ({ p
     await authenticatePage(page, manager.access_token);
     await page.goto("/configuracion");
     await page.getByRole("button", { name: "Asistente y optimizador" }).click();
+    await page.getByRole("button", { name: "Asistente ARIA", exact: true }).click();
     const assistantSection = page.locator("section").filter({
       has: page.getByRole("heading", { name: "Asistente" }),
     });
@@ -90,6 +91,7 @@ test("H2 real: guarda los reintentos ante fallos reintentables del optimizador",
     await authenticatePage(page, manager.access_token);
     await page.goto("/configuracion");
     await page.getByRole("button", { name: "Asistente y optimizador" }).click();
+    await page.getByRole("button", { name: "Agente optimizador", exact: true }).click();
     const optimizerSection = page.locator("section").filter({
       has: page.getByRole("heading", { name: /^Optimizador\b/ }),
     });
@@ -103,7 +105,10 @@ test("H2 real: guarda los reintentos ante fallos reintentables del optimizador",
     await optimizerSection.getByRole("button", { name: "Guardar sección" }).click();
 
     await expect
-      .poll(async () => (await settings(request, manager.access_token)).optimizer_max_retryable_failures)
+      .poll(
+        async () =>
+          (await settings(request, manager.access_token)).optimizer_max_retryable_failures,
+      )
       .toBe(next);
   } finally {
     const restored = await request.put("/api/v0/assistant-optimizer-settings", {
@@ -111,5 +116,80 @@ test("H2 real: guarda los reintentos ante fallos reintentables del optimizador",
       data: { settings: original },
     });
     expect(restored.ok(), `restauración H2: ${await restored.text()}`).toBeTruthy();
+  }
+});
+
+test("16.16 real: los modelos del asistente y del optimizador son globales y se auditan", async ({
+  page,
+  request,
+}) => {
+  const email = process.env.E2E_MANAGER_EMAIL;
+  const password = process.env.E2E_MANAGER_PASSWORD;
+  test.skip(!email || !password, "Define E2E_MANAGER_EMAIL y E2E_MANAGER_PASSWORD.");
+
+  const manager = await login(request, email!, password!);
+  const headers = { Authorization: `Bearer ${manager.access_token}` };
+  const catalogResponse = await request.get("/api/v0/llm-catalog", { headers });
+  expect(catalogResponse.ok(), await catalogResponse.text()).toBeTruthy();
+  const entries = ((await catalogResponse.json()) as { entries: { name: string }[] }).entries;
+  test.skip(entries.length < 2, "LLM_CATALOG local necesita al menos dos modelos.");
+  const original = await settings(request, manager.access_token);
+  const pick = (current: unknown) =>
+    entries.find((entry) => entry.name !== current)?.name ?? entries[0].name;
+  const assistantModel = pick(original.assistant_chat_llm);
+  const optimizerModel = pick(original.optimizer_llm);
+
+  try {
+    await authenticatePage(page, manager.access_token);
+    await page.goto("/configuracion");
+    await page.getByRole("button", { name: "Asistente y optimizador" }).click();
+    const tabs = page.getByRole("navigation", { name: "Asistente y optimizador" });
+    await expect(tabs.getByRole("button", { name: "Agente optimizador" })).toBeVisible();
+    await expect(tabs.getByRole("button", { name: "Asistente ARIA" })).toBeVisible();
+
+    // Agente optimizador: solo el modelo del optimizador.
+    await tabs.getByRole("button", { name: "Agente optimizador" }).click();
+    await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
+    await page.getByTestId("llm-select-optimizer").selectOption(optimizerModel);
+    await page
+      .getByTestId("agent-settings-section-optimizer")
+      .getByRole("button", { name: "Guardar sección" })
+      .click();
+    await expect
+      .poll(async () => (await settings(request, manager.access_token)).optimizer_llm)
+      .toBe(optimizerModel);
+
+    // Asistente ARIA: chat y borradores, sin el del optimizador.
+    await tabs.getByRole("button", { name: "Asistente ARIA" }).click();
+    await expect(page.getByTestId("llm-select-optimizer")).toHaveCount(0);
+    await expect(page.getByTestId("llm-select-agent_drafts")).toBeVisible();
+    await page.getByTestId("llm-select-assistant_chat").selectOption(assistantModel);
+    await page
+      .getByTestId("agent-settings-section-assistant")
+      .getByRole("button", { name: "Guardar sección" })
+      .click();
+    await expect
+      .poll(async () => (await settings(request, manager.access_token)).assistant_chat_llm)
+      .toBe(assistantModel);
+
+    // Global, no por versión: persiste al recargar y queda en el historial auditado.
+    await page.reload();
+    await page.getByRole("button", { name: "Asistente y optimizador" }).click();
+    await page.getByRole("button", { name: "Asistente ARIA", exact: true }).click();
+    await expect(page.getByTestId("llm-select-assistant_chat")).toHaveValue(assistantModel);
+    const history = await request.get("/api/v0/assistant-optimizer-settings/changes?limit=2", {
+      headers,
+    });
+    expect(history.ok(), await history.text()).toBeTruthy();
+    const paths = ((await history.json()) as { changes: { path: string }[] }[]).flatMap((change) =>
+      change.changes.map(({ path }) => path),
+    );
+    expect(paths).toEqual(expect.arrayContaining(["assistant_chat_llm", "optimizer_llm"]));
+  } finally {
+    const restored = await request.put("/api/v0/assistant-optimizer-settings", {
+      headers,
+      data: { settings: original },
+    });
+    expect(restored.ok(), `restauración 16.16: ${await restored.text()}`).toBeTruthy();
   }
 });

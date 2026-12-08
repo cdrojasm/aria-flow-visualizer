@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 
+import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
 import { FeatureRecipeWorkspace } from "@/components/modelos/FeatureRecipeWorkspace";
 import {
   PROFILING_STRATEGY_KEYS,
@@ -24,6 +25,15 @@ const MAIN_PROMPT_MODE_OPTIONS: { key: ProfilingPromptMode; label: string }[] = 
 
 /* ─── Profiling chain ───────────────────────────────────── */
 
+/** The segment's profiling model (llm_selection.profiling): one choice shared
+    by every strategy whose prompt goes to an LLM. */
+export type ProfilingModelChoice = {
+  value: string | null | undefined;
+  inherited?: string | null;
+  scope: string;
+  onChange: (next: string | null) => void;
+};
+
 export function SegmentProfilingSection({
   value,
   onChange,
@@ -32,6 +42,7 @@ export function SegmentProfilingSection({
   onRubricsChange,
   rubricVariables,
   disabled,
+  model,
 }: {
   value: ProfilingConfig;
   onChange: (value: ProfilingConfig) => void;
@@ -43,6 +54,7 @@ export function SegmentProfilingSection({
   onRubricsChange: (rubrics: Rubric[]) => void;
   rubricVariables: string[];
   disabled?: boolean;
+  model?: ProfilingModelChoice;
 }) {
   const { variables } = useVariableCatalog();
   const pool = [...variables, ...extraVariables];
@@ -87,6 +99,7 @@ export function SegmentProfilingSection({
               strategy={strategy}
               pool={pool}
               disabled={disabled}
+              model={model}
               onUpdate={(patch) => updateStrategy(index, patch)}
             />
           );
@@ -111,6 +124,7 @@ function ProfilingStrategyCard({
   strategy,
   pool,
   disabled,
+  model,
   onUpdate,
 }: {
   index: number;
@@ -118,6 +132,7 @@ function ProfilingStrategyCard({
   strategy: ProfilingStrategy;
   pool: string[];
   disabled?: boolean;
+  model?: ProfilingModelChoice;
   onUpdate: (patch: Partial<ProfilingStrategy>) => void;
 }) {
   const mainPromptRef = useRef<HTMLTextAreaElement>(null);
@@ -150,22 +165,36 @@ function ProfilingStrategyCard({
       </div>
       <div className="p-6 space-y-5">
         <Field label="Prompt">
-          <div className="flex items-center gap-1 bg-surface rounded-lg border border-border p-1 w-fit mb-2">
-            {MAIN_PROMPT_MODE_OPTIONS.map((o) => (
-              <button
-                key={o.key}
-                type="button"
-                onClick={() => onUpdate({ mainPromptMode: o.key })}
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 bg-surface rounded-lg border border-border p-1 w-fit">
+              {MAIN_PROMPT_MODE_OPTIONS.map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  onClick={() => onUpdate({ mainPromptMode: o.key })}
+                  disabled={disabled}
+                  className={`px-3 py-1.5 rounded-md text-[12px] font-medium transition-colors disabled:opacity-50 ${
+                    strategy.mainPromptMode === o.key
+                      ? "bg-primary text-white"
+                      : "text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            {model && strategy.mainPromptMode === "llm" && (
+              <LlmElementSelect
+                inline
+                element="profiling"
+                idSuffix={`-${strategyKey}`}
+                value={model.value}
+                inherited={model.inherited}
+                scope={`${model.scope} · el mismo modelo para todas las estrategias con LLM`}
                 disabled={disabled}
-                className={`px-3 py-1.5 rounded-md text-[12px] font-medium transition-colors disabled:opacity-50 ${
-                  strategy.mainPromptMode === o.key
-                    ? "bg-primary text-white"
-                    : "text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
+                onChange={model.onChange}
+              />
+            )}
           </div>
           <p className="text-[11px] text-text-secondary mb-1.5">
             {strategy.mainPromptMode === "fstring"

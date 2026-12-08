@@ -147,10 +147,10 @@ export type RuleCondition = {
   score: number;
 };
 export type DeterministicDecision = "risk_suspected" | "risk";
-export type AricAction = "soft_block" | "hard_block";
+export type AriaAction = "soft_block" | "hard_block";
 export type DeterministicRule = RuleCondition & {
   decision: DeterministicDecision;
-  aricAction: AricAction;
+  ariaAction: AriaAction;
 };
 export type DeterministicConfig = {
   alertFilter: FilterGroup;

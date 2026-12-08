@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
 import { type SegmentCode, type SegmentSettings } from "@/data/configs";
 import { SegmentAgentSection } from "./SegmentAgentSection";
 
@@ -8,7 +7,9 @@ import { SegmentAgentSection } from "./SegmentAgentSection";
    Own independent segment picker (not shared with Evaluación - see
    SegmentEvaluationTab.tsx, split out of what used to be one combined
    "Config. por segmento" tab). Segment keys come from the channel
-   catalog (see SegmentoTab.tsx), not a fixed enum. */
+   catalog (see SegmentoTab.tsx), not a fixed enum. The assistant and
+   optimizer models are global, not per version: they live in
+   Configuración → Asistente y optimizador (AgentSettingsPanel). */
 
 export function SegmentAgentTab({
   value,
@@ -16,14 +17,13 @@ export function SegmentAgentTab({
   channelLabels,
   disabled,
   versionLlmSelection = {},
-  onVersionLlmSelectionChange,
 }: {
   value: Record<SegmentCode, SegmentSettings>;
   onChange: (code: SegmentCode, patch: Partial<SegmentSettings>) => void;
   channelLabels: Record<string, string>;
   disabled?: boolean;
+  /** The version's general.llm_selection: what an empty segment choice inherits. */
   versionLlmSelection?: Record<string, string | null>;
-  onVersionLlmSelectionChange?: (next: Record<string, string | null>) => void;
 }) {
   const orderedCodes = Object.keys(value).sort((a, b) => value[a].order - value[b].order);
   const [selected, setSelected] = useState<SegmentCode>(orderedCodes[0] ?? "");
@@ -62,30 +62,6 @@ export function SegmentAgentTab({
         versionLlmSelection={versionLlmSelection}
         segmentLabel={channelLabels[selected] ?? selected}
       />
-
-      {/* Models of the agent's own helpers: one choice for the whole version. */}
-      <section className="space-y-2" data-testid="assistant-models">
-        <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-text-primary">
-            Modelos del asistente y del optimizador
-          </h2>
-          <p className="mt-0.5 text-[12px] text-text-secondary">
-            Aplican a toda la versión de configuración, no a un segmento.
-          </p>
-        </div>
-        {["assistant_chat", "agent_drafts", "optimizer"].map((element) => (
-          <LlmElementSelect
-            key={element}
-            element={element}
-            value={versionLlmSelection[element]}
-            scope="Aplica a toda la versión"
-            disabled={disabled || !onVersionLlmSelectionChange}
-            onChange={(name) =>
-              onVersionLlmSelectionChange?.({ ...versionLlmSelection, [element]: name })
-            }
-          />
-        ))}
-      </section>
     </div>
   );
 }

@@ -16,6 +16,8 @@ export function LlmElementSelect({
   scope,
   disabled = false,
   compact = false,
+  inline = false,
+  idSuffix = "",
 }: {
   element: string;
   value: string | null | undefined;
@@ -27,9 +29,14 @@ export function LlmElementSelect({
   disabled?: boolean;
   /** Inline control for a section header: no card, label and select side by side. */
   compact?: boolean;
+  /** Toolbar-sized control to sit beside another control (e.g. a prompt mode toggle). */
+  inline?: boolean;
+  /** Keeps ids/test ids unique when the same element is rendered more than once. */
+  idSuffix?: string;
 }) {
   const catalogQuery = useQuery({ queryKey: ["llmCatalog"], queryFn: getLlmCatalog });
-  const id = `llm-${element}`;
+  const id = `llm-${element}${idSuffix}`;
+  const testId = `llm-select-${element}${idSuffix}`;
   if (catalogQuery.isLoading) {
     return <p className="text-[12px] text-text-secondary">Cargando catálogo de modelos…</p>;
   }
@@ -45,6 +52,48 @@ export function LlmElementSelect({
   const inheritLabel = inherited
     ? `Heredar de la versión: ${inherited} (${deploymentOf(inherited) ?? "fuera del catálogo"})`
     : `Por defecto${info?.default_deployment ? ` (${info.default_deployment})` : ""}`;
+
+  if (inline) {
+    return (
+      <div
+        data-testid={`llm-element-${element}${idSuffix}`}
+        title={scope}
+        className="flex h-[38px] min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-2.5"
+      >
+        <Cpu className="h-3.5 w-3.5 shrink-0 text-text-secondary" aria-hidden="true" />
+        <label
+          htmlFor={id}
+          className="whitespace-nowrap text-[12px] font-medium text-text-secondary"
+        >
+          Modelo
+        </label>
+        {entries.length === 0 ? (
+          <span className="truncate text-[12px] text-text-secondary">
+            Por defecto{info?.default_deployment ? ` (${info.default_deployment})` : ""}
+          </span>
+        ) : (
+          <select
+            id={id}
+            data-testid={testId}
+            disabled={disabled}
+            value={chosen}
+            onChange={(e) => onChange(e.target.value || null)}
+            className="h-7 min-w-0 max-w-[280px] rounded-md border border-border bg-background px-2 text-[12px] text-text-primary focus:border-primary focus:outline-none disabled:opacity-50"
+          >
+            <option value="">{inheritLabel}</option>
+            {chosen && !names.has(chosen) && (
+              <option value={chosen}>{chosen} (fuera del catálogo)</option>
+            )}
+            {entries.map((entry) => (
+              <option key={entry.name} value={entry.name}>
+                {entry.name} ({entry.deployment})
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    );
+  }
 
   if (compact) {
     return (
@@ -63,7 +112,7 @@ export function LlmElementSelect({
           ) : (
             <select
               id={id}
-              data-testid={`llm-select-${element}`}
+              data-testid={testId}
               title={scope}
               disabled={disabled}
               value={chosen}
@@ -111,7 +160,7 @@ export function LlmElementSelect({
       ) : (
         <select
           id={id}
-          data-testid={`llm-select-${element}`}
+          data-testid={testId}
           disabled={disabled}
           value={chosen}
           onChange={(e) => onChange(e.target.value || null)}
