@@ -8,7 +8,10 @@ import {
 } from "@/components/ui/select";
 import { historicalTierCodes, UNKNOWN_AMOUNT_TIER } from "@/lib/amountTiers";
 import { DEFAULT_SEGMENT_CODE, DEFAULT_SEGMENT_LABEL } from "@/data/configs";
-import { listChannelLibraryEntries } from "@/lib/api/channelLibrary.functions";
+import {
+  CHANNEL_LIBRARY_ACTIVE_KEY,
+  listChannelLibraryEntries,
+} from "@/lib/api/channelLibrary.functions";
 import { listConfigurations } from "@/lib/api/configurations.functions";
 import { getMetricsOverview } from "@/lib/api/metrics.functions";
 import {
@@ -23,7 +26,7 @@ import {
 
 /* Filters shared by /dashboard, /monitor and /historico-fraude. Every
    option comes from a real source, never a fixed list:
-   - segment: Biblioteca → Canales catalog (channel_library; its code is the
+   - segment: Biblioteca → Segmentos catalog (channel_library; its code is the
      segment key a configuration resolves alerts into);
    - channel / subchannel: there is no Biblioteca catalog for the raw event
      `channel`/`integrationPoint` values, so the options are the values
@@ -142,7 +145,7 @@ export function MetricsFilterBar({
 }) {
   const has = (d: FilterDimension) => dimensions.includes(d);
   const segmentsQuery = useQuery({
-    queryKey: ["channelLibrary"],
+    queryKey: CHANNEL_LIBRARY_ACTIVE_KEY,
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),
     enabled: has("segment"),
   });

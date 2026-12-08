@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { CANALES, subcanalesFor, type Canal, type Segmento } from "@/data/channels";
-import { listChannelLibraryEntries } from "@/lib/api/channelLibrary.functions";
+import {
+  CHANNEL_LIBRARY_ACTIVE_KEY,
+  listChannelLibraryEntries,
+} from "@/lib/api/channelLibrary.functions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export type ChannelFilterValue = { canal: Canal; subcanal: string; segmento: Segmento };
@@ -8,13 +11,13 @@ export type ChannelFilterValue = { canal: Canal; subcanal: string; segmento: Seg
 // Canal filtra el medio (Tarjeta, ATM, Web, Mobile App); subcanal filtra el entrypoint
 // dentro del canal elegido (p.ej. Tarjeta -> Contactless, ATM -> Retiro). Cambiar de
 // canal resetea el subcanal porque las opciones dependen del canal seleccionado.
-// Segmento es una dimensión aparte y viene del catálogo de canales (Biblioteca →
-// Canales), no de un enum fijo — mismo queryKey que configuracion.tsx/biblioteca.tsx
-// usan para el catálogo, así que comparten caché.
+// Segmento es una dimensión aparte y viene del catálogo de segmentos (Biblioteca →
+// Segmentos; solo los activos), no de un enum fijo — mismo queryKey que
+// configuracion.tsx usa para los segmentos activos, así que comparten caché.
 export function ChannelFilter({ value, onChange }: { value: ChannelFilterValue; onChange: (v: ChannelFilterValue) => void }) {
   const subcanales = subcanalesFor(value.canal);
   const channelsQuery = useQuery({
-    queryKey: ["channelLibrary"],
+    queryKey: CHANNEL_LIBRARY_ACTIVE_KEY,
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),
   });
   const segmentos = ["Todos", ...(channelsQuery.data ?? []).map((c) => c.name)];

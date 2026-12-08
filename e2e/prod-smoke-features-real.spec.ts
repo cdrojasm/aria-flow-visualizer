@@ -330,17 +330,23 @@ test("FEATURE asistente: sesión, chat, borradores de taxonomía y canal con apr
     expect(taxonomies.some((t) => t.id === confirmed.entity_id)).toBeTruthy();
 
     const chCode = `${RUN_ID}-C`.slice(0, 40);
-    const id2 = await send(`Crea un canal de negocio nuevo con code exacto ${chCode}, name exacto ${RUN_ID} canal asistente y description: prueba de humo.`);
-    const chDraft = await ok<{ package_id: string; content: { items: Array<Record<string, string>> } }>(
-      await s.post(`${base}/resource-drafts`, { client_message_id: id2, resource: "channel" }),
-      "borrador de canal",
-    );
-    const chItem = chDraft.content.items[0];
-    const chConfirmed = await ok<{ entity_id: string }>(
-      await s.post(`${base}/resource-drafts/${chDraft.package_id}/confirm`, { item_id: chItem.item_id ?? chItem.id }),
-      "confirmar canal",
-    );
-    s.deleteLater("canal del asistente", `/library/channels/${chConfirmed.entity_id}`);
+    const id2 = await send(`Crea un segmento de negocio nuevo con code exacto ${chCode}, name exacto ${RUN_ID} segmento asistente y description: humo automatizado.`);
+    if (s.role === "MANAGER") {
+      const chDraft = await ok<{ package_id: string; content: { items: Array<Record<string, string>> } }>(
+        await s.post(`${base}/resource-drafts`, { client_message_id: id2, resource: "channel" }),
+        "borrador de segmento",
+      );
+      const chItem = chDraft.content.items[0];
+      const chConfirmed = await ok<{ entity_id: string }>(
+        await s.post(`${base}/resource-drafts/${chDraft.package_id}/confirm`, { item_id: chItem.item_id ?? chItem.id }),
+        "confirmar segmento",
+      );
+      s.deleteLater("segmento del asistente", `/library/channels/${chConfirmed.entity_id}`);
+    } else {
+      // Segments are admin-only (manager): the assistant cannot create them either.
+      const denied = await s.post(`${base}/resource-drafts`, { client_message_id: id2, resource: "channel" });
+      expect(denied.status()).toBe(403);
+    }
 
     const messages = await s.json<unknown[]>(`${base}/messages`);
     expect(messages.length).toBeGreaterThanOrEqual(4);
@@ -755,7 +761,20 @@ test.afterAll(async ({ playwright, baseURL }) => {
   await sweep("escenarios", "/scenarios", "name", PREFIX, (x) => `/scenarios/${x.id}`);
   await sweep("datasets", "/datasets", "name", DS_PREFIX, (x) => `/datasets/${encodeURIComponent(x.name)}`);
   await sweep("plantillas", "/models/feature-templates", "name", PREFIX, (x) => `/models/feature-templates/${x.id}`);
-  await sweep("canales", "/library/channels", "name", PREFIX, (x) => `/library/channels/${x.id}`);
+  // Segments are admin-only: sweep them with a manager session when available.
+  if (creds("MANAGER")) {
+    const manager = s.role === "MANAGER" ? s : await Session.open(playwright, baseURL, "MANAGER");
+    const segments = await manager.get("/library/channels?active_only=false");
+    if (segments.ok()) {
+      for (const x of (await segments.json()) as Array<Record<string, string>>) {
+        if (String(x.name ?? "").startsWith(PREFIX)) {
+          const d = await manager.del(`/library/channels/${x.id}`);
+          if (![200, 202, 204, 404].includes(d.status())) errors.push(`segmento ${x.name}: ${d.status()}`);
+        }
+      }
+    }
+    if (manager !== s) await manager.api.dispose();
+  }
   await sweep("taxonomías", "/library/taxonomies?active_only=false", "name", PREFIX, (x) => `/library/taxonomies/${x.id}`);
   await s.api.dispose();
   if (errors.length) throw new Error(`BARRIDO INCOMPLETO, revisar a mano:\n${errors.join("\n")}`);

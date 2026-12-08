@@ -316,10 +316,9 @@ test.describe("drawer lateral único", () => {
       const modusOperandi = (await modusOperandiResponse.json()) as { title: string };
 
       await page.goto("/biblioteca");
-      await page.getByRole("button", { name: "Canales", exact: true }).click();
-      await page.getByRole("button", { name: "Nuevo canal" }).click();
-      await expectRightDrawer(page, "Nuevo canal");
-      await closeWithButton(page);
+      // channel_manager: no Segmentos tab (admin-only); its drawer is covered
+      // by e2e/segments-roles-real.spec.ts as manager.
+      await expect(page.getByRole("button", { name: "Segmentos", exact: true })).toHaveCount(0);
 
       await page.getByRole("button", { name: "Base de conocimiento", exact: true }).click();
       await page.getByRole("button", { name: "Taxonomías de fraude", exact: true }).click();

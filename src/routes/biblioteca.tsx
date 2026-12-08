@@ -62,6 +62,8 @@ import {
   type TaxonomyLibraryEntry,
 } from "@/lib/api/knowledgeLibrary.functions";
 import {
+  CHANNEL_LIBRARY_ALL_KEY,
+  CHANNEL_LIBRARY_KEY,
   createChannelLibraryEntry,
   deleteChannelLibraryEntry,
   listChannelLibraryEntries,
@@ -85,7 +87,13 @@ import { usePagination } from "@/hooks/usePagination";
 import { useRole } from "@/hooks/useRole";
 import { getActiveAlertSchema, type AlertSchemaVersion } from "@/lib/api/alertSchema.functions";
 
+// `?tab=segmentos` opens the segment catalog directly; the old `?tab=canales`
+// (the tab's former name) still lands there.
+type BibliotecaSearch = { tab?: string };
+
 export const Route = createFileRoute("/biblioteca")({
+  validateSearch: (search: Record<string, unknown>): BibliotecaSearch =>
+    typeof search.tab === "string" ? { tab: search.tab } : {},
   head: () => ({
     meta: [
       { title: "ARIA - Agente prevención de Fraude" },
@@ -136,7 +144,16 @@ const EVENT_CATALOG_OPTIONS: TagCategory[] = [
 ];
 
 type BibliotecaTab =
-  "conocimiento" | "eventos" | "canales" | "listas" | "datasets" | "schema";
+  "conocimiento" | "eventos" | "segmentos" | "listas" | "datasets" | "schema";
+
+// "Canales" was renamed "Segmentos" (only the visible name: the API keeps
+// /library/channels). Old persisted/linked keys still open the new tab.
+const LEGACY_BIBLIOTECA_TABS: Record<string, BibliotecaTab> = { canales: "segmentos" };
+const resolveBibliotecaTab = (key: unknown): BibliotecaTab | null => {
+  if (typeof key !== "string") return null;
+  const resolved = LEGACY_BIBLIOTECA_TABS[key] ?? key;
+  return BIBLIOTECA_TABS.some((tab) => tab.key === resolved) ? (resolved as BibliotecaTab) : null;
+};
 type KnowledgeTab =
   | "vector-store"
   | "taxonomias"
@@ -171,7 +188,7 @@ const DeleteIcon = <Trash2 className="h-3 w-3" />;
 const BIBLIOTECA_TABS: { key: BibliotecaTab; label: string }[] = [
   { key: "conocimiento", label: "Base de conocimiento" },
   { key: "eventos", label: "Catálogos de eventos" },
-  { key: "canales", label: "Canales" },
+  { key: "segmentos", label: "Segmentos" },
   { key: "listas", label: "Listas negras/blancas" },
   { key: "datasets", label: "Datasets" },
   { key: "schema", label: "Esquema de alerta" },
@@ -235,6 +252,9 @@ const BIBLIOTECA_TABS_STORAGE_KEY = "aria.biblioteca.activeTab.v1";
 
 function BibliotecaPage() {
   const { user, role } = useRole();
+  // The segment catalog is admin-only (backend permission "segments": manager
+  // and release manager; never the channel manager).
+  const canManageSegments = (user?.permissions ?? []).includes("segments");
   const currentUserName = user?.name ?? "";
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<BibliotecaTab>("conocimiento");
@@ -253,17 +273,26 @@ function BibliotecaPage() {
     enabled: role === "data_analyst",
   });
   const visibleBibliotecaTabs = BIBLIOTECA_TABS.filter(
-    (tab) => tab.key !== "schema" || role === "data_analyst",
+    (tab) =>
+      (tab.key !== "schema" || role === "data_analyst") &&
+      (tab.key !== "segmentos" || canManageSegments),
   );
+  // A role that lost (or never had) a tab - e.g. a remembered "segmentos"
+  // for a channel manager - falls back to the first tab it can see.
+  useEffect(() => {
+    if (user === undefined) return;
+    if (!visibleBibliotecaTabs.some((tab) => tab.key === activeTab)) {
+      setActiveTab("conocimiento");
+    }
+  }, [user, activeTab, visibleBibliotecaTabs]);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(BIBLIOTECA_TABS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedBibliotecaTabs>;
-        if (BIBLIOTECA_TABS.some((tab) => tab.key === parsed.activeTab)) {
-          setActiveTab(parsed.activeTab as BibliotecaTab);
-        }
+        const restored = resolveBibliotecaTab(parsed.activeTab);
+        if (restored) setActiveTab(restored);
         if (
           KNOWLEDGE_TABS.some((tab) => tab.key === parsed.activeKnowledgeTab)
         ) {
@@ -273,6 +302,10 @@ function BibliotecaPage() {
     } catch {
       // localStorage no disponible o corrupto - se queda en los valores por defecto.
     } finally {
+      // Read once from the URL (see validateSearch): an entry point, not a
+      // live binding.
+      const linked = resolveBibliotecaTab(new URLSearchParams(window.location.search).get("tab"));
+      if (linked) setActiveTab(linked);
       setTabsHydrated(true);
     }
   }, []);
@@ -541,16 +574,20 @@ function BibliotecaPage() {
     };
   });
 
-  // --- Channels ---------------------------------------------------------------
-  // Same query key configuracion.tsx's SegmentoTab uses, so saving a channel
-  // here invalidates that tab's "Agregar canal" list too.
+  // --- Segments (catalog API: /library/channels) ------------------------------
+  // The full list (inactive included) lives under its own key: sharing
+  // ["channelLibrary"] with the active-only readers (filters, configuration
+  // segment tabs) let one overwrite the other's cache, so a (de)activation
+  // didn't show up / go away where only active segments belong. Invalidating
+  // the ["channelLibrary"] prefix refreshes both lists.
   const channelsQuery = useQuery({
-    queryKey: ["channelLibrary"],
+    queryKey: CHANNEL_LIBRARY_ALL_KEY,
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: false } }),
+    enabled: canManageSegments,
   });
   const channels = channelsQuery.data ?? [];
   const invalidateChannels = () =>
-    queryClient.invalidateQueries({ queryKey: ["channelLibrary"] });
+    queryClient.invalidateQueries({ queryKey: CHANNEL_LIBRARY_KEY });
 
   const [editingChannel, setEditingChannel] =
     useState<Partial<ChannelLibraryEntry> | null>(null);
@@ -867,15 +904,15 @@ function BibliotecaPage() {
           </div>
         )}
 
-        {activeTab === "canales" && (
+        {activeTab === "segmentos" && canManageSegments && (
           <DataTable
             storageKey="biblioteca-canales"
-            title="Canales"
-            description="Los segmentos que una configuración puede activar (ej. tarjetas, canales digitales) - el orden de desempate entre segmentos se define por configuración, en el tab Segmento."
-            itemLabel="canal"
+            title="Segmentos"
+            description="Los segmentos que una configuración puede activar (ej. tarjetas, canales digitales). Un segmento nuevo nace inactivo: actívalo cuando esté listo para usarse. El orden de desempate entre segmentos se define por configuración, en el tab Segmento."
+            itemLabel="segmento"
             rows={channels}
             rowKey={(c) => c.id}
-            emptyLabel="Sin canales en la biblioteca."
+            emptyLabel="Sin segmentos en la biblioteca."
             defaultSort={{ key: "name", dir: "asc" }}
             columns={[
               {
@@ -916,8 +953,8 @@ function BibliotecaPage() {
               <>
                 <ActionButton
                   icon={EditIcon}
-                  aria-label={`Editar canal ${c.name}`}
-                  title="Editar canal"
+                  aria-label={`Editar segmento ${c.name}`}
+                  title="Editar segmento"
                   onClick={() => {
                     setEditingChannel({ ...c });
                     setShowChannelForm(true);
@@ -928,8 +965,8 @@ function BibliotecaPage() {
                 <ActionButton
                   tone="danger"
                   icon={DeleteIcon}
-                  aria-label={`Eliminar canal ${c.name}`}
-                  title="Eliminar canal"
+                  aria-label={`Eliminar segmento ${c.name}`}
+                  title="Eliminar segmento"
                   onClick={() => setDeletingChannel(c)}
                 >
                   Borrar
@@ -946,7 +983,7 @@ function BibliotecaPage() {
                   setShowChannelForm(true);
                 }}
               >
-                Nuevo canal
+                Nuevo segmento
               </ActionButton>
             }
           />
@@ -964,8 +1001,8 @@ function BibliotecaPage() {
           <SideDrawer
             open={showChannelForm}
             onOpenChange={(open) => !open && setShowChannelForm(false)}
-            title={editingChannel.id ? "Editar canal" : "Nuevo canal"}
-            description="Nombre y descripción del canal usado por las taxonomías de conocimiento."
+            title={editingChannel.id ? "Editar segmento" : "Nuevo segmento"}
+            description="Nombre y descripción del segmento que las configuraciones pueden activar."
             dirty={formBaseline !== JSON.stringify(editingChannel)}
             footer={
               <button
@@ -981,7 +1018,7 @@ function BibliotecaPage() {
             <div className="space-y-4">
               <Field
                 label="Nombre"
-                hint="El nombre se usa para buscar esta taxonomía en la base de conocimiento."
+                hint="Nombre con el que el segmento aparece en las configuraciones y en los filtros."
               >
                 <input
                   value={editingChannel.name ?? ""}
@@ -995,6 +1032,12 @@ function BibliotecaPage() {
                   placeholder="Tarjetas"
                 />
               </Field>
+              {!editingChannel.id && (
+                <p data-testid="segment-starts-inactive" className="text-[12px] text-text-secondary">
+                  El segmento se crea <strong>inactivo</strong>: no aparece en los filtros ni en las
+                  configuraciones hasta que lo actives desde la tabla.
+                </p>
+              )}
               <Field
                 label="Descripción"
                 hint="La descripción también se indexa para las búsquedas semánticas y por texto."
@@ -2348,8 +2391,8 @@ function BibliotecaPage() {
         <ConfirmDeleteDialog
           open={!!deletingChannel}
           onOpenChange={(open) => !open && setDeletingChannel(null)}
-          itemName={`canal "${deletingChannel?.name ?? ""}"`}
-          consequence="Su código interno es la llave de segments[code]; las configuraciones que lo usan como segmento quedan huérfanas."
+          itemName={`segmento "${deletingChannel?.name ?? ""}"`}
+          consequence="Su código interno es la llave de segments[code]; las configuraciones que lo usan quedan con un segmento huérfano."
           pending={deleteChannelMutation.isPending}
           onConfirm={() =>
             deletingChannel && deleteChannelMutation.mutate(deletingChannel.id)

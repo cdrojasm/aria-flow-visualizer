@@ -56,6 +56,7 @@ import {
   buildSegmentsFromChannels,
   DEFAULT_SEGMENT_CODE,
   DEFAULT_SEGMENT_LABEL,
+  segmentsActiveInCatalog,
   withDefaultSegment,
   type TabKey,
   type TestCleanupPolicy,
@@ -85,7 +86,10 @@ import {
   toCreateConfigurationRequest,
   settingsFromConfigurationDetail,
 } from "@/lib/api/configurationMapping";
-import { listChannelLibraryEntries } from "@/lib/api/channelLibrary.functions";
+import {
+  CHANNEL_LIBRARY_ACTIVE_KEY,
+  listChannelLibraryEntries,
+} from "@/lib/api/channelLibrary.functions";
 import { listTestRuns } from "@/lib/api/testing.functions";
 import { useApiHealth } from "@/hooks/useApiHealth";
 import { useRole } from "@/hooks/useRole";
@@ -375,13 +379,18 @@ function ConfiguracionPage() {
   });
   const hasSucceededTestRun = (testRunsQuery.data ?? []).some((run) => run.status === "COMPLETED");
   // Segment keys come from this catalog now (see biblioteca.tsx's
-  // "Canales" tab) - a fresh draft with no base config seeds its segments
+  // "Segmentos" tab) - a fresh draft with no base config seeds its segments
   // from these instead of the old fixed 2-value enum.
   const channelsQuery = useQuery({
-    queryKey: ["channelLibrary"],
+    queryKey: CHANNEL_LIBRARY_ACTIVE_KEY,
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),
   });
   const channels = channelsQuery.data ?? [];
+  // Channel manager: only segments active in the catalog (16.6).
+  const activeSegmentCodes =
+    isChannelManager && channelsQuery.isSuccess
+      ? new Set(channels.map((c) => c.code))
+      : null;
   const channelLabels: Record<string, string> = {
     ...Object.fromEntries(channels.map((c) => [c.code, c.name])),
     [DEFAULT_SEGMENT_CODE]: DEFAULT_SEGMENT_LABEL,
@@ -2274,6 +2283,7 @@ function ConfiguracionPage() {
               channelsOnly={!isChannelManager && !isReleaseManager}
               allowChannelManagement={canManageChannelMembership}
               allowProcessingToggle={isManager || isReleaseManager}
+              activeCodes={activeSegmentCodes}
             />
           </fieldset>
         )}
@@ -2284,7 +2294,7 @@ function ConfiguracionPage() {
 
         {(isChannelManager || isReleaseManager) && activeTab === "segmentoAgente" && (
           <SegmentAgentTab
-            value={settings.segments}
+            value={segmentsActiveInCatalog(settings.segments, activeSegmentCodes)}
             onChange={(code, patch) => patchSegment("segmentoAgente", code, patch)}
             channelLabels={channelLabels}
             disabled={locked}
@@ -2296,7 +2306,7 @@ function ConfiguracionPage() {
 
         {(isChannelManager || isReleaseManager) && activeTab === "segmentoEvaluacion" && (
           <SegmentEvaluationTab
-            value={settings.segments}
+            value={segmentsActiveInCatalog(settings.segments, activeSegmentCodes)}
             onChange={(code, patch) => patchSegment("segmentoEvaluacion", code, patch)}
             channelLabels={channelLabels}
             disabled={locked}

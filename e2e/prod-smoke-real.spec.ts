@@ -39,8 +39,8 @@ const ROLES: RoleCase[] = [
 
 // Mirror of ROLE_PERMISSIONS (backend/src/application/ports/local_auth_port.py).
 const PERMISSIONS: Record<string, string[]> = {
-  MANAGER: ["dashboard", "in_progress", "fraud_history", "fraud_review", "monitor", "configuration", "library", "alert_schema"],
-  RELEASE_MANAGER: ["dashboard", "in_progress", "fraud_history", "monitor", "configuration", "testing", "alert_schema"],
+  MANAGER: ["dashboard", "in_progress", "fraud_history", "fraud_review", "monitor", "configuration", "library", "alert_schema", "segments"],
+  RELEASE_MANAGER: ["dashboard", "in_progress", "fraud_history", "monitor", "configuration", "testing", "alert_schema", "segments"],
   CHANNEL_MANAGER: ["dashboard", "in_progress", "fraud_history", "monitor", "configuration", "testing", "library", "models"],
   DATA_ANALYST: ["monitor", "library", "testing", "models"],
   FRAUD_ANALYST: ["in_progress"],
@@ -152,6 +152,8 @@ const GATED_READS: Array<{ permission: string; path: () => string }> = [
   { permission: "monitor", path: () => `/metrics/agent?${range()}` },
   { permission: "monitor", path: () => `/audit-logs?${dateRange()}&limit=5` },
   { permission: "fraud_history", path: () => "/alerts/history" },
+  // Biblioteca → Segmentos: the inactive entries are admin-only.
+  { permission: "segments", path: () => "/library/channels?active_only=false" },
 ];
 // Reads without a server gate, only meaningful (and asserted 2xx) for roles with the permission.
 const OPEN_READS: Array<{ permission: string; path: string }> = [
@@ -167,7 +169,7 @@ const OPEN_READS: Array<{ permission: string; path: string }> = [
   { permission: "library", path: "/library/modus-operandi" },
   { permission: "library", path: "/library/flags" },
   { permission: "library", path: "/library/similar-cases" },
-  { permission: "library", path: "/library/channels" },
+  { permission: "library", path: "/library/channels?active_only=true" },
   { permission: "library", path: "/watchlists" },
   { permission: "library", path: "/tag-catalog?category=event_type" },
 ];
@@ -266,11 +268,18 @@ for (const role of ROLES) {
           "crear tag",
         );
         remove("tag", `/tag-catalog/${tagEntry.category}/${tagEntry.id}`, token);
-        const channel = await ok<{ id: string }>(
-          await api.post(`${API}/library/channels`, { ...auth, data: { code: tag.slice(0, 50), name: `${tag} canal`, description: "smoke" } }),
-          "crear canal",
-        );
-        remove("canal", `/library/channels/${channel.id}`, token);
+        const channelRequest = { ...auth, data: { code: tag.slice(0, 50), name: `${tag} segmento`, description: "smoke" } };
+        if (perms.has("segments")) {
+          const channel = await ok<{ id: string; active: boolean }>(
+            await api.post(`${API}/library/channels`, channelRequest),
+            "crear segmento",
+          );
+          remove("segmento", `/library/channels/${channel.id}`, token);
+          expect(channel.active, "un segmento nuevo nace inactivo").toBe(false);
+        } else {
+          const denied = await api.post(`${API}/library/channels`, channelRequest);
+          expect(denied.status(), `${role.key} sin 'segments' no crea segmentos`).toBe(403);
+        }
       }
 
       // Testing: scenario created but never started (no traffic), edited, then deleted.
@@ -396,7 +405,7 @@ test.afterAll(async ({ playwright, baseURL }) => {
       }
     };
     await sweep("taxonomías", "/library/taxonomies?active_only=false", "name", (x) => `/library/taxonomies/${x.id}`);
-    await sweep("canales", "/library/channels", "name", (x) => `/library/channels/${x.id}`);
+    await sweep("segmentos", "/library/channels?active_only=false", "name", (x) => `/library/channels/${x.id}`);
     await sweep("watchlists", "/watchlists", "name", (x) => `/watchlists/${x.id}`);
     await sweep("tags", "/tag-catalog?category=event_type", "value", (x) => `/tag-catalog/event_type/${x.id}`);
     await sweep("escenarios", "/scenarios", "name", (x) => `/scenarios/${x.id}`);
