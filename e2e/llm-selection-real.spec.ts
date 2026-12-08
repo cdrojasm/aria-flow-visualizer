@@ -344,7 +344,7 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
           ).status,
         { timeout: workflowTimeoutMs, intervals: [3_000] },
       )
-      .toMatch(/SUCCEEDED|FAILED/);
+      .toMatch(/COMPLETED|FAILED/);
     const run = (await (
       await request.get(`${baseURL}/api/v0/test-runs/${runId}`, { headers })
     ).json()) as Json;

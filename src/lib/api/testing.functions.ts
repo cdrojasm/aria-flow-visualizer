@@ -7,7 +7,12 @@ import { apiFetch } from "./client";
 // used to live here too - moved to datasets.functions.ts, the canonical
 // module for the full dataset API surface (see DATASETS_LIBRARY_DESIGN.md).
 
-export type TestRunStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";
+// Processing lifecycle of a run: COMPLETED = every case finished (some may
+// have failed). Whether the cases went well is TestRunResult.
+export type TestRunStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+// null while the run is still processing; "failed" when at least one case
+// failed (or the run itself ended FAILED).
+export type TestRunResult = "success" | "failed";
 export type StepStatus = "PENDING" | "DISPATCHED" | "RUNNING" | "SUCCEEDED" | "FAILED";
 
 // null = this run tested whatever configuration was active at dispatch
@@ -33,6 +38,13 @@ export type TestRunResponse = {
   updated_at: string;
   finished_at: string | null;
   config: TestRunConfig;
+  // Sampling the run was launched with (null = every row). "Nuevo intento"
+  // resends them so a retry reproduces the same kind of sample.
+  sample_size: number | null;
+  sample_distribution: Record<string, number> | null;
+  succeeded: number;
+  failed: number;
+  result: TestRunResult | null;
 };
 
 // Arbitrary JSON — step input/output payloads are opaque blobs from the
@@ -96,6 +108,9 @@ export type TestRunDetailResponse = {
   // one. See backend classification_metrics.py for the label mappings.
   analyst_agreement_metrics: ClassificationMetrics | null;
   ground_truth_metrics: ClassificationMetrics | null;
+  result: TestRunResult | null;
+  sample_size: number | null;
+  sample_distribution: Record<string, number> | null;
 };
 
 export type WorkflowStepResponse = {

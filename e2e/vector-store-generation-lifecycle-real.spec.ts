@@ -190,7 +190,7 @@ async function passTest(request: APIRequestContext, configuration: Configuration
         intervals: [1000, 2000],
       },
     )
-    .toBe("SUCCEEDED");
+    .toBe("COMPLETED");
 }
 
 async function deploy(request: APIRequestContext, target: Configuration, title: string) {

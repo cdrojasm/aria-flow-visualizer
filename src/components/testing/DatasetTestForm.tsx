@@ -23,6 +23,7 @@ import { downloadSampleDatasetCsv } from "@/lib/sampleDataset";
 import { LlmSelectionTable } from "@/components/llm/LlmSelectionTable";
 import type { LlmSelection } from "@/lib/api/llmCatalog.functions";
 import { DatasetDetailModal } from "./DatasetDetailModal";
+import { startTestRunErrorMessage } from "./testRunRetry";
 
 /* ─── Dataset strategy, extracted verbatim out of NewTestRunModal.tsx
    (Phase C - strategy switcher) ───────────────────────────────────────────
@@ -539,7 +540,7 @@ export function DatasetTestForm({
         {startMutation.isError && (
           <span className="inline-flex items-center gap-1.5 text-[12px] text-danger">
             <AlertTriangle className="h-3.5 w-3.5" />
-            {(startMutation.error as Error).message}
+            {startTestRunErrorMessage(startMutation.error)}
           </span>
         )}
       </DialogFooter>

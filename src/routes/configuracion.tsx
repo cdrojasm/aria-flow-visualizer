@@ -373,7 +373,7 @@ function ConfiguracionPage() {
     enabled: isDeployApprover,
     refetchInterval: isDeployApprover ? 10_000 : false,
   });
-  const hasSucceededTestRun = (testRunsQuery.data ?? []).some((run) => run.status === "SUCCEEDED");
+  const hasSucceededTestRun = (testRunsQuery.data ?? []).some((run) => run.status === "COMPLETED");
   // Segment keys come from this catalog now (see biblioteca.tsx's
   // "Canales" tab) - a fresh draft with no base config seeds its segments
   // from these instead of the old fixed 2-value enum.

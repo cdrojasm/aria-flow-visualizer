@@ -511,7 +511,7 @@ test("API real: procesa una fila y conserva labels fuera del input", async ({ pa
       },
       { timeout: 360_000, intervals: [1000, 2000, 5000] },
     )
-    .toBe("SUCCEEDED");
+    .toBe("COMPLETED");
 
   const run = await getJson(request, release.access_token, `/api/v0/test-runs/${runId}`);
   expect(run.total).toBe(1);
