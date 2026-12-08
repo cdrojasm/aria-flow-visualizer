@@ -42,6 +42,7 @@ import { ConfigurationVersionGuide } from "@/components/configuracion/Configurat
 import { SegmentAgentTab } from "@/components/configuracion/SegmentAgentTab";
 import { SegmentEvaluationTab } from "@/components/configuracion/SegmentEvaluationTab";
 import { AlertSchemaEditor } from "@/components/configuracion/schema/AlertSchemaEditor";
+import { FiltrosManager } from "@/components/configuracion/filtros/FiltrosManager";
 import { rubricValidationErrors } from "@/components/configuracion/SegmentRubricsSection";
 import { vectorStoreValidationErrors } from "@/components/configuracion/shared/vectorStoreValidation";
 import { SegmentoTab } from "@/components/configuracion/SegmentoTab";
@@ -113,6 +114,7 @@ const GENERAL_TAB_META: { key: TabKey; label: string }[] = [
   { key: "test", label: "Test" },
   { key: "segmento", label: "Segmento" },
   { key: "schema", label: "Esquema" },
+  { key: "filtros", label: "Filtros" },
 ];
 
 const SEGMENT_CONFIGURATION_TAB_META: { key: TabKey; label: string }[] = [
@@ -332,6 +334,7 @@ function ConfiguracionPage() {
   const isManager = role === "manager";
   const canManageSchema =
     (isManager || isReleaseManager) && Boolean(user?.permissions.includes("alert_schema"));
+  const canManageFiltros = Boolean(user?.permissions.includes("filtros"));
   const isDeployApprover = isManager || isReleaseManager;
   const canManageChannelMembership = role === "manager" || isReleaseManager;
   const canEditConfiguration = role === "manager" || isChannelManager || isReleaseManager;
@@ -389,7 +392,13 @@ function ConfiguracionPage() {
 
   const [selectedConfigId, setSelectedConfigId] = useState<string | null>(null);
   const [selectedVersion, setSelectedVersion] = useState<number | "draft">("draft");
-  const [activeTab, setActiveTab] = useState<TabKey>("general");
+  // `?tab=filtros` (link from the empty state of the shared filtro bar).
+  const [activeTab, setActiveTab] = useState<TabKey>(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("tab") === "filtros"
+      ? "filtros"
+      : "general",
+  );
 
   // A persisted segment-specific tab must not be visible to a role that only
   // has access to general configuration.
@@ -404,7 +413,9 @@ function ConfiguracionPage() {
     if (isChannelManager && (activeTab === "general" || activeTab === "infra" || activeTab === "ops" || activeTab === "test" || activeTab === "schema"))
       setActiveTab("segmento");
     if (!canManageSchema && activeTab === "schema") setActiveTab("general");
-  }, [activeTab, isChannelManager, canManageSchema]);
+    if (!canManageFiltros && activeTab === "filtros")
+      setActiveTab(isChannelManager ? "segmento" : "general");
+  }, [activeTab, isChannelManager, canManageSchema, canManageFiltros]);
 
   const [localConfigs, setLocalConfigs] = useState<
     { id: string; name: string; description: string }[]
@@ -1424,12 +1435,15 @@ function ConfiguracionPage() {
   const actionButtonClass =
     "inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[13px] font-medium disabled:opacity-50 disabled:cursor-not-allowed";
 
-  const schemaTab = canManageSchema && activeTab === "schema";
+  // Schema and Filtros are standalone editors: no version bar, no dirty state.
+  const schemaTab =
+    (canManageSchema && activeTab === "schema") || (canManageFiltros && activeTab === "filtros");
   const sectionTabs = (
         <SectionTabs
           label="Secciones de configuración"
           items={(isChannelManager ? SEGMENT_CONFIGURATION_TAB_META : isReleaseManager ? RELEASE_TAB_META : GENERAL_TAB_META)
             .filter((tab) => tab.key !== "schema" || canManageSchema)
+            .filter((tab) => tab.key !== "filtros" || canManageFiltros)
             .map((tab) => ({
             ...tab,
             dirty: selectedConfig.dirtyTabs.includes(tab.key),
@@ -2281,6 +2295,8 @@ function ConfiguracionPage() {
         {canManageSchema && activeTab === "schema" && (
           <AlertSchemaEditor />
         )}
+
+        {canManageFiltros && activeTab === "filtros" && <FiltrosManager />}
 
         {(isChannelManager || isReleaseManager) && activeTab === "segmentoAgente" && (
           <SegmentAgentTab
