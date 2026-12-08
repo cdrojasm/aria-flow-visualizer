@@ -124,6 +124,8 @@ export type ApiMetricsOverview = {
   // resolution_method, mark, fraud_label).
   distributions: Record<string, ApiDimensionBucket[]>;
   hourly_profile: ApiHourlyProfileSlot[];
+  // Filtro id -> its buckets (keys of the filtro, "__other__", "unknown").
+  filtro_distributions?: Record<string, ApiDimensionBucket[]>;
 };
 
 // ResolutionMethodStatsSchema
@@ -296,6 +298,9 @@ export type MetricsQuery = {
   from?: string;
   to?: string;
   filters?: MetricsFilters;
+  // Filtro id -> buckets, sent as repeatable `filtro=<id>:<bucket>`. The
+  // rollup endpoints accept one filtro; /alerts/history combines several.
+  filtros?: Record<string, string[]>;
 };
 
 export function metricsSearchParams(query: MetricsQuery): URLSearchParams {
@@ -304,6 +309,9 @@ export function metricsSearchParams(query: MetricsQuery): URLSearchParams {
   if (query.to) params.set("to", query.to);
   for (const [name, values] of Object.entries(query.filters ?? {})) {
     for (const value of values ?? []) if (value) params.append(name, value);
+  }
+  for (const [id, buckets] of Object.entries(query.filtros ?? {})) {
+    for (const bucket of buckets ?? []) if (bucket) params.append("filtro", `${id}:${bucket}`);
   }
   return params;
 }
@@ -326,7 +334,10 @@ export function getTechnicalMetrics({
 }: {
   data: MetricsQuery;
 }): Promise<ApiTechnicalMetrics> {
-  return apiFetch(withQuery("/api/v0/metrics/technical", metricsSearchParams(data)));
+  // Technical rows carry no filtro dimension: never send `filtro` here.
+  return apiFetch(
+    withQuery("/api/v0/metrics/technical", metricsSearchParams({ ...data, filtros: undefined })),
+  );
 }
 
 export function getLiveAlertFunnel(): Promise<ApiLiveAlertFunnel> {

@@ -20,6 +20,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { MetricsFilterBar } from "@/components/MetricsFilterBar";
+import {
+  countFiltroSelection,
+  FiltroBar,
+  useFiltroUrlState,
+  useSurfaceFiltros,
+} from "@/components/FiltroBar";
 import { FilterBar, PageHeader } from "@/components/PageHeader";
 import {
   CARD,
@@ -130,14 +136,25 @@ function MonitorPage() {
     }
   };
   const [filters, setFilters] = useState<FilterSelection>({});
-  const query = toMetricsQuery({ from: range.from, to: range.to }, filters);
-  const key = [{ from: range.from, to: range.to }, query.filters];
+  // Filtros (17.15): a filtro over the schema field with the `channel` role
+  // shows labelled channels; while none exists the raw-code select stays as
+  // a fallback. Technical metrics are not cut by filtro (no such dimension).
+  const [filtroSelection, setFiltroSelection] = useFiltroUrlState();
+  const monitorFiltros = useSurfaceFiltros("monitor");
+  const hasChannelFiltro = (monitorFiltros.data ?? []).some((f) =>
+    (f.binding.roles ?? []).includes("channel"),
+  );
+  const query = {
+    ...toMetricsQuery({ from: range.from, to: range.to }, filters),
+    filtros: filtroSelection,
+  };
+  const key = [{ from: range.from, to: range.to }, query.filters, filtroSelection];
   const agentQuery = useQuery({
     queryKey: ["metrics", "agent", ...key],
     queryFn: () => getAgentMetrics({ data: query }),
   });
   const technicalQuery = useQuery({
-    queryKey: ["metrics", "technical", ...key],
+    queryKey: ["metrics", "technical", { from: range.from, to: range.to }, query.filters],
     queryFn: () => getTechnicalMetrics({ data: query }),
   });
   const agent = agentQuery.data;
@@ -261,14 +278,31 @@ function MonitorPage() {
           }
         />
         <FilterBar
-          activeCount={Object.values(filters).filter(Boolean).length}
-          onClear={() => setFilters({})}
+          activeCount={
+            Object.values(filters).filter(Boolean).length + countFiltroSelection(filtroSelection)
+          }
+          onClear={() => {
+            setFilters({});
+            setFiltroSelection({});
+          }}
           trailing={<RangeControl value={range} onChange={setRange} />}
         >
+          <FiltroBar
+            surface="monitor"
+            mode="single"
+            value={filtroSelection}
+            onChange={setFiltroSelection}
+            filtros={monitorFiltros.data}
+            canManage={Boolean(user?.permissions.includes("filtros"))}
+          />
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
-            dimensions={["segment", "channel", "subchannel", "amount_tier", "configuration_id"]}
+            dimensions={
+              hasChannelFiltro
+                ? ["segment", "subchannel", "amount_tier", "configuration_id"]
+                : ["segment", "channel", "subchannel", "amount_tier", "configuration_id"]
+            }
             range={{ from: range.from, to: range.to }}
             canReadObservedValues={Boolean(user?.permissions.includes("dashboard"))}
           />
@@ -412,6 +446,12 @@ function MonitorPage() {
             </TabsContent>
 
             <TabsContent value="tecnicos" className="space-y-4">
+              {countFiltroSelection(filtroSelection) > 0 && (
+                <p className="text-[12px] text-text-secondary" data-testid="tech-filtro-note">
+                  Los indicadores técnicos no se cortan por filtros: muestran todas las alertas con
+                  los demás filtros aplicados.
+                </p>
+              )}
               <TechTable
                 title="Pasos del workflow"
                 icon={<Cpu className="h-4 w-4 text-primary" />}

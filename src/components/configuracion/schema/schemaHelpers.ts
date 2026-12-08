@@ -364,6 +364,9 @@ export type FieldConsumer = { label: string; title: string };
 const CONSUMER_KIND_LABELS: Record<string, string> = {
   model: "Modelo",
   configuration: "Configuración",
+  // Filtros are bound to the field object: removing, renaming, retyping or
+  // remapping the field is refused while an active filtro uses it.
+  filtro: "Filtro",
 };
 
 /** Consumers of a field: the usage endpoint first, then the legacy impact labels. */

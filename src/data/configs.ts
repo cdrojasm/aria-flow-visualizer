@@ -57,6 +57,7 @@ export type TabKey =
   | "test"
   | "segmento"
   | "schema"
+  | "filtros"
   | "segmentoAgente"
   | "segmentoEvaluacion"
   | "optimizador";

@@ -90,6 +90,9 @@ export type ApiAlertHistoryItem = {
   fraud_reviewed_at: string | null;
   fraud_review_count: number;
   resolution_time_seconds: number | null;
+  // Filtro id -> bucket key frozen on the alert (label it with
+  // GET /filtros?surface=history).
+  filter_values?: Record<string, string>;
 };
 
 // AlertHistoryPageResponse

@@ -11,6 +11,13 @@ import {
   type DataTableColumn,
 } from "@/components/ui/DataTable";
 import { MetricsFilterBar } from "@/components/MetricsFilterBar";
+import {
+  countFiltroSelection,
+  FiltroBar,
+  filtroColumns,
+  useFiltroUrlState,
+  useSurfaceFiltros,
+} from "@/components/FiltroBar";
 import { FilterBar, PageHeader } from "@/components/PageHeader";
 import { ErrorBox, RangeControl } from "@/components/metrics/MetricsShared";
 import { initialRange, type RangeState } from "@/lib/api/metricsMapping";
@@ -248,11 +255,27 @@ function HistoricoFraudePage() {
   const queryClient = useQueryClient();
   const [range, setRange] = useState<RangeState>(() => initialRange());
   const [filters, setFilters] = useState<FilterSelection>({});
+  // Filtros (Configuración → Filtros): server-side on each alert's frozen
+  // bucket, several combine (AND), synced to the URL.
+  const [filtroSelection, setFiltroSelection] = useFiltroUrlState();
+  const historyFiltros = useSurfaceFiltros("history");
+  const tableColumns = useMemo(
+    () => [...columns, ...filtroColumns<ApiAlertHistoryItem>(historyFiltros.data ?? [])],
+    [historyFiltros.data],
+  );
   const [reviewing, setReviewing] = useState<ApiAlertHistoryItem | null>(null);
   const [auditing, setAuditing] = useState<ApiAlertHistoryItem | null>(null);
 
-  const query = toMetricsQuery({ from: range.from, to: range.to }, filters);
-  const queryKey = ["alertHistory", { from: range.from, to: range.to }, query.filters];
+  const query = {
+    ...toMetricsQuery({ from: range.from, to: range.to }, filters),
+    filtros: filtroSelection,
+  };
+  const queryKey = [
+    "alertHistory",
+    { from: range.from, to: range.to },
+    query.filters,
+    filtroSelection,
+  ];
   const history = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => collectAlertHistoryPage(query, pageParam, { minItems: PAGE_SIZE }),
@@ -325,10 +348,23 @@ function HistoricoFraudePage() {
           }
         />
         <FilterBar
-          activeCount={Object.values(filters).filter(Boolean).length}
-          onClear={() => setFilters({})}
+          activeCount={
+            Object.values(filters).filter(Boolean).length + countFiltroSelection(filtroSelection)
+          }
+          onClear={() => {
+            setFilters({});
+            setFiltroSelection({});
+          }}
           trailing={<RangeControl value={range} onChange={setRange} />}
         >
+          <FiltroBar
+            surface="history"
+            mode="multi"
+            value={filtroSelection}
+            onChange={setFiltroSelection}
+            filtros={historyFiltros.data}
+            canManage={permissions.includes("filtros")}
+          />
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
@@ -366,7 +402,7 @@ function HistoricoFraudePage() {
           itemLabel="alerta"
           rows={items}
           rowKey={(i) => i.alert_id}
-          columns={columns}
+          columns={tableColumns}
           defaultSort={{ key: "created_at", dir: "desc" }}
           searchPlaceholder="Buscar en lo cargado por alerta, evento o cliente…"
           isLoading={history.isLoading}
