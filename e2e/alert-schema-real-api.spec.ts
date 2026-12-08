@@ -637,9 +637,14 @@ test("API/UI real: alerta canónica, raw restringido, historial y exportación a
   // The in-process table prints the amount as an es-CO number (thousands "." and decimals ",").
   const inProcess = page.getByRole("table").first();
   await expect(inProcess.getByRole("columnheader", { name: /Monto/ })).toBeVisible();
-  await expect(
-    inProcess.getByRole("cell", { name: /^\d{1,3}(\.\d{3})*,\d{2}$/ }).first(),
-  ).toBeVisible();
+  // Test-run alerts no longer show here (operational lists only); this
+  // manual alert may already be finished, so the format check needs a row.
+  const emptyInProcess = inProcess.getByRole("cell", { name: /no tiene alertas en análisis/ });
+  if (!(await emptyInProcess.isVisible())) {
+    await expect(
+      inProcess.getByRole("cell", { name: /^\d{1,3}(\.\d{3})*,\d{2}$/ }).first(),
+    ).toBeVisible();
+  }
   await page.goto(`/alerta/${start.alert_id}`);
   await page.getByRole("button", { name: "Data alerta" }).click();
   await expect(page.getByText("12.345,67", { exact: true })).toBeVisible();

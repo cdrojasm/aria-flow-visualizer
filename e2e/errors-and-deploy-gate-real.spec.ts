@@ -154,8 +154,8 @@ test.describe("errores con código y candado de despliegue por versión", () => 
   test("un error de validación de la API se muestra como aviso en español", async ({ page }) => {
     await authenticatePage(page, manager);
     await page.goto("/biblioteca");
-    await page.getByRole("button", { name: "Canales", exact: true }).click();
-    await page.getByRole("button", { name: "Nuevo canal" }).click();
+    await page.getByRole("button", { name: "Segmentos", exact: true }).click();
+    await page.getByRole("button", { name: "Nuevo segmento" }).click();
     // The form has no length limit; the API allows 200 characters.
     await page.getByPlaceholder("Tarjetas").fill(`E2E canal ${suffix} `.padEnd(201, "x"));
 

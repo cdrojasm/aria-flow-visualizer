@@ -100,7 +100,9 @@ test("Cancelar una prueba en curso la detiene sin borrarla y luego Borrar la qui
 
   const cancelled = await api(request, "GET", `/test-runs/${runId}`);
   expect(cancelled.status).toBe("CANCELLED");
-  expect(cancelled.finished_at).toBeTruthy();
+  // finished_at solo viaja en el listado (el detalle no lo expone).
+  const listed = (await api(request, "GET", "/test-runs")) as Array<{ id: string; finished_at: string | null }>;
+  expect(listed.find((r) => r.id === runId)?.finished_at).toBeTruthy();
   // Ningún caso queda pendiente o en curso: no hay más llamadas al LLM.
   expect(
     cancelled.cases.filter((c: { status: string }) =>
