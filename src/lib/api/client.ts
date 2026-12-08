@@ -4,6 +4,10 @@
 // (public, see .env - never put secrets there, they ship to the browser)
 // for deploys where the API isn't reachable at the same origin (e.g.
 // GitHub Pages).
+import { ApiError } from "./errors";
+
+export { ApiError, apiErrorMessage } from "./errors";
+
 export const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
 export const ACCESS_TOKEN_KEY = "aria.auth.accessToken";
@@ -33,7 +37,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
   }
   if (!res.ok) {
-    throw new Error(`${path} -> ${res.status}: ${await res.text()}`);
+    // Message keeps the legacy "<path> -> <status>: <body>" shape; display
+    // apiErrorMessage(error) from ./errors instead of error.message.
+    throw new ApiError(path, res.status, await res.text());
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

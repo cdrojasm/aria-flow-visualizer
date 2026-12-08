@@ -10,6 +10,7 @@ import {
   type DatasetOrigin,
 } from "@/lib/api/datasets.functions";
 import { DatasetSplitContext } from "@/components/datasets/DatasetSplitContext";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 const MARK_FIELD_DATALIST_ID = "dataset-summary-mark-fields";
 
@@ -182,7 +183,7 @@ export function DatasetSummaryTab({ datasetName }: { datasetName: string }) {
       </div>
 
       {analyzeMutation.isError && (
-        <p className="text-[12px] text-danger">{(analyzeMutation.error as Error).message}</p>
+        <p className="text-[12px] text-danger">{apiErrorMessage(analyzeMutation.error)}</p>
       )}
 
       {isProcessing && (

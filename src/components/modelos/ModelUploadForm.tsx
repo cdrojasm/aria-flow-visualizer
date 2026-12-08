@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { uploadModelBundle } from "@/lib/api/backups.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 const FIELD =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-text-primary";
@@ -88,7 +89,7 @@ export function ModelUploadForm() {
           )}
           {upload.isError && (
             <span role="alert" className="text-[12px] text-danger">
-              {upload.error.message}
+              {apiErrorMessage(upload.error)}
             </span>
           )}
         </div>

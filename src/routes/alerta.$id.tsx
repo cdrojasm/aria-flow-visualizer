@@ -44,6 +44,7 @@ import {
 import { STEP_LABELS } from "@/lib/alertSteps";
 import { AUTO_CLOSE_REASON_LABELS, formatAlertAge } from "@/lib/alertAge";
 import { RESOLUTION_TAG_LABELS, type ResolutionTag } from "@/data/configs";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 export const Route = createFileRoute("/alerta/$id")({
   head: () => ({
@@ -709,7 +710,7 @@ function DatasetModal({
             />
           </div>
           {curateMutation.isError && (
-            <p className="text-[12px] text-danger">{(curateMutation.error as Error).message}</p>
+            <p className="text-[12px] text-danger">{apiErrorMessage(curateMutation.error)}</p>
           )}
         </div>
         <div className="px-5 py-4 border-t border-border flex justify-end gap-2">

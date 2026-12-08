@@ -11,6 +11,7 @@ import {
   type FieldTransform,
   type FieldTransformKind,
 } from "@/lib/api/models.functions";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 const KIND_LABELS: Record<FieldTransformKind, string> = {
   numeric: "Numérico",
@@ -373,7 +374,7 @@ export function ModelFormModal({ open, onClose }: { open: boolean; onClose: () =
 
         {createMutation.isError && (
           <p className="text-[12px] text-danger">
-            Error al crear el modelo: {(createMutation.error as Error).message}
+            Error al crear el modelo: {apiErrorMessage(createMutation.error)}
           </p>
         )}
       </div>

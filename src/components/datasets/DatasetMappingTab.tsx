@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/datasets.functions";
 import { listVariables } from "@/lib/api/variable.functions";
 import { useRole } from "@/hooks/useRole";
+import { apiErrorMessage } from "@/lib/api/errors";
 
 type Pair = { alertField: string; datasetField: string };
 
@@ -177,7 +178,7 @@ export function DatasetMappingTab({ datasetName }: { datasetName: string }) {
       )}
 
       {saveMutation.isError && (
-        <p className="text-[12px] text-danger">{(saveMutation.error as Error).message}</p>
+        <p className="text-[12px] text-danger">{apiErrorMessage(saveMutation.error)}</p>
       )}
       {saveMutation.isSuccess && !saveMutation.isPending && (
         <p className="text-[12px] text-success">Mapeo guardado.</p>
