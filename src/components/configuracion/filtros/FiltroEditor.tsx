@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { listChannelLibraryEntries } from "@/lib/api/channelLibrary.functions";
+import { CHANNEL_LIBRARY_ACTIVE_KEY, listChannelLibraryEntries } from "@/lib/api/channelLibrary.functions";
 import {
   createFiltro,
   FILTRO_KIND_LABELS,
@@ -132,7 +132,7 @@ export function FiltroEditor({
   const preview = previewQuery.data;
 
   const segmentsQuery = useQuery({
-    queryKey: ["channelLibrary"],
+    queryKey: CHANNEL_LIBRARY_ACTIVE_KEY,
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),
     enabled: open && step === 2,
   });
