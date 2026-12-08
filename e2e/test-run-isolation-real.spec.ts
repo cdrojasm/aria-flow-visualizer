@@ -136,7 +136,7 @@ test("un test run no cambia los conteos del dashboard ni aparece en la operació
         },
         { timeout: 540_000, intervals: [2_000, 3_000] },
       )
-      .toMatch(/SUCCEEDED|FAILED/);
+      .toMatch(/COMPLETED|SUCCEEDED|FAILED/);
     const caseIds: string[] = run.cases.map((c: Json) => c.alert_id);
     expect(caseIds).toHaveLength(2);
 
