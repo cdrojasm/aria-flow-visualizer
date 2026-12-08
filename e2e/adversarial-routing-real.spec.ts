@@ -83,7 +83,7 @@ for (const scenario of [
     await expect.poll(async () => {
       run = await api(request, "GET", `/test-runs/${started.test_run_id}`);
       return run.status;
-    }, { timeout: 540_000, intervals: [1000, 2000] }).toBe("SUCCEEDED");
+    }, { timeout: 540_000, intervals: [1000, 2000] }).toBe("COMPLETED");
     completedRuns.push(started.test_run_id);
     const detail = await api(request, "GET", `/test-runs/${started.test_run_id}/cases/${run.cases[0].workflow_execution_id}`);
     expect(detail.status).toBe("SUCCEEDED");

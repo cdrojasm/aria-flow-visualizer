@@ -11,6 +11,7 @@ import { CasesPanel } from "@/components/testing/CasesPanel";
 import { formatDuration } from "@/components/testing/formatDuration";
 import { RunDetailTabs } from "@/components/testing/RunDetailTabs";
 import { RunDurationSummary } from "@/components/testing/RunDurationSummary";
+import { RunResultBadge } from "@/components/testing/RunResultBadge";
 import { RefreshControl } from "@/components/RefreshControl";
 import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { getTestRun, getTestCase, type TestRunStatus } from "@/lib/api/testing.functions";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/testing/$runId")({
 const RUN_STATUS_STYLE: Record<TestRunStatus, string> = {
   PENDING: "bg-warning/10 text-warning",
   RUNNING: "bg-primary/10 text-primary",
-  SUCCEEDED: "bg-success/10 text-success",
+  COMPLETED: "bg-success/10 text-success",
   FAILED: "bg-danger/10 text-danger",
 };
 
@@ -107,6 +108,14 @@ function TestRunDetailPage() {
                 >
                   {run.status}
                 </span>
+                {run.result && (
+                  <RunResultBadge
+                    result={run.result}
+                    failed={run.failed}
+                    total={run.total}
+                    className="text-[12px] px-2.5 py-1 shrink-0"
+                  />
+                )}
               </nav>
               <p className="mt-0.5 text-[12px] text-text-secondary truncate">
                 Archivo: <span className="font-medium text-text-primary">{run.dataset_name}</span>
@@ -121,6 +130,12 @@ function TestRunDetailPage() {
                         {` · comparación con activo v${run.config.active_schema_version}`}
                       </span>
                     )}
+                </span>
+                <span className="ml-3">
+                  Muestra:{" "}
+                  <span className="font-medium text-text-primary">
+                    {run.sample_size != null ? `${run.sample_size} casos` : "dataset completo"}
+                  </span>
                 </span>
                 <span className="ml-3">
                   Configuración:{" "}

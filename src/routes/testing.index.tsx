@@ -4,6 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Loader2, ChevronRight, Database, Eye, Trash2, RotateCcw, X } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { NewTestRunPanel } from "@/components/testing/NewTestRunModal";
+import { RunResultBadge } from "@/components/testing/RunResultBadge";
+import {
+  TEST_RUN_RESULTS,
+  retryTestRunRequest,
+  startTestRunErrorMessage,
+} from "@/components/testing/testRunRetry";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
   ActionButton,
@@ -17,6 +23,7 @@ import {
   listTestRuns,
   startTestRun,
   type TestRunResponse,
+  type TestRunResult,
 } from "@/lib/api/testing.functions";
 import { listConfigurations } from "@/lib/api/configurations.functions";
 import { listScenarios, type ScenarioStatus } from "@/lib/api/eventSimulation.functions";
@@ -57,7 +64,7 @@ export const Route = createFileRoute("/testing/")({
 const STATUS_STYLE: Record<TestRunResponse["status"], string> = {
   PENDING: "bg-warning/10 text-warning",
   RUNNING: "bg-primary/10 text-primary",
-  SUCCEEDED: "bg-success/10 text-success",
+  COMPLETED: "bg-success/10 text-success",
   FAILED: "bg-danger/10 text-danger",
 };
 
@@ -157,6 +164,13 @@ function buildRunColumns(
         </span>
       ),
     },
+    {
+      key: "result",
+      label: "Resultado",
+      minWidth: 140,
+      sortValue: (run) => (run.result === null ? -1 : run.failed),
+      render: (run) => <RunResultBadge result={run.result} failed={run.failed} total={run.total} />,
+    },
   ];
 }
 
@@ -169,6 +183,7 @@ function TestingPage() {
   const [selectedRunIds, setSelectedRunIds] = useState<Set<string>>(new Set());
   const [datasetFilter, setDatasetFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<TestRunResponse["status"] | "">("");
+  const [resultFilter, setResultFilter] = useState<TestRunResult | "">("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Deep link from Configuración's "Probar configuración" button: open the
@@ -224,24 +239,11 @@ function TestingPage() {
   }
 
   // Re-dispatches a past run's exact config (prompt/model overrides,
-  // max_feedback_iterations, configuration_ref) over its full dataset -
-  // sample_size/sample_distribution aren't persisted on TestRunRecord, so a
-  // sampled original run's retry runs the whole dataset instead of
-  // reproducing the same sample.
+  // max_feedback_iterations, configuration_ref) and its sampling
+  // (sample_size/sample_distribution), so a sampled run's retry is sampled
+  // too instead of running every row of the dataset.
   const retryMutation = useMutation({
-    mutationFn: (run: TestRunResponse) =>
-      startTestRun({
-        data: {
-          name: `${run.name} (reintento)`,
-          dataset_name: run.dataset_name,
-          config: {
-            prompt_overrides: run.config.prompt_overrides,
-            model_overrides: run.config.model_overrides,
-            max_feedback_iterations: run.config.max_feedback_iterations,
-            configuration_ref: run.config.configuration_ref ?? undefined,
-          },
-        },
-      }),
+    mutationFn: (run: TestRunResponse) => startTestRun({ data: retryTestRunRequest(run) }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["testRuns"] });
       navigate({ to: "/testing/$runId", params: { runId: res.test_run_id } });
@@ -255,13 +257,14 @@ function TestingPage() {
   const filteredRuns = runs.filter(
     (run) =>
       (!datasetFilter || run.dataset_name === datasetFilter) &&
-      (!statusFilter || run.status === statusFilter),
+      (!statusFilter || run.status === statusFilter) &&
+      (!resultFilter || run.result === resultFilter),
   );
   const runColumns = useMemo(
     () => buildRunColumns(configurationsQuery.data ?? []),
     [configurationsQuery.data],
   );
-  const hasActiveFilters = !!(datasetFilter || statusFilter);
+  const hasActiveFilters = !!(datasetFilter || statusFilter || resultFilter);
 
   return (
     <DashboardLayout>
@@ -300,8 +303,8 @@ function TestingPage() {
                     </p>
                   )}
                   {retryMutation.isError && (
-                    <p className="px-5 py-2 text-[12px] text-danger">
-                      {(retryMutation.error as Error).message}
+                    <p role="alert" className="px-5 py-2 text-[12px] text-danger">
+                      {startTestRunErrorMessage(retryMutation.error)}
                     </p>
                   )}
                 </>
@@ -373,12 +376,26 @@ function TestingPage() {
                       </option>
                     ))}
                   </select>
+                  <select
+                    value={resultFilter}
+                    onChange={(e) => setResultFilter(e.target.value as TestRunResult | "")}
+                    aria-label="Filtrar por resultado"
+                    className="rounded-md border border-border px-2 h-8 text-[12px] bg-background"
+                  >
+                    <option value="">Todos los resultados</option>
+                    {TEST_RUN_RESULTS.map((result) => (
+                      <option key={result} value={result}>
+                        {result}
+                      </option>
+                    ))}
+                  </select>
                   {hasActiveFilters && (
                     <ActionButton
                       icon={<X className="h-3 w-3" />}
                       onClick={() => {
                         setDatasetFilter("");
                         setStatusFilter("");
+                        setResultFilter("");
                       }}
                     >
                       Limpiar
