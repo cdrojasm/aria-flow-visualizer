@@ -810,27 +810,35 @@ test("API real: métricas conservan versión, channel y entrypoint desde roles",
       (item: { value: string }) => item.value === "e2e-entrypoint-v2",
     ),
   ).toBeTruthy();
+  // A schema version event is its approval instant. On a reused stack the
+  // metric alert's version may have been approved days ago, so the window
+  // must reach the active version's own approval instead of assuming it
+  // happened in the last 24 h.
+  expect(versions.approved_at).toBeTruthy();
+  const eventsFrom = new Date(
+    Math.min(Date.parse(from), Date.parse(versions.approved_at) - 60_000),
+  ).toISOString();
   await useToken(page, manager.access_token);
   await page.goto("/dashboard");
   const dashboardRange = await page.locator("input[type=date]").all();
   if (dashboardRange.length >= 2) {
-    await dashboardRange[0].fill(from.slice(0, 10));
+    await dashboardRange[0].fill(eventsFrom.slice(0, 10));
     await dashboardRange[1].fill(to.slice(0, 10));
   }
   const versionEvents = await getJson(
     request,
     manager.access_token,
-    `/api/v0/metrics/version-events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    `/api/v0/metrics/version-events?from=${encodeURIComponent(eventsFrom)}&to=${encodeURIComponent(to)}`,
   );
   expect(versionEvents).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ kind: "schema", version: Number(metricSchemaVersion) }),
+      expect.objectContaining({ kind: "schema", version: Number(versions.version) }),
     ]),
   );
   await page.getByRole("tab", { name: "Histórico" }).click();
   await expect(
     page.getByTestId("dashboard-version-event").filter({
-      hasText: new RegExp(`Esquema v${metricSchemaVersion}`),
+      hasText: new RegExp(`Esquema v${versions.version}\\b`),
     }),
   ).toBeVisible();
 });

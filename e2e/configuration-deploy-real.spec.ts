@@ -49,6 +49,30 @@ async function configurationDetail(
   return response.json() as Promise<Configuration>;
 }
 
+async function selectVersion(page: Page, name: string, version: number) {
+  const configSection = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Configuraciones" }) });
+  const configPicker = configSection
+    .getByRole("button", { name: "Configuración", exact: true })
+    .locator("..");
+  await configPicker.getByRole("button", { name: "Configuración", exact: true }).click();
+  const configRow = configPicker.getByRole("button").filter({ hasText: name }).last();
+  await expect(configRow).toBeVisible();
+  await configRow.click();
+
+  const versionPicker = configSection.getByRole("button", { name: /^Versión/ }).locator("..");
+  await versionPicker.getByRole("button", { name: /^Versión/ }).click();
+  const versionRow = versionPicker
+    .getByRole("button", {
+      name: new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:v${version}`),
+    })
+    .last();
+  await expect(versionRow).toBeVisible();
+  await versionRow.click();
+  await expect(page.getByText(`${name}:v${version}`, { exact: true }).first()).toBeVisible();
+}
+
 async function restoreActiveConfiguration(
   api: APIRequestContext,
   token: string,
@@ -182,29 +206,7 @@ test("E01 real: consulta versiones y despliega una versión con aprobación", as
     await page.goto("/configuracion");
     await expect(page.getByRole("heading", { name: "Configuración del Agente" })).toBeVisible();
 
-    const configSection = page
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Configuraciones" }) });
-    const configPicker = configSection
-      .getByRole("button", { name: "Configuración", exact: true })
-      .locator("..");
-    await configPicker.getByRole("button", { name: "Configuración", exact: true }).click();
-    const configRow = configPicker.getByRole("button").filter({ hasText: target.name }).last();
-    await expect(configRow).toBeVisible();
-    await configRow.click();
-
-    const versionPicker = configSection.getByRole("button", { name: /^Versión/ }).locator("..");
-    await versionPicker.getByRole("button", { name: /^Versión/ }).click();
-    const versionRow = versionPicker
-      .getByRole("button", {
-        name: new RegExp(`${target.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:v${version}`),
-      })
-      .last();
-    await expect(versionRow).toBeVisible();
-    await versionRow.click();
-    await expect(
-      page.getByText(`${target.name}:v${version}`, { exact: true }).first(),
-    ).toBeVisible();
+    await selectVersion(page, target.name, version);
 
     await page.getByRole("button", { name: "Solicitar despliegue" }).click();
     await expect(page.getByRole("heading", { name: "Solicitar despliegue" })).toBeVisible();
@@ -277,9 +279,18 @@ test("E01 real: consulta versiones y despliega una versión con aprobación", as
       ).toBe(requestMessage);
 
       await approverPage.goto("/configuracion");
+      // The graph draws only the selected configuration's family, and this
+      // page restores the selection persisted on its first load (the previous
+      // production): select the promoted version so its node is drawn.
+      await selectVersion(approverPage, target.name, version);
       const graphView = approverPage.getByTestId("configuration-version-graph");
       await expect(graphView).toBeVisible();
-      await graphView.getByText(`${target.name} v${version}`, { exact: false }).first().click();
+      // Bounded: a missing node must fail here, not eat the test timeout
+      // and skip restoring production in `finally`.
+      await graphView
+        .getByText(`${target.name} v${version}`, { exact: false })
+        .first()
+        .click({ timeout: 15_000 });
       await expect(approverPage.getByTestId("configuration-graph-detail")).toContainText(
         `Comentario de promoción: ${requestMessage}`,
       );

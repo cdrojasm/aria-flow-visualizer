@@ -646,12 +646,15 @@ function ConfiguracionPage() {
       setSelectedVersion(activeQuery.data.version);
       return;
     }
+    // Wait for production to load: the list usually answers first, and
+    // falling back then would select (and persist) the first configuration.
+    if (activeQuery.isPending) return;
     if (configListItems.length > 0) {
       setSelectedConfigId(configListItems[0].id);
       setSelectedVersion("draft");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedConfigId, activeQuery.data, configListItems.length]);
+  }, [selectedConfigId, activeQuery.data, activeQuery.isPending, configListItems.length]);
 
   // Seed a config's draft from its latest saved version the first time it's
   // selected in a session — after that, local edits (drafts state) win.

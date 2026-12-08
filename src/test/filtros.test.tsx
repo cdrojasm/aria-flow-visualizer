@@ -35,6 +35,7 @@ vi.mock("@/lib/api/filtros.functions", async (importOriginal) => ({
   listFiltros: vi.fn(() => Promise.resolve([])),
 }));
 vi.mock("@/lib/api/channelLibrary.functions", () => ({
+  CHANNEL_LIBRARY_ACTIVE_KEY: ["channelLibrary", "active"],
   listChannelLibraryEntries: () =>
     Promise.resolve([
       { id: "1", code: "GL", name: "Banca en línea", description: "", active: true },

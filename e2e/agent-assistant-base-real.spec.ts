@@ -21,10 +21,29 @@ let originalSettings: Record<string, unknown> | undefined;
 let bootstrapToken = "";
 let originalBootstrapToken = "";
 let temporaryBootstrapToken = false;
+// Every assistant session this spec opens. Assistant sessions stay DRAFT
+// after a confirmed draft, and the backend caps open sessions per user
+// (max_sessions_per_user, 5 by default), so the spec cancels its own
+// sessions as soon as each conversation is done and again in afterAll.
+const openSessionIds = new Set<string>();
 
 async function checked(response: Awaited<ReturnType<APIRequestContext["get"]>>, label: string) {
   expect(response.ok(), `${label}: ${response.status()} ${await response.text()}`).toBeTruthy();
   return response.json();
+}
+
+async function cancelOpenSessions() {
+  if (!api || !token) return;
+  for (const sessionId of [...openSessionIds]) {
+    const response = await api
+      .post(`/api/v0/agent/sessions/${encodeURIComponent(sessionId)}/cancel`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .catch(() => undefined);
+    // 409 means the session is already terminal; either way it no longer
+    // counts against the open-session cap.
+    if (response && (response.ok() || response.status() === 409)) openSessionIds.delete(sessionId);
+  }
 }
 
 async function login(request: APIRequestContext, userEmail: string, password: string) {
@@ -90,8 +109,10 @@ async function openAssistantSession(page: Page) {
   );
   await page.getByRole("button", { name: "Nueva", exact: true }).click();
   const session = await checked(await sessionResponsePromise, "crear sesión assistant paralela");
-  await expect(page.getByLabel("Conversación")).toHaveValue(session.session_id);
-  return session.session_id as string;
+  const sessionId = session.session_id as string;
+  openSessionIds.add(sessionId);
+  await expect(page.getByLabel("Conversación")).toHaveValue(sessionId);
+  return sessionId;
 }
 
 async function sendChatPrompt(page: Page, prompt: string) {
@@ -309,6 +330,7 @@ test.beforeAll(async ({ playwright }) => {
 });
 
 test.afterAll(async () => {
+  await cancelOpenSessions();
   if (api && token) {
     const auth = { headers: { Authorization: `Bearer ${token}` } };
     if (watchlistId)
@@ -398,6 +420,7 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
   await page.getByRole("button", { name: "Nueva", exact: true }).click();
   const createdSession = await checked(await createSessionResponse, "crear sesión assistant");
   const sessionId = createdSession.session_id as string;
+  openSessionIds.add(sessionId);
   await expect(page.getByLabel("Conversación")).toHaveValue(sessionId);
   await expect(page.getByText("Contexto de página: Biblioteca")).toBeVisible();
 
@@ -454,6 +477,8 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
   const created = library.find((entry: { title: string }) => entry.title === title);
   expect(created).toBeTruthy();
   entityId = created.id as string;
+  // The first conversation is done; free its slot before the parallel ones.
+  await cancelOpenSessions();
 
   const redFlagName = `ARIA E2E Red Flag ${title}`;
   const redFlagPrompt = `Crea un red flag para el modus operandi ${entityId}. flag_type exacto red. Nombre exacto: ${redFlagName}. Descripción: indicador de suplantación digital confirmado durante validación reforzada. evolved_variables: canal y dispositivo. modus_operandi_library_ids debe contener únicamente ${entityId}.`;
@@ -502,6 +527,7 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
       confirmedBranches.push({ key: branch.key, ...result });
     } finally {
       await context.close();
+      await cancelOpenSessions();
     }
   }
   const redFlag = confirmedBranches.find((result) => result.key === "red");
@@ -578,6 +604,7 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
     );
   } finally {
     await resourceContext.close();
+    await cancelOpenSessions();
   }
   expect(channel!.draft).toMatchObject({ code: channelCode, name: channelName });
   expect(catalog!.draft).toMatchObject({ category: "event_type", value: catalogValue });
@@ -629,6 +656,7 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
     expect(proposed.draft).toMatchObject({ watchlist_id: watchlistId, values: ["999888777"] });
   } finally {
     await elementContext.close();
+    await cancelOpenSessions();
   }
   const elements = await checked(
     await api!.get(`/api/v0/watchlists/${encodeURIComponent(watchlistId)}/elements`, {
@@ -728,6 +756,7 @@ test("agent resource-drafts real: canal, catálogo y dataset vacío con aprobaci
     ).toBeTruthy();
   } finally {
     await context.close();
+    await cancelOpenSessions();
   }
 });
 
@@ -776,6 +805,7 @@ test("agent alert-schema-field real: campo del esquema como borrador con aprobac
     expect(activeAfter?.version).toBe(activeBefore?.version);
   } finally {
     await context.close();
+    await cancelOpenSessions();
     if (draftVersion !== null) {
       // Propose + reject leaves the E2E field out of any future draft.
       await api!
@@ -832,6 +862,7 @@ test("agent watchlist-element real: enmascara y restaura identificador al aproba
     expect(elements.values).toContain(value);
   } finally {
     await context.close();
+    await cancelOpenSessions();
     await api!
       .delete(`/api/v0/watchlists/${encodeURIComponent(watchlistIdForTest)}`, auth)
       .catch(() => undefined);
