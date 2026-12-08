@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   Archive,
+  Ban,
   CheckCircle2,
   Clock3,
   Download,
@@ -12,7 +14,9 @@ import {
 } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
+import { ConfirmCancelDialog } from "@/components/ui/confirm-cancel-dialog";
 import {
+  cancelBackup,
   downloadConfiguration,
   listBackups,
   requestBackup,
@@ -30,6 +34,7 @@ const STATUS: Record<BackupStatus, { label: string; className: string }> = {
   running: { label: "En curso", className: "bg-primary/10 text-primary" },
   succeeded: { label: "Completado", className: "bg-success/10 text-success" },
   failed: { label: "Fallido", className: "bg-danger/10 text-danger" },
+  cancelled: { label: "Cancelado", className: "bg-surface text-text-secondary" },
 };
 
 function dateLabel(value: string) {
@@ -67,6 +72,7 @@ function BackupRow({ backup }: { backup: BackupResponse }) {
         </p>
         {backup.error && <p className="mt-1 text-[12px] text-danger">{backup.error}</p>}
       </div>
+      {active && <CancelBackupAction backup={backup} />}
       {backup.status === "succeeded" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-text-secondary md:justify-end">
           <span>DynamoDB: {backup.dynamodb_items ?? 0} registros</span>
@@ -75,6 +81,41 @@ function BackupRow({ backup }: { backup: BackupResponse }) {
         </div>
       )}
     </article>
+  );
+}
+
+function CancelBackupAction({ backup }: { backup: BackupResponse }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const cancel = useMutation({
+    mutationFn: () => cancelBackup({ data: { backupId: backup.backup_id } }),
+    onSuccess: () => {
+      setOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["backups"] });
+    },
+  });
+  return (
+    <div className="md:justify-self-end">
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label={`Cancelar respaldo ${backup.directory}`}
+        onClick={() => setOpen(true)}
+        disabled={cancel.isPending}
+      >
+        <Ban />
+        Cancelar
+      </Button>
+      <ConfirmCancelDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Cancelar respaldo"
+        consequence="El respaldo se detiene al terminar el tramo en curso (máximo unos minutos) y queda como «Cancelado». Los archivos ya copiados quedan incompletos: no lo uses para restaurar."
+        pending={cancel.isPending}
+        error={cancel.isError ? cancel.error.message : undefined}
+        onConfirm={() => cancel.mutate()}
+      />
+    </div>
   );
 }
 

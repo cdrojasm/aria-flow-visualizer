@@ -1,7 +1,7 @@
 import { API_BASE, accessToken, apiFetch } from "./client";
 import type { ModelResponse } from "./models.functions";
 
-export type BackupStatus = "queued" | "running" | "succeeded" | "failed";
+export type BackupStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 export type BackupResponse = {
   backup_id: string;
@@ -22,6 +22,13 @@ export function listBackups(): Promise<BackupResponse[]> {
 
 export function requestBackup(): Promise<BackupResponse> {
   return apiFetch("/api/v0/backups", { method: "POST" });
+}
+
+// Stops a queued/running backup: it ends after the slice in progress.
+export function cancelBackup({ data }: { data: { backupId: string } }): Promise<BackupResponse> {
+  return apiFetch(`/api/v0/backups/${encodeURIComponent(data.backupId)}/cancel`, {
+    method: "POST",
+  });
 }
 
 // Multipart upload: bypasses apiFetch's forced JSON Content-Type so the

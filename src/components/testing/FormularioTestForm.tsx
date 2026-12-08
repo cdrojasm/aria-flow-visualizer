@@ -53,6 +53,7 @@ const STATUS_STYLE: Record<AsyncOperationStatus, string> = {
   RUNNING: "text-primary",
   SUCCEEDED: "text-success",
   FAILED: "text-danger",
+  CANCELLED: "text-text-secondary",
 };
 
 function AlertTestStatus({

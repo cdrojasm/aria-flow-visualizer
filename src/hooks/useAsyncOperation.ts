@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { getAsyncOperation } from "@/lib/api/asyncOperations.functions";
 
-const DONE = new Set(["SUCCEEDED", "FAILED"]);
+const DONE = new Set(["SUCCEEDED", "FAILED", "CANCELLED"]);
 
 export function useAsyncOperation(operationId: string | null) {
   return useQuery({
