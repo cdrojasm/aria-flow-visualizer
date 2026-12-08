@@ -83,7 +83,7 @@ export type AlertSchemaPresence = {
 };
 
 export type AlertSchemaUsageConsumer = {
-  kind: "model" | "configuration";
+  kind: "model" | "configuration" | "filtro";
   name: string;
   ref: string;
 };
