@@ -59,7 +59,7 @@
     <div><figure class="browser" data-src="screenshots/config-segmento.webp" data-url="/configuracion"></figure>
       <div class="cap"><span class="pill b">Channel Manager</span> Configuración · Segmento</div></div>
   </div>
-  <aside class="notes"><p>Demostración: en una configuración de prueba, crear un segmento con dos condiciones. «Sin condiciones: el segmento no filtra» significa que recibe todo lo del canal. El filtro no admite monto ni hora: esos criterios van en las rúbricas o en las reglas deterministas de cada etapa.</p></aside>
+  <aside class="notes"><p>Demostración: en una configuración de prueba, crear un segmento con dos condiciones. «Sin condiciones: el segmento no filtra» significa que recibe todo lo del canal. El filtro no admite monto ni hora: esos criterios van en las rúbricas o en las reglas deterministas de cada etapa. Para la segunda condición usar «regla disparada» con una regla de pagos (p. ej. CUSTOMER - Score1000PSE; el catálogo no trae una llamada «transferencias»). La versión en producción es de solo lectura: pulsar «Crear nueva versión basada en…» y, al terminar la demo, «Restaurar cambios» sin guardar.</p></aside>
 </section>
 
 <section class="slide">
@@ -139,13 +139,13 @@
       <h2>Pegue, revise, confirme</h2>
       <div class="flow" style="flex-direction:column;gap:1vh">
         <div class="step"><span class="n">1</span><div class="t">Describir</div><div class="d">«Crea un modus operandi a partir de este reporte».</div></div>
-        <div class="step"><span class="n">2</span><div class="t">Borrador</div><div class="d">Uno o varios ítems y puntos por completar.</div></div>
+        <div class="step"><span class="n">2</span><div class="t">Borrador</div><div class="d">Botón «Crear borrador de…» en la respuesta del asistente; luego «Ver detalle» y «Aprobar».</div></div>
         <div class="step hl"><span class="n">3</span><div class="t">Confirmar</div><div class="d">Nada se aplica sin su confirmación.</div></div>
       </div>
       <div class="warn"><span class="k">Cuidado</span>No pegue datos personales de clientes.</div>
     </div>
   </div>
-  <aside class="notes"><p>Se abre con el botón flotante «Asistente ARIA». Sirve para entradas de biblioteca, borradores de features y configuraciones con varios ítems. También avisa cuando una sesión del optimizador necesita atención.</p></aside>
+  <aside class="notes"><p>Se abre con el botón flotante «Asistente ARIA». Sirve para entradas de biblioteca, borradores de features y configuraciones con varios ítems. También avisa cuando una sesión del optimizador necesita atención. Los botones «Crear borrador de …» aparecen en la respuesta del asistente; al generar el borrador quedan «Ver detalle» y «Aprobar» en el mismo mensaje. Conviene enviar en un solo mensaje título, narrativa, taxonomía por nombre, estrategia, resolución y respaldos: el borrador sale «Verificado» y «Aprobar» abre el diálogo de confirmación con contenido y diff. Si falta algo, «Aprobar» queda deshabilitado y el detalle muestra «Puntos por completar».</p></aside>
 </section>
 
 <section class="slide">
@@ -163,7 +163,7 @@
     <div><figure class="browser" data-src="screenshots/modelos.webp" data-url="/modelos"></figure>
       <div class="cap"><span class="pill b">Channel Manager</span> Modelos · Catálogo y resultados</div></div>
   </div>
-  <aside class="notes"><p>Preguntas del Channel Manager: ¿con qué datos se entrenó?, ¿mejora en mis segmentos?, ¿el contrato coincide con el esquema vigente?</p></aside>
+  <aside class="notes"><p>Preguntas del Channel Manager: ¿con qué datos se entrenó?, ¿mejora en mis segmentos?, ¿el contrato coincide con el esquema vigente? En el ambiente de capacitación: capacitacion-xgb-base (activo, ROC-AUC 0,681 · F1 0,649) y capacitacion-xgb-biocatch (candidato, 0,706 · 0,644); el seed agrega un sufijo con el contenido del dataset al nombre.</p></aside>
 </section>
 
 <section class="slide" data-section="Operación">
@@ -183,7 +183,7 @@
     <div><figure class="browser" data-src="screenshots/config-operacion.webp" data-url="/configuracion"></figure>
       <div class="cap"><span class="pill v">Manager</span> Configuración · Operación (inmediata)</div></div>
   </div>
-  <aside class="notes"><p>Con la llave en 0 % ARIA no procesa producción ni simulador; en 100 % las procesa todas. Agente apagado salta producción y simulador pero sí procesa ejecuciones únicas y lotes CSV. También aquí: descarte de cola, maduración, muestreo de evaluación y tramos de monto. Todo con historial.</p></aside>
+  <aside class="notes"><p>Con la llave en 0 % ARIA no procesa producción ni simulador; en 100 % las procesa todas. Agente apagado salta producción y simulador pero sí procesa ejecuciones únicas y lotes CSV. También aquí: descarte de cola, maduración, muestreo de evaluación y tramos de monto. Todo con historial. El historial registra fecha, usuario y qué bloque cambió («Matriz de analistas: (editado) → (editado)») pero no los valores: narrar qué horas cambiaron y de cuánto a cuánto. En la demo: horas 0–5 de 3 a 1, «Guardar y aplicar» una sola vez, y revertir a 3.</p></aside>
 </section>
 
 <section class="slide">
@@ -208,9 +208,10 @@
       <div class="eyebrow">Manager · aprobaciones</div>
       <h2>Qué revisar antes de aprobar</h2>
       <div class="card"><ol><li>¿Hay un test corrido con esta versión?</li><li>¿La vista previa muestra solo lo esperado?</li><li>¿El motivo explica problema y evidencia?</li><li>¿La fecha de migración es razonable?</li><li>¿Quien solicita es otra persona?</li></ol></div>
+      <div class="warn"><span class="k">Cuidado</span>«Aprobar y desplegar» aprueba al instante, sin confirmación.</div>
     </div>
   </div>
-  <aside class="notes"><p>Aprobar no es un trámite: si falta evidencia, se devuelve diciendo qué falta. Otras facultades: habilitar segmentos, aprobar el esquema, aprobar releases, respaldar y revertir.</p></aside>
+  <aside class="notes"><p>Aprobar no es un trámite: si falta evidencia, se devuelve diciendo qué falta. Otras facultades: habilitar segmentos, aprobar el esquema, aprobar releases, respaldar y revertir. Dónde se mira cada punto: (1) Grafo de versiones, la v2 figura «Probada»; (2) «Solicitar despliegue» muestra los cambios frente a producción; (3) el texto de la solicitud; (4) General → Ventana de migración de configuración; (5) columna Solicitante. En la demo no se aprueba la solicitud: el botón aplica de inmediato y deja la v2 en producción.</p></aside>
 </section>
 
 <section class="slide">
@@ -225,7 +226,7 @@
     <div><figure class="browser" data-src="screenshots/monitor-area.webp" data-url="/monitor"></figure>
       <div class="cap"><span class="pill b">Channel Manager</span> Monitor · Indicadores de área</div></div>
   </div>
-  <aside class="notes"><p>Error común: reaccionar a un indicador inmaduro. Otro: atribuir un cambio a la versión equivocada; los eventos de versión en las series ayudan.</p></aside>
+  <aside class="notes"><p>Error común: reaccionar a un indicador inmaduro. Otro: atribuir un cambio a la versión equivocada; los eventos de versión en las series ayudan. Con rango Mes y segmento Canales digitales: procesado por ARIA 73,8 %, tiempo medio de resolución 55,2 s, fraude no detectado 10,9 % y falsos positivos 1,1 % (en maduración).</p></aside>
 </section>
 
 <section class="slide" data-section="Práctica">
