@@ -247,15 +247,23 @@ function stepSkipsWhenInputMissing(
     .slice(0, stepIndex)
     .some((s) => s.enabled !== false && s.operation === "fill_missing");
 }
-function fixtureFor(fields: string[]): Record<string, unknown>[] {
+export function fixtureFor(fields: string[]): Record<string, unknown>[] {
   const row: Record<string, unknown> = {};
   for (const field of fields) {
     const parts = field.replace(/^\$\./, "").split(".").filter(Boolean);
     let target = row;
     for (const part of parts.slice(0, -1)) {
-      target = (target[part] ??= {}) as Record<string, unknown>;
+      // A parent already seeded as a sample string (e.g. `alertas_json`) must
+      // become an object when a child path (`alertas_json.total_alertas`) exists.
+      const current = target[part];
+      if (!current || typeof current !== "object") target[part] = {};
+      target = target[part] as Record<string, unknown>;
     }
-    if (parts.length) target[parts.at(-1)!] = `Ejemplo ${field}`;
+    if (parts.length) {
+      const last = parts.at(-1)!;
+      const existing = target[last];
+      if (!existing || typeof existing !== "object") target[last] = `Ejemplo ${field}`;
+    }
   }
   return [row, { ...row }, { ...row }];
 }
@@ -573,6 +581,12 @@ export function FeatureRecipeWorkspace({
         ? rawValue.recipes.map((recipe) => ({
             ...recipe,
             steps: Array.isArray(recipe.steps) ? recipe.steps : [],
+            // `missing` is optional in stored recipes; the backend defaults it
+            // to {"policy": "missing"} (domain/models/feature_recipe.py).
+            missing:
+              recipe.missing && typeof recipe.missing === "object"
+                ? recipe.missing
+                : { policy: "missing" as const },
           }))
         : [],
     }),

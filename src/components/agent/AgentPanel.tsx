@@ -87,6 +87,20 @@ type DraftRequest = {
   sourceMessageContent?: string;
 };
 
+function draftActionLabel(kind: string) {
+  if (kind === "watchlist_element") return "elementos de watchlist";
+  if (kind === "alert_schema_field") return "campo del esquema";
+  if (kind === "dataset_empty") return "dataset vacío";
+  if (kind === "catalog_entry") return "catálogo de configuración";
+  if (kind === "channel") return "segmento";
+  if (kind === "modus_operandi") return "modus operandi";
+  if (kind === "similar_case") return "caso similar";
+  if (kind === "taxonomy") return "taxonomía";
+  if (kind === "feature") return "features del modelo";
+  if (kind === "configuration") return "cambios de configuración";
+  return kind;
+}
+
 function draftTitle(kind: DraftKind, content?: Record<string, unknown>) {
   if (kind === "modus_operandi") return "modus operandi";
   if (kind === "similar_case") return "caso similar";
@@ -174,18 +188,22 @@ export function AgentPanel({
   const [pending, setPending] = useState<PendingMessage[]>([]);
   // Turns the API stored (202) whose reply the worker has not written yet.
   const [awaiting, setAwaiting] = useState<string[]>([]);
-  const [lastUserMessage, setLastUserMessage] = useState<AgentMessage | null>(null);
-  const [lastUserMessageSource, setLastUserMessageSource] = useState("");
+  const [sentUserMessage, setLastUserMessage] = useState<AgentMessage | null>(null);
+  const [sentUserSource, setLastUserMessageSource] = useState("");
   const [draft, setDraft] = useState<AgentLibraryDraft | null>(null);
   const [draftKind, setDraftKind] = useState<DraftKind>("modus_operandi");
   const [operation, setOperation] = useState<"create" | "update" | "add_elements">("create");
   const [targetId, setTargetId] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [draftDrawerOpen, setDraftDrawerOpen] = useState(false);
+  // Which user message the open draft came from, and which one already got applied.
+  const [draftSourceId, setDraftSourceId] = useState("");
+  const [appliedSourceId, setAppliedSourceId] = useState("");
   // Feature / configuration drafts carry many items, each confirmed on its own.
   const [multiDraft, setMultiDraft] = useState<MultiItemDraft | null>(null);
   const [multiDraftOpen, setMultiDraftOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [okNotice, setOkNotice] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const launcher = useDraggablePosition("agent-launcher", {
     right: 24,
@@ -354,6 +372,7 @@ export function AgentPanel({
     const content = retry?.content ?? composer.trim();
     if (!content || content.length > MESSAGE_LIMIT) return;
     const id = retry?.id ?? newClientMessageId();
+    setOkNotice("");
     if (!retry) {
       setPending((items) => [...items, { id, content, failed: false }]);
       setComposer("");
@@ -445,6 +464,7 @@ export function AgentPanel({
       );
     },
     onSuccess: (result, variables) => {
+      setDraftSourceId(variables.clientMessageId);
       if (variables.kind === "feature" || variables.kind === "configuration") {
         setMultiDraft(result as MultiItemDraft);
         setMultiDraftOpen(true);
@@ -507,12 +527,18 @@ export function AgentPanel({
     },
     onSuccess: async () => {
       setConfirmOpen(false);
-      setNotice(`El ${draftTitle(draftKind)} se confirmó y ya está en la Biblioteca.`);
+      setAppliedSourceId(draftSourceId);
+      setNotice("");
+      setOkNotice(`Se confirmó ${draftTitle(draftKind)} y ya está en la Biblioteca.`);
       setDraft(null);
       setDraftDrawerOpen(false);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["modusOperandiEntries"] }),
         queryClient.invalidateQueries({ queryKey: ["libraryModusOperandi"] }),
+        queryClient.invalidateQueries({ queryKey: ["libraryTaxonomies"] }),
+        queryClient.invalidateQueries({ queryKey: ["libraryFlags"] }),
+        queryClient.invalidateQueries({ queryKey: ["librarySimilarCases"] }),
+        queryClient.invalidateQueries({ queryKey: ["taxonomyEntries"] }),
         queryClient.invalidateQueries({ queryKey: ["flagEntries"] }),
         queryClient.invalidateQueries({ queryKey: ["similarCaseEntries"] }),
         queryClient.invalidateQueries({ queryKey: ["watchlists"] }),
@@ -560,6 +586,51 @@ export function AgentPanel({
     draft &&
     draft.verifications.length &&
     draft.verifications.every((check) => check.status === "PASS"),
+  );
+  // The turn can still be in flight (POST pending) while its reply is already
+  // listed, so the last user message comes from the list, not the mutation state.
+  const listedUserMessage =
+    [...(messages ?? [])].reverse().find((message) => message.role === "user") ?? null;
+  const lastUserMessage = listedUserMessage ?? sentUserMessage;
+  const lastUserMessageSource =
+    sentUserMessage && sentUserMessage.client_message_id === lastUserMessage?.client_message_id
+      ? sentUserSource
+      : (lastUserMessage?.content ?? "");
+  const lastTurnId = lastUserMessage?.client_message_id ?? "";
+  const answeredTurn = displayedMessages.some(
+    (message) => message.client_message_id === `${lastTurnId}:assistant` && !message.error_code,
+  );
+  const isMultiKind = draftKind === "feature" || draftKind === "configuration";
+  const draftFollowsLastTurn = Boolean(lastTurnId) && draftSourceId === lastTurnId;
+  const turnHasMulti = draftFollowsLastTurn && isMultiKind && Boolean(multiDraft);
+  const turnHasSingle = draftFollowsLastTurn && !isMultiKind && Boolean(draft && draftItem);
+  const turnApplied = Boolean(lastTurnId) && appliedSourceId === lastTurnId;
+  const createButtons = (message: AgentMessage, tone: "user" | "assistant") => (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {(draftActionsQuery.data ?? []).map(({ action_id: kind }) => {
+        const label = draftActionLabel(kind);
+        return (
+          <button
+            key={kind}
+            type="button"
+            onClick={() => startDraft(kind, message)}
+            disabled={
+              draftMutation.isPending || (kind === "watchlist_element" && !lastUserMessageSource)
+            }
+            aria-label={`Crear borrador de ${label} desde este mensaje`}
+            className={
+              tone === "user"
+                ? "rounded border border-white/40 px-1.5 py-0.5 text-[11px] hover:bg-white/10 disabled:opacity-50"
+                : "rounded border border-primary/30 px-1.5 py-0.5 text-[11px] text-primary hover:bg-primary/5 disabled:opacity-50"
+            }
+          >
+            {draftMutation.isPending && draftKind === kind
+              ? "Preparando borrador…"
+              : `Crear borrador de ${label}`}
+          </button>
+        );
+      })}
+    </div>
   );
   const waitingForUser = currentSession?.status === "WAITING_USER";
   const optimizerAttention = sessions.filter(
@@ -758,47 +829,61 @@ export function AgentPanel({
                       </div>
                     )}
                     {message.role === "user" &&
-                      lastUserMessage?.client_message_id === message.client_message_id && (
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {(draftActionsQuery.data ?? []).map(({ action_id: kind }) => {
-                            const label =
-                              kind === "watchlist_element"
-                                ? "elementos de watchlist"
-                                : kind === "alert_schema_field"
-                                  ? "campo del esquema"
-                                  : kind === "dataset_empty"
-                                    ? "dataset vacío"
-                                    : kind === "catalog_entry"
-                                      ? "catálogo de configuración"
-                                      : kind === "channel"
-                                        ? "segmento"
-                                        : kind === "modus_operandi"
-                                          ? "modus operandi"
-                                          : kind === "similar_case"
-                                            ? "caso similar"
-                                            : kind === "taxonomy"
-                                              ? "taxonomía"
-                                              : kind === "feature" || kind === "configuration"
-                                                ? draftTitle(kind)
-                                                : kind;
-                            return (
+                      lastUserMessage?.client_message_id === message.client_message_id &&
+                      !answeredTurn &&
+                      createButtons(message, "user")}
+                    {message.role !== "user" &&
+                      lastUserMessage &&
+                      !message.error_code &&
+                      message.client_message_id === `${lastTurnId}:assistant` && (
+                        <div className="mt-1.5 border-t border-border pt-1.5">
+                          {turnApplied ? (
+                            <p className="text-[11px] font-semibold text-primary">
+                              ✓ Aprobado y aplicado en la Biblioteca.
+                            </p>
+                          ) : turnHasSingle ? (
+                            <div className="flex flex-wrap items-center gap-1">
                               <button
-                                key={kind}
                                 type="button"
-                                onClick={() => startDraft(kind, message)}
-                                disabled={
-                                  draftMutation.isPending ||
-                                  (kind === "watchlist_element" && !lastUserMessageSource)
-                                }
-                                aria-label={`Crear borrador de ${label} desde este mensaje`}
-                                className="rounded border border-white/40 px-1.5 py-0.5 text-[11px] hover:bg-white/10 disabled:opacity-50"
+                                onClick={() => setDraftDrawerOpen(true)}
+                                aria-label="Ver detalle de la propuesta"
+                                className="rounded border border-primary/30 px-2 py-0.5 text-[11px] text-primary hover:bg-primary/5"
                               >
-                                {draftMutation.isPending && draftKind === kind
-                                  ? "Preparando borrador…"
-                                  : `Crear borrador de ${label}`}
+                                Ver detalle
                               </button>
-                            );
-                          })}
+                              <button
+                                type="button"
+                                onClick={() => setConfirmOpen(true)}
+                                disabled={!checksPass || confirmMutation.isPending}
+                                aria-label="Aprobar propuesta"
+                                title={
+                                  checksPass
+                                    ? "Muestra el contenido y el diff para confirmar"
+                                    : "Hay validaciones pendientes: abre el detalle"
+                                }
+                                className="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold text-white disabled:opacity-50"
+                              >
+                                Aprobar
+                              </button>
+                              {!checksPass && (
+                                <span className="text-[11px] text-text-secondary">
+                                  Faltan datos: pide el ajuste en el chat y crea el borrador de
+                                  nuevo.
+                                </span>
+                              )}
+                            </div>
+                          ) : turnHasMulti ? (
+                            <button
+                              type="button"
+                              onClick={() => setMultiDraftOpen(true)}
+                              aria-label="Ver detalle y aprobar la propuesta"
+                              className="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold text-white"
+                            >
+                              Ver detalle y aprobar
+                            </button>
+                          ) : (
+                            createButtons(lastUserMessage, "assistant")
+                          )}
                         </div>
                       )}
                   </article>
@@ -862,7 +947,7 @@ export function AgentPanel({
                 </div>
               </details>
             )}
-            {draft && draftItem && (
+            {draft && draftItem && !answeredTurn && (
               <button
                 type="button"
                 onClick={() => setDraftDrawerOpen(true)}
@@ -882,6 +967,14 @@ export function AgentPanel({
             <div ref={endRef} />
           </div>
 
+          {okNotice && !notice && (
+            <div
+              role="status"
+              className="mx-3 mt-1 rounded-md bg-primary/10 px-2.5 py-1.5 text-xs text-primary"
+            >
+              {okNotice}
+            </div>
+          )}
           {notice && (
             <div
               role="alert"
