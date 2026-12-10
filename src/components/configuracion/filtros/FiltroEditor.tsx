@@ -289,22 +289,24 @@ export function FiltroEditor({
                 No hay un esquema activo con campos.
               </p>
             )}
-            <select
-              aria-label="Campo del esquema"
-              className={`w-full ${INPUT}`}
-              value={draft.fieldId}
-              onChange={(e) =>
-                patch({ fieldId: e.target.value, kind: null, buckets: [], categories: [] })
-              }
-            >
-              <option value="">Elige un campo…</option>
-              {fields.map((f) => (
-                <option key={f.field_id} value={f.field_id} disabled={!f.kinds.length}>
-                  {f.field} · {f.type}
-                  {f.reason ? ` — no disponible: ${f.reason}` : ""}
-                </option>
-              ))}
-            </select>
+            <Field label="Campo del esquema">
+              <select
+                aria-label="Campo del esquema"
+                className={`w-full ${INPUT}`}
+                value={draft.fieldId}
+                onChange={(e) =>
+                  patch({ fieldId: e.target.value, kind: null, buckets: [], categories: [] })
+                }
+              >
+                <option value="">Elige un campo…</option>
+                {fields.map((f) => (
+                  <option key={f.field_id} value={f.field_id} disabled={!f.kinds.length}>
+                    {f.field} · {f.type}
+                    {f.reason ? ` — no disponible: ${f.reason}` : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
             {field && (
               <p className="text-[12px] text-text-secondary">
                 Campo «{field.field}» ({field.type}) del esquema v{field.schema_version}. El filtro
