@@ -118,6 +118,7 @@ export function SegmentAgentSection({
   segmentLabel,
   selectedStage,
   onStageChange,
+  canSelectModels = true,
 }: {
   value: SegmentAgentConfig;
   onChange: (patch: Partial<SegmentAgentConfig>) => void;
@@ -127,6 +128,7 @@ export function SegmentAgentSection({
   segmentLabel?: string;
   selectedStage?: AgentSubTab;
   onStageChange?: (stage: AgentSubTab) => void;
+  canSelectModels?: boolean;
 }) {
   const [localSubtab, setLocalSubtab] = useState<AgentSubTab>("deterministic");
   const subtab = selectedStage ?? localSubtab;
@@ -165,7 +167,7 @@ export function SegmentAgentSection({
   const stageElements = [STAGE_ELEMENT[subtab], ...(STAGE_SUPPORT_ELEMENTS[subtab] ?? [])].filter(
     (element): element is string => Boolean(element),
   );
-  const modelControls: ReactNode = stageElements.length > 0 && (
+  const modelControls: ReactNode = canSelectModels && stageElements.length > 0 && (
     <div className="mb-4 flex flex-wrap gap-2" data-testid="stage-models">
       {stageElements.map((element) => (
         <LlmElementSelect
@@ -247,13 +249,17 @@ export function SegmentAgentSection({
             .filter((r) => r.enabled)
             .map((r) => r.name)}
           disabled={disabled}
-          model={{
-            value: value.llmSelection?.profiling,
-            inherited: versionLlmSelection.profiling,
-            scope: `Solo para el segmento ${segmentLabel ?? ""}`.trim(),
-            onChange: (name) =>
-              onChange({ llmSelection: { ...(value.llmSelection ?? {}), profiling: name } }),
-          }}
+          model={
+            canSelectModels
+              ? {
+                  value: value.llmSelection?.profiling,
+                  inherited: versionLlmSelection.profiling,
+                  scope: `Solo para el segmento ${segmentLabel ?? ""}`.trim(),
+                  onChange: (name) =>
+                    onChange({ llmSelection: { ...(value.llmSelection ?? {}), profiling: name } }),
+                }
+              : undefined
+          }
         />
       )}
       {subtab === "detector" && (

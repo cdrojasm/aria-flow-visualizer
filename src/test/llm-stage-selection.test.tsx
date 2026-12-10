@@ -49,9 +49,11 @@ function segment(order: number, enabled = true): SegmentSettings {
 function Harness({
   evaluation = false,
   inactiveSegment = false,
+  canSelectModels = true,
 }: {
   evaluation?: boolean;
   inactiveSegment?: boolean;
+  canSelectModels?: boolean;
 }) {
   const [segments, setSegments] = useState<Record<string, SegmentSettings>>({
     digital: segment(0, !inactiveSegment),
@@ -68,6 +70,7 @@ function Harness({
         }
         channelLabels={{ digital: "Canales digitales", tarjetas: "Tarjetas" }}
         versionLlmSelection={version}
+        canSelectModels={canSelectModels}
       />
       <output data-testid="state">
         {JSON.stringify({
@@ -146,6 +149,19 @@ describe("model of language next to each stage", () => {
       "true",
     );
     expect(screen.getByTestId("pipeline-stage-executor")).toHaveTextContent("Desactivado");
+  });
+
+  it("hides stage model choices from a channel manager without changing saved choices", async () => {
+    const user = userEvent.setup();
+    render(<Harness canSelectModels={false} />);
+    expect(screen.queryByTestId("stage-models")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("llm-select-optimizer")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("pipeline-stage-detector"));
+    expect(screen.queryByTestId("stage-models")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("llm-select-detector")).not.toBeInTheDocument();
+    expect(state().digital).not.toHaveProperty("detector");
+    await user.click(screen.getByTestId("pipeline-stage-profiling"));
+    expect(screen.queryByTestId("llm-select-profiling-usuario")).not.toBeInTheDocument();
   });
 
   it("shows the profiling model next to the prompt mode, only for LLM prompts", async () => {

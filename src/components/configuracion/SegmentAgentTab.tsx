@@ -18,11 +18,14 @@ export function SegmentAgentTab({
   channelLabels,
   disabled,
   versionLlmSelection = {},
+  canSelectModels = true,
 }: {
   value: Record<SegmentCode, SegmentSettings>;
   onChange: (code: SegmentCode, patch: Partial<SegmentSettings>) => void;
   channelLabels: Record<string, string>;
   disabled?: boolean;
+  /** Global model choices are only visible to manager and release manager. */
+  canSelectModels?: boolean;
   /** The version's general.llm_selection: what an empty segment choice inherits. */
   versionLlmSelection?: Record<string, string | null>;
 }) {
@@ -70,6 +73,7 @@ export function SegmentAgentTab({
         onChange={(patch) => onChange(selected, { agent: { ...segment.agent, ...patch } })}
         disabled={disabled}
         versionLlmSelection={versionLlmSelection}
+        canSelectModels={canSelectModels}
         segmentLabel={channelLabels[selected] ?? selected}
         selectedStage={selectedStage}
         onStageChange={setSelectedStage}
