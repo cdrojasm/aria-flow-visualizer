@@ -457,7 +457,7 @@ export function VectorStoreInstancePicker({
   return (
     <Field
       label="Vector store"
-      hint="La configuración fija una generación concreta. Solo cambia producción cuando se aprueba su despliegue."
+      hint="La configuración fija un índice concreto. Solo cambia producción cuando se aprueba su despliegue."
     >
       <select
         value={instanceId ?? ""}
@@ -485,23 +485,26 @@ export function VectorStoreInstancePicker({
       )}
       {instanceId && onGenerationChange && (
         <label className="mt-2 block text-[11px] text-text-secondary">
-          Generación de Vector Store
-          <select aria-label="Generación de Vector Store" value={generation ?? ""}
+          Índice construido
+          <select aria-label="Índice construido" value={generation ?? ""}
             disabled={disabled} onChange={event => onGenerationChange(event.target.value ? Number(event.target.value) : null)}
             className="mt-1 w-full h-9 rounded-md border border-border px-3 text-[13px] bg-background">
-            <option value="">Construir al guardar</option>
+            <option value="">Construir índice al guardar</option>
             {(generations.data ?? []).filter(g => g.status === "ready").map(g => (
-              <option key={g.generation} value={g.generation}>Generación {g.generation}{g.in_production ? " · En producción" : ""}</option>
+              <option key={g.generation} value={g.generation}>Índice {g.generation}{g.in_production ? " · En producción" : ""}</option>
             ))}
             {generation != null && !(generations.data ?? []).some(g => g.generation === generation && g.status === "ready") && (
-              <option value={generation}>Generación {generation} · no disponible</option>
+              <option value={generation}>Índice {generation} · no disponible</option>
             )}
           </select>
+          <span className="mt-1 block text-[11px] text-text-secondary">
+            Carga inmutable de los documentos asociados a esta configuración de la instancia.
+          </span>
         </label>
       )}
       {selected && selected.latestGeneration == null && (
         <p className="mt-1.5 text-[11px] text-text-secondary">
-          Al guardar se construirá una generación con los documentos de esta instancia. Producción mantiene su generación actual.
+          Al guardar se construirá un índice con los documentos de esta instancia. Producción mantiene su índice actual.
         </p>
       )}
     </Field>
