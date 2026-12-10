@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDraggablePosition } from "@/hooks/useDraggablePosition";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AgentActivity, type ActivityStep } from "./AgentActivity";
+import { ModusOperandiEditor } from "./ModusOperandiEditor";
+import { inferDraftKind } from "./draft-intent";
 import {
   Bot,
   GripVertical,
@@ -21,6 +24,8 @@ import { MultiItemDraftDrawer, type MultiItemDraft } from "./MultiItemDraftDrawe
 import {
   changeAgentInsight,
   confirmFlagDraft,
+  amendModusOperandiDraft,
+  listAgentTurnSteps,
   confirmModusOperandiDraft,
   confirmSimilarCaseDraft,
   confirmTaxonomyDraft,
@@ -204,6 +209,9 @@ export function AgentPanel({
   const [multiDraftOpen, setMultiDraftOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [okNotice, setOkNotice] = useState("");
+  // Start of the turn / draft in flight, for the activity clock.
+  const [turnStartedAt, setTurnStartedAt] = useState<number | null>(null);
+  const [draftStartedAt, setDraftStartedAt] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const launcher = useDraggablePosition("agent-launcher", {
     right: 24,
@@ -257,6 +265,13 @@ export function AgentPanel({
   useEffect(() => {
     if (unanswered.length !== awaiting.length) setAwaiting(unanswered);
   }, [unanswered, awaiting.length]);
+  const turnId = unanswered[0] ?? "";
+  const stepsQuery = useQuery({
+    queryKey: ["agentTurnSteps", activeSessionId, turnId],
+    queryFn: () => listAgentTurnSteps(activeSessionId, turnId),
+    enabled: open && Boolean(activeSessionId) && Boolean(turnId),
+    refetchInterval: 1_500,
+  });
   const insightsQuery = useQuery({
     queryKey: ["agentInsights", activeSessionId],
     queryFn: () => listAgentInsights(activeSessionId),
@@ -288,6 +303,22 @@ export function AgentPanel({
     queryKey: ["taxonomyEntries", false],
     queryFn: () => listTaxonomyLibraryEntries({ data: { activeOnly: false } }),
     enabled: open && draftKind === "taxonomy" && operation === "update",
+  });
+  const taxonomyChoicesQuery = useQuery({
+    queryKey: ["taxonomyEntries", true],
+    queryFn: () => listTaxonomyLibraryEntries({ data: { activeOnly: true } }),
+    enabled: open && draftKind === "modus_operandi" && Boolean(draft),
+  });
+  const amendMutation = useMutation({
+    mutationFn: (changes: Record<string, unknown>) => {
+      const item = draft?.content.items?.[0];
+      if (!draft || !item) throw new Error("DRAFT_NOT_FOUND");
+      return amendModusOperandiDraft(activeSessionId, draft.package_id, item.item_id, changes);
+    },
+    onSuccess: (result) => {
+      setDraft(result);
+      setNotice("");
+    },
   });
   const watchlistQuery = useQuery({
     queryKey: ["watchlists", false],
@@ -352,6 +383,10 @@ export function AgentPanel({
           return [...merged.values()].sort((left, right) => left.seq - right.seq);
         },
       );
+      // Default behaviour: a creation request produces its draft in the same step.
+      const intended = inferDraftKind(variables.content);
+      if (intended && (draftActionsQuery.data ?? []).some((a) => a.action_id === intended))
+        startDraft(intended, turn.user_message);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["agentMessages", activeSessionId] }),
         queryClient.invalidateQueries({ queryKey: ["agentInsights", activeSessionId] }),
@@ -373,6 +408,12 @@ export function AgentPanel({
     if (!content || content.length > MESSAGE_LIMIT) return;
     const id = retry?.id ?? newClientMessageId();
     setOkNotice("");
+    setTurnStartedAt(Date.now());
+    setDraft(null);
+    setMultiDraft(null);
+    setDraftDrawerOpen(false);
+    setMultiDraftOpen(false);
+    setConfirmOpen(false);
     if (!retry) {
       setPending((items) => [...items, { id, content, failed: false }]);
       setComposer("");
@@ -388,6 +429,7 @@ export function AgentPanel({
   const resendAsNewMessage = (content: string) => {
     if (!activeSessionId || sendMutation.isPending) return;
     const id = newClientMessageId();
+    setTurnStartedAt(Date.now());
     setPending((items) => [...items, { id, content, failed: false }]);
     sendMutation.mutate({ id, content });
   };
@@ -478,12 +520,14 @@ export function AgentPanel({
       setNotice("");
     },
     onError: (error) => setNotice(safeError(error)),
+    onSettled: () => setDraftStartedAt(null),
   });
   const startDraft = (kind: DraftKind, message: AgentMessage) => {
     setDraftKind(kind);
     const nextOperation = kind === "watchlist_element" ? "add_elements" : "create";
     setOperation(nextOperation);
     setTargetId("");
+    setDraftStartedAt(Date.now());
     draftMutation.mutate({
       kind,
       clientMessageId: message.client_message_id,
@@ -496,6 +540,7 @@ export function AgentPanel({
   };
   const regenerateDraft = () => {
     if (!lastUserMessage) return;
+    setDraftStartedAt(Date.now());
     draftMutation.mutate({
       kind: draftKind,
       clientMessageId: lastUserMessage.client_message_id,
@@ -632,6 +677,29 @@ export function AgentPanel({
       })}
     </div>
   );
+  const waitingForReply = sendMutation.isPending || unanswered.length > 0;
+  const activitySteps: ActivityStep[] = [
+    ...(waitingForReply && turnStartedAt
+      ? [
+          {
+            key: "turn",
+            startedAt: turnStartedAt,
+            label: sendMutation.isPending
+              ? "Enviando tu mensaje…"
+              : "El agente está elaborando la respuesta…",
+          },
+        ]
+      : []),
+    ...(draftMutation.isPending && draftStartedAt
+      ? [
+          {
+            key: "draft",
+            startedAt: draftStartedAt,
+            label: `Generando borrador de ${draftActionLabel(draftKind)} y validándolo…`,
+          },
+        ]
+      : []),
+  ];
   const waitingForUser = currentSession?.status === "WAITING_USER";
   const optimizerAttention = sessions.filter(
     (item) =>
@@ -964,6 +1032,12 @@ export function AgentPanel({
             {pending.some((item) => !item.failed) && (
               <div className="text-right text-[11px] text-text-secondary">Enviando…</div>
             )}
+            <AgentActivity
+              turnSteps={turnId ? (stepsQuery.data ?? []) : []}
+              steps={activitySteps}
+              lastCheckAt={messagesQuery.dataUpdatedAt}
+              pollError={messagesQuery.isError}
+            />
             <div ref={endRef} />
           </div>
 
@@ -1100,7 +1174,21 @@ export function AgentPanel({
           </button>
         }
       >
-        {draft && draftItem ? <DraftCard draft={draft} item={draftItem} kind={draftKind} /> : null}
+        {draft && draftItem ? (
+          <DraftCard
+            key={draft.package_id}
+            draft={draft}
+            item={draftItem}
+            kind={draftKind}
+            taxonomies={(taxonomyChoicesQuery.data ?? []).map((entry) => ({
+              id: entry.id,
+              name: entry.name,
+            }))}
+            saving={amendMutation.isPending}
+            saveError={amendMutation.isError ? safeError(amendMutation.error) : ""}
+            onSave={(changes) => amendMutation.mutate(changes)}
+          />
+        ) : null}
       </SideDrawer>
       <MultiItemDraftDrawer
         sessionId={activeSessionId}
@@ -1257,11 +1345,21 @@ function DraftCard({
   draft,
   item,
   kind,
+  taxonomies,
+  saving,
+  saveError,
+  onSave,
 }: {
   draft: AgentLibraryDraft;
   item: NonNullable<AgentLibraryDraft["content"]["items"]>[number];
   kind: DraftKind;
+  taxonomies: { id: string; name: string }[];
+  saving: boolean;
+  saveError: string;
+  onSave: (changes: Record<string, unknown>) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const editable = kind === "modus_operandi";
   const title = draftTitle(kind, item.draft);
   const canConfirm =
     draft.verifications.length > 0 && draft.verifications.every((check) => check.status === "PASS");
@@ -1283,7 +1381,26 @@ function DraftCard({
             : "Editar entrada"}{" "}
         · paquete {draft.package_id.slice(0, 8)}
       </p>
-      <div className="mt-3 space-y-2">
+      {editable && !editing && (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="mt-2 rounded border border-primary/30 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/5"
+        >
+          Editar campos
+        </button>
+      )}
+      {editable && editing && (
+        <ModusOperandiEditor
+          draft={item.draft}
+          taxonomies={taxonomies}
+          saving={saving}
+          error={saveError}
+          onSave={onSave}
+          onCancel={() => setEditing(false)}
+        />
+      )}
+      <div className={`mt-3 space-y-2 ${editing ? "hidden" : ""}`}>
         {Object.entries(item.draft).map(([field, value]) => (
           <div key={field} className="rounded border border-border px-2.5 py-2">
             <div className="flex items-center justify-between gap-2">
@@ -1322,8 +1439,9 @@ function DraftCard({
         </div>
       )}
       <p className="mt-2 text-[11px] text-text-secondary">
-        Para ajustar el borrador, explica el cambio en el chat y genera una nueva versión; esta
-        propuesta sellada no se edita localmente.
+        {editable
+          ? "Puedes editar los campos directamente: al guardar se crea una versión nueva y se vuelve a verificar. También puedes pedir el ajuste en el chat."
+          : "Para ajustar el borrador, explica el cambio en el chat y genera una nueva versión; esta propuesta sellada no se edita localmente."}
       </p>
     </article>
   );

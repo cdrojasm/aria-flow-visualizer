@@ -396,6 +396,21 @@ export function listAgentMessages(sessionId: string, afterSeq = 0) {
   );
 }
 
+export type AgentTurnStep = {
+  seq: number;
+  occurred_at: string;
+  summary: string;
+  tool: string | null;
+  duration_ms: number | null;
+};
+
+// What the assistant has done so far for one turn (model calls and tools).
+export function listAgentTurnSteps(sessionId: string, clientMessageId: string) {
+  return apiFetch<AgentTurnStep[]>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/turn-steps?client_message_id=${encodeURIComponent(clientMessageId)}`,
+  );
+}
+
 export function sendAgentMessage(
   sessionId: string,
   clientMessageId: string,
@@ -443,6 +458,19 @@ export function generateModusOperandiDraft(
         ...(targetId ? { target_id: targetId } : {}),
       }),
     },
+  );
+}
+
+// Seals a new version of the draft with the user's edits (only changed fields).
+export function amendModusOperandiDraft(
+  sessionId: string,
+  packageId: string,
+  itemId: string,
+  changes: Record<string, unknown>,
+) {
+  return apiFetch<ModusOperandiDraft>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/modus-operandi-drafts/${encodeURIComponent(packageId)}/amend`,
+    { method: "POST", body: JSON.stringify({ item_id: itemId, changes }) },
   );
 }
 
