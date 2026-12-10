@@ -58,6 +58,7 @@ import {
   defaultSettings,
   defaultSegmentAgent,
   buildSegmentsFromChannels,
+  withCatalogSegments,
   DEFAULT_SEGMENT_CODE,
   DEFAULT_SEGMENT_LABEL,
   segmentsActiveInCatalog,
@@ -932,7 +933,10 @@ function ConfiguracionPage() {
         });
         baseline = settingsFromConfigurationDetail(detail);
         // A draft always carries the fallback segment (older bases lack it).
-        baseline = { ...baseline, segments: withDefaultSegment(baseline.segments) };
+        baseline = {
+          ...baseline,
+          segments: withCatalogSegments(withDefaultSegment(baseline.segments), channels),
+        };
       }
       const restoredSettings = baseline ?? {
         ...defaultSettings(),
@@ -1470,6 +1474,10 @@ function ConfiguracionPage() {
           }),
       });
       baseSettings = settingsFromConfigurationDetail(detail);
+      baseSettings = {
+        ...baseSettings,
+        segments: withCatalogSegments(baseSettings.segments, channels),
+      };
       baseVersionLabel = pinnedVersion;
     } else if (baseItem?.latestVersion != null) {
       const detail = await queryClient.fetchQuery({

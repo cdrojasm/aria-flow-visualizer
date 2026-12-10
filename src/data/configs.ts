@@ -604,6 +604,27 @@ export const buildSegmentsFromChannels = (
     ),
   );
 
+/** Adds, switched off, the catalog segments a copied base does not have yet, so
+ * a segment created after that base can be enabled in the new version. */
+export const withCatalogSegments = (
+  segments: Record<SegmentCode, SegmentSettings>,
+  channels: { code: string }[],
+): Record<SegmentCode, SegmentSettings> => {
+  const missing = channels.filter((channel) => !(channel.code in segments));
+  if (missing.length === 0) return segments;
+  const start = Object.keys(segments).length;
+  const added = buildSegmentsFromChannels(missing);
+  return withDefaultSegment({
+    ...segments,
+    ...Object.fromEntries(
+      missing.map((channel, index) => [
+        channel.code,
+        { ...added[channel.code], order: start + index },
+      ]),
+    ),
+  });
+};
+
 export type DayProfile = { id: string; name: string; description: string; hourly: number[] };
 export type DistributionValue = { id: string; label: string; pct: number };
 export type SamplingCriterion = { id: string; name: string; values: DistributionValue[] };

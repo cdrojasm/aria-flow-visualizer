@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { SegmentoTab } from "@/components/configuracion/SegmentoTab";
 import {
   buildSegmentsFromChannels,
+  withCatalogSegments,
   DEFAULT_SEGMENT_CODE,
   segmentsActiveInCatalog,
 } from "@/data/configs";
@@ -187,4 +188,11 @@ describe("channel manager segment view", () => {
     expect(screen.queryByRole("heading", { name: "tarjetas" })).toBeNull();
     expect(screen.getByTestId("segments-pending-membership")).toHaveTextContent("ATM");
   });
+});
+
+it("adds new catalog segments, switched off, to a copied base", () => {
+  const base = buildSegmentsFromChannels([{ code: "tarjetas" }]);
+  const merged = withCatalogSegments(base, [{ code: "tarjetas" }, { code: "nuevo" }]);
+  expect(merged.nuevo.enabled).toBe(false);
+  expect(merged.tarjetas).toBe(base.tarjetas);
 });
