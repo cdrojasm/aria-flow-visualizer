@@ -121,10 +121,9 @@ test.describe("E01b real: rechazar y retirar solicitudes de despliegue", () => {
       const testResults = detail.getByTestId("deploy-request-tests");
       await expect(testResults).toContainText("Pruebas de la versión solicitada");
       await expect(testResults).toContainText("Fallidos/total:");
-      await expect(testResults.getByRole("link", { name: "Ver prueba en Testing" })).toHaveAttribute(
-        "href",
-        /^\/testing\//,
-      );
+      await expect(
+        testResults.getByRole("link", { name: "Ver prueba en Testing" }),
+      ).toHaveAttribute("href", /^\/testing\//);
       await expect(
         detail
           .getByRole("columnheader", { name: "Activo" })

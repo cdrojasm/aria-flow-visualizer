@@ -44,8 +44,15 @@ export function RulesFilter({
               {[...new Set([...options, ...value])].sort().map((rule) => {
                 const checked = value.includes(rule);
                 return (
-                  <CommandItem key={rule} value={rule} onSelect={() => toggle(rule)} className="text-[12px] gap-2">
-                    <span className={`flex h-3.5 w-3.5 items-center justify-center rounded border ${checked ? "bg-primary border-primary text-primary-foreground" : "border-border"}`}>
+                  <CommandItem
+                    key={rule}
+                    value={rule}
+                    onSelect={() => toggle(rule)}
+                    className="text-[12px] gap-2"
+                  >
+                    <span
+                      className={`flex h-3.5 w-3.5 items-center justify-center rounded border ${checked ? "bg-primary border-primary text-primary-foreground" : "border-border"}`}
+                    >
                       {checked && <Check className="h-2.5 w-2.5" />}
                     </span>
                     {rule}
