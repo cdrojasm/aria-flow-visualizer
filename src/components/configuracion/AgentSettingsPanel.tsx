@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Loader2, RotateCcw, Save } from "lucide-react";
+import {
+  SETTING_HELP,
+  SettingInfo,
+  type SettingHelp,
+  type SettingHelpKey,
+} from "@/components/configuracion/settingsHelp";
 import { Field, SwitchField } from "@/components/configuracion/shared/FormControls";
 import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
+import { llmElementLabel } from "@/components/llm/llmElements";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { useRole } from "@/hooks/useRole";
 import {
@@ -19,7 +26,7 @@ import {
 import { apiErrorMessage } from "@/lib/api/errors";
 
 type NumberField = {
-  key: keyof AssistantOptimizerSettings;
+  key: SettingHelpKey;
   label: string;
   min: number;
   max: number;
@@ -27,9 +34,8 @@ type NumberField = {
   suffix?: string;
 };
 type ToggleField = {
-  key: keyof AssistantOptimizerSettings;
+  key: SettingHelpKey;
   label: string;
-  hint: string;
 };
 // Global LLM elements (backend GLOBAL_LLM_ELEMENTS) and the settings field
 // that stores each one's catalog name.
@@ -66,7 +72,6 @@ type SectionDefinition = {
   lists?: {
     key: "sampler_compatible_schema_versions";
     label: string;
-    hint: string;
   }[];
   policy?: boolean;
 };
@@ -83,7 +88,6 @@ const SECTIONS: SectionDefinition[] = [
       {
         key: "assistant_enabled",
         label: "Asistente habilitado",
-        hint: "Permite usar el asistente en las herramientas autorizadas.",
       },
     ],
     numbers: [
@@ -120,17 +124,14 @@ const SECTIONS: SectionDefinition[] = [
       {
         key: "optimizer_enabled",
         label: "Optimizador habilitado",
-        hint: "Al apagarlo se detienen nuevas sesiones de optimización.",
       },
       {
         key: "optimizer_budget_renewal_requires_approval",
         label: "Aprobación para renovar presupuesto",
-        hint: "Toda renovación requiere aprobación explícita.",
       },
       {
         key: "optimizer_stop_on_critical_failure",
         label: "Detener ante fallo crítico",
-        hint: "Detiene la sesión ante un fallo no reintentable o cuando se agotan los reintentos.",
       },
     ],
     numbers: [
@@ -199,7 +200,8 @@ const SECTIONS: SectionDefinition[] = [
     id: "objective",
     tab: "optimizer",
     title: "Objetivo y límites",
-    description: "Valores por defecto y topes que se copian en cada sesión nueva.",
+    description:
+      "Solo se usan al crear una versión nueva del objetivo (hoy, por API). Las sesiones usan la versión activa: guardar aquí no las cambia.",
     numbers: [
       { key: "objective_precision_floor", label: "Piso de precisión", min: 0, max: 1, step: 0.01 },
       {
@@ -228,27 +230,24 @@ const SECTIONS: SectionDefinition[] = [
     id: "sampler",
     tab: "optimizer",
     title: "Muestreo de datos",
-    description: "Configuración de disparadores, precisión estadística y particiones del dataset.",
+    description:
+      "Disparadores, tamaño y particiones de la muestra global. Un dataset con muestreo propio usa su configuración y no esta.",
     toggles: [
       {
         key: "sampler_enabled",
         label: "Muestreador habilitado",
-        hint: "Permite generar muestras cuando se active un disparador.",
       },
       {
         key: "sampler_period_trigger_enabled",
         label: "Disparador por periodo",
-        hint: "Ejecuta el muestreo por calendario.",
       },
       {
         key: "sampler_volume_trigger_enabled",
         label: "Disparador por volumen",
-        hint: "Ejecuta el muestreo al alcanzar el volumen configurado.",
       },
       {
         key: "sampler_statistical_trigger_enabled",
         label: "Disparador estadístico",
-        hint: "Ejecuta el muestreo cuando se supera el umbral estadístico.",
       },
     ],
     numbers: [
@@ -342,7 +341,6 @@ const SECTIONS: SectionDefinition[] = [
       {
         key: "sampler_compatible_schema_versions",
         label: "Versiones de esquema compatibles",
-        hint: "Escribe una versión por línea.",
       },
     ],
     policy: true,
@@ -406,6 +404,32 @@ function keysFor(section: SectionDefinition): (keyof AssistantOptimizerSettings)
     ...(section.policy ? ["sampler_seed_policy" as const] : []),
     ...(section.id === "sampler" ? ["sampler_strata" as const] : []),
   ];
+}
+
+const SCHEMA_FIELD_LABELS = {
+  initial_mark_field: "Campo de marca inicial (esquema)",
+  initial_marking_date_field: "Fecha de marca inicial (esquema)",
+  target_field: "Etiqueta vigente (esquema)",
+  marking_date_field: "Fecha de última marcación (esquema)",
+  label_value_mapping: "Equivalencias de etiqueta (JSON)",
+};
+
+/** `label`, `hint` and `info` of one setting, from its entry in SETTING_HELP. */
+function helpProps(
+  key: SettingHelpKey,
+  label: string,
+  extra: { toggle?: boolean; range?: string; defaultValue?: string } = {},
+) {
+  const help: SettingHelp = SETTING_HELP[key];
+  return {
+    label,
+    hint: help.hint,
+    info: <SettingInfo label={label} help={help} {...extra} />,
+  };
+}
+
+function schemaHelpProps(key: keyof typeof SCHEMA_FIELD_LABELS) {
+  return helpProps(key, SCHEMA_FIELD_LABELS[key]);
 }
 
 export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean }) {
@@ -601,31 +625,52 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
             {section.models && (
               <div className="space-y-2 md:col-span-2" data-testid={`global-models-${section.id}`}>
                 {section.models.map((element) => (
-                  <LlmElementSelect
-                    key={element}
-                    element={element}
-                    value={draft[LLM_FIELD[element]] as string | null}
-                    scope={LLM_SCOPE}
-                    disabled={!canEdit}
-                    onChange={(name) => updateDraft(LLM_FIELD[element], name)}
-                  />
+                  <div key={element} className="flex items-start gap-1">
+                    <div className="min-w-0 flex-1">
+                      <LlmElementSelect
+                        element={element}
+                        value={draft[LLM_FIELD[element]] as string | null}
+                        scope={LLM_SCOPE}
+                        disabled={!canEdit}
+                        onChange={(name) => updateDraft(LLM_FIELD[element], name)}
+                      />
+                      <p className="mt-1 text-[11px] text-text-secondary">
+                        {SETTING_HELP[`${element}_llm`].hint}
+                      </p>
+                    </div>
+                    <SettingInfo
+                      label={`Modelo · ${llmElementLabel(element)}`}
+                      help={SETTING_HELP[`${element}_llm`]}
+                      defaultValue="Vacío (sin elección global)"
+                    />
+                  </div>
                 ))}
               </div>
             )}
-            {section.toggles?.map(({ key, label, hint }) => (
+            {section.toggles?.map(({ key, label }) => (
               <SwitchField
                 key={key}
-                label={label}
-                hint={hint}
+                {...helpProps(key, label, {
+                  toggle: true,
+                  defaultValue: DEFAULT_SETTINGS[key] ? "Encendido" : "Apagado",
+                })}
                 checked={Boolean(draft[key])}
                 disabled={!canEdit}
                 onCheckedChange={(value) => updateDraft(key, value)}
               />
             ))}
             {section.numbers?.map(({ key, label, min, max, step = 1, suffix }) => (
-              <Field key={key} label={label}>
+              <Field
+                key={key}
+                htmlFor={`setting-${key}`}
+                {...helpProps(key, label, {
+                  range: `${min} a ${max}${suffix ? ` ${suffix}` : ""}`,
+                  defaultValue: `${DEFAULT_SETTINGS[key]}${suffix ? ` ${suffix}` : ""}`,
+                })}
+              >
                 <div className="flex items-center gap-2">
                   <input
+                    id={`setting-${key}`}
                     type="number"
                     min={min}
                     max={max}
@@ -639,9 +684,14 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
                 </div>
               </Field>
             ))}
-            {section.lists?.map(({ key, label, hint }) => (
-              <Field key={key} label={label} hint={hint}>
+            {section.lists?.map(({ key, label }) => (
+              <Field
+                key={key}
+                htmlFor={`setting-${key}`}
+                {...helpProps(key, label, { range: "Hasta 50 versiones", defaultValue: "Vacío" })}
+              >
                 <textarea
+                  id={`setting-${key}`}
                   rows={3}
                   value={(draft[key] as string[]).join("\n")}
                   disabled={!canEdit}
@@ -660,8 +710,10 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
             ))}
             {section.id === "sampler" && (
               <Field
-                label="Campos de muestreo"
-                hint="Selecciona campos disponibles en las versiones compatibles del esquema de alertas. Los sensibles y las etiquetas no aparecen."
+                {...helpProps("sampler_strata", "Campos de muestreo", {
+                  range: "Hasta 50 campos del esquema (sin sensibles ni etiquetas)",
+                  defaultValue: "Ninguno",
+                })}
               >
                 <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border border-border p-3">
                   {samplerFieldsQuery.data?.map((field) => (
@@ -700,7 +752,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
             )}
             {section.id === "sampler" && (
               <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
-                <Field label="Campo de marca inicial (esquema)">
+                <Field {...schemaHelpProps("initial_mark_field")}>
                   <select
                     aria-label="Campo de marca inicial (esquema)"
                     value={schemaMappingDraft?.initial_mark_field ?? ""}
@@ -720,7 +772,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
                     ))}
                   </select>
                 </Field>
-                <Field label="Fecha de marca inicial (esquema)">
+                <Field {...schemaHelpProps("initial_marking_date_field")}>
                   <select
                     aria-label="Fecha de marca inicial (esquema)"
                     value={schemaMappingDraft?.initial_marking_date_field ?? ""}
@@ -742,7 +794,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
                     ))}
                   </select>
                 </Field>
-                <Field label="Etiqueta vigente (esquema)">
+                <Field {...schemaHelpProps("target_field")}>
                   <select
                     aria-label="Etiqueta vigente (esquema)"
                     value={schemaMappingDraft?.target_field ?? ""}
@@ -762,7 +814,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
                     ))}
                   </select>
                 </Field>
-                <Field label="Fecha de última marcación (esquema)">
+                <Field {...schemaHelpProps("marking_date_field")}>
                   <select
                     aria-label="Fecha de última marcación (esquema)"
                     value={schemaMappingDraft?.marking_date_field ?? ""}
@@ -782,10 +834,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
                     ))}
                   </select>
                 </Field>
-                <Field
-                  label="Equivalencias de etiqueta (JSON)"
-                  hint='Asigna cada valor recibido a "fraud" o "no_fraud". Ejemplo: {"Fraude":"fraud","No fraude":"no_fraud"}.'
-                >
+                <Field {...schemaHelpProps("label_value_mapping")}>
                   <textarea
                     aria-label="Equivalencias de etiqueta (JSON)"
                     rows={4}
@@ -895,10 +944,14 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
             )}
             {section.policy && (
               <Field
-                label="Política de semilla"
-                hint="Fija una semilla por muestra o genera una nueva en cada muestra."
+                htmlFor="setting-sampler_seed_policy"
+                {...helpProps("sampler_seed_policy", "Política de semilla", {
+                  range: "Fija por muestra o aleatoria por muestra",
+                  defaultValue: "Fija por muestra",
+                })}
               >
                 <select
+                  id="setting-sampler_seed_policy"
                   value={String(draft.sampler_seed_policy)}
                   disabled={!canEdit}
                   onChange={(event) => updateDraft("sampler_seed_policy", event.target.value)}

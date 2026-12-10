@@ -164,4 +164,35 @@ describe("Asistente y optimizador: sub-pestañas y modelos globales", () => {
       optimizer_llm: "rapido",
     });
   });
+
+  it("explica cada ajuste y avisa de los que no hacen lo que su nombre dice", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const tokens = await screen.findByLabelText("Tope de presupuesto por tokens");
+    expect(tokens).toHaveValue(100000);
+    expect(screen.getByText(/no cuenta tokens reales/)).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Información: Tope de presupuesto por tokens" }),
+    );
+    const help = await screen.findByRole("dialog");
+    expect(within(help).getByText("1 a 10000000 tokens")).toBeVisible();
+    expect(within(help).getByText("100000 tokens")).toBeVisible();
+    expect(within(help).getByText(/No limita el gasto en tokens/)).toBeVisible();
+  });
+
+  it("ofrece ayuda en cada control de las tres vistas", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const helpButtons = () => screen.getAllByRole("button", { name: /^Información: / });
+    await screen.findByTestId("llm-select-optimizer");
+    // Modelo, 3 interruptores, 10 números del optimizador y 4 del objetivo.
+    expect(helpButtons()).toHaveLength(18);
+    await user.click(screen.getByRole("button", { name: "Muestreo de datos" }));
+    // 4 interruptores, 13 números, versiones, semilla, campos y 5 del esquema.
+    expect(helpButtons()).toHaveLength(25);
+    await user.click(screen.getByRole("button", { name: "Asistente ARIA" }));
+    await screen.findByTestId("llm-select-assistant_chat");
+    // 2 modelos, 1 interruptor y 4 números.
+    expect(helpButtons()).toHaveLength(7);
+  });
 });
