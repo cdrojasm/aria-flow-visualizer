@@ -562,11 +562,9 @@ function WatchlistToolField({
         hint="Permite al agente consultar si un valor de la alerta pertenece a alguna lista."
         checked={enabled}
         onCheckedChange={(checked) => {
+          // Clear dependent settings in the same parent update. Separate
+          // onChange calls merge against one stale controlled value.
           onEnabledChange(checked);
-          if (!checked) {
-            onWatchlistIdsChange([]);
-            onCompareFieldChange(null);
-          }
         }}
         disabled={disabled}
       />
@@ -658,7 +656,14 @@ export function AgentToolsFields({
       <div>
         <WatchlistToolField
           enabled={value.watchlistEnabled}
-          onEnabledChange={(watchlistEnabled) => onChange({ watchlistEnabled })}
+          onEnabledChange={(watchlistEnabled) =>
+            onChange({
+              watchlistEnabled,
+              ...(!watchlistEnabled
+                ? { watchlistIds: [], watchlistCompareField: null }
+                : {}),
+            })
+          }
           watchlistIds={value.watchlistIds}
           onWatchlistIdsChange={(watchlistIds) => onChange({ watchlistIds })}
           compareField={value.watchlistCompareField}
