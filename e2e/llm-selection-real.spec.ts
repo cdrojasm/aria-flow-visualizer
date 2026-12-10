@@ -272,7 +272,10 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
             { headers: channelHeaders },
           )
         ).json()) as Json;
-        const segments = Object.values(detail.segments as Record<string, Json>);
+        // The screen walks segments by their order, not by JSON key order.
+        const segments = Object.values(detail.segments as Record<string, Json>).sort(
+          (left, right) => left.order - right.order,
+        );
         const [first, ...others] = segments.map((segment) => segment.agent.llm_selection ?? {});
         return {
           // Version-wide: nothing chosen for the per-segment elements.
