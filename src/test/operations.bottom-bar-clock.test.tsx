@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OperationsPanel } from "@/components/configuracion/OperationsPanel";
+import { formatOperationsDateTime } from "@/lib/operationsTime";
 
 const api = vi.hoisted(() => ({
   getOperationalSettings: vi.fn(),
@@ -66,11 +67,11 @@ const settings = {
   },
 };
 
-function OperationsPanelHarness() {
+function OperationsPanelHarness({ scheduledApplyAt }: { scheduledApplyAt?: string }) {
   const [bottomBar, setBottomBar] = useState<ReactNode>(null);
   return (
     <>
-      <OperationsPanel onBottomBarChange={setBottomBar} />
+      <OperationsPanel onBottomBarChange={setBottomBar} scheduledApplyAt={scheduledApplyAt} />
       <div role="region" aria-label="Acciones de operación">
         {bottomBar}
       </div>
@@ -78,12 +79,12 @@ function OperationsPanelHarness() {
   );
 }
 
-function renderOperationsPanel() {
+function renderOperationsPanel(scheduledApplyAt?: string) {
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <OperationsPanelHarness />
+      <OperationsPanelHarness scheduledApplyAt={scheduledApplyAt} />
     </QueryClientProvider>,
   );
 }
@@ -114,4 +115,19 @@ describe("barra inferior de Operación", () => {
     expect(bottomBar).toContainElement(saveButtons[0]);
   });
 
+  it("shows the current Bogotá time and the next window application", async () => {
+    renderOperationsPanel("2026-12-10T10:30");
+
+    const bottomBar = await screen.findByRole("region", { name: "Acciones de operación" });
+    expect(
+      await within(bottomBar).findByText(/Hora de operación \(Bogotá\): \d{2}:\d{2}/),
+    ).toBeInTheDocument();
+    expect(
+      await within(bottomBar).findByText(/Próxima aplicación en ventana: 10 dic 2026, 10:30/),
+    ).toBeInTheDocument();
+  });
+
+  it("interprets scheduled wall-clock values in Bogotá time", () => {
+    expect(formatOperationsDateTime("2026-12-10T10:30")).toBe("10 dic 2026, 10:30");
+  });
 });

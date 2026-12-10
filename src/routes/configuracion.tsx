@@ -2421,6 +2421,7 @@ function ConfiguracionPage() {
           <OperationsPanel
             readOnly={apiDown}
             onBottomBarChange={setOperationsBottomBar}
+            scheduledApplyAt={scheduledDeploys[selectedConfig.id]?.hour ?? null}
           />
         )}
 

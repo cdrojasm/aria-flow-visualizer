@@ -21,6 +21,7 @@ import { ResolutionMethodPicker } from "@/components/configuracion/shared/Resolu
 import type { SamplingIntervalUnit } from "@/data/configs";
 import { useRole } from "@/hooks/useRole";
 import { formatAlertAge } from "@/lib/alertAge";
+import { formatOperationsDateTime, formatOperationsTime } from "@/lib/operationsTime";
 import { EXPIRY_MAX_MINUTES, validateExpiryLimits } from "@/lib/expiryLimits";
 import { validateAmountTiers } from "@/lib/amountTiers";
 import {
@@ -199,9 +200,11 @@ function Section({
 export function OperationsPanel({
   readOnly,
   onBottomBarChange,
+  scheduledApplyAt,
 }: {
   readOnly?: boolean;
   onBottomBarChange?: (bottomBar: ReactNode | null) => void;
+  scheduledApplyAt?: string | null;
 }) {
   const queryClient = useQueryClient();
   const { user } = useRole();
@@ -224,6 +227,12 @@ export function OperationsPanel({
   });
   const resolutionMethods = resolutionMethodsQuery.data ?? [];
   const [showCatalog, setShowCatalog] = useState(false);
+  const [operationNow, setOperationNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setOperationNow(new Date()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
   const [draft, setDraft] = useState<OperationalSettings | null>(null);
   useEffect(() => {
     if (settingsQuery.data && draft === null) setDraft(structuredClone(settingsQuery.data));
@@ -303,6 +312,14 @@ export function OperationsPanel({
     onBottomBarChange(
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8">
         <div className="min-w-0 text-[12px] text-text-secondary" role="status">
+          <p className="font-medium text-text-primary">
+            Hora de operación (Bogotá): {formatOperationsTime(operationNow)}
+          </p>
+          <p>
+            {scheduledApplyAt
+              ? `Próxima aplicación en ventana: ${formatOperationsDateTime(scheduledApplyAt)}`
+              : "No hay aplicación en ventana programada."}
+          </p>
           <p>
             {saveIsPending
               ? "Guardando…"
@@ -346,12 +363,14 @@ export function OperationsPanel({
     dirty,
     draft,
     onBottomBarChange,
+    operationNow,
     readOnly,
     saveError,
     saveIsError,
     saveIsPending,
     saved,
     saveSettings,
+    scheduledApplyAt,
   ]);
 
   if (settingsQuery.isError) {
