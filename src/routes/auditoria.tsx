@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { PageHeader, FilterBar } from "@/components/PageHeader";
@@ -13,6 +12,15 @@ import {
 } from "@/lib/api/auditLog.functions";
 
 export const Route = createFileRoute("/auditoria")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    actor: typeof search.actor === "string" ? search.actor : undefined,
+    actor_type: typeof search.actor_type === "string" ? search.actor_type : undefined,
+    entity_type: typeof search.entity_type === "string" ? search.entity_type : undefined,
+    entity_id: typeof search.entity_id === "string" ? search.entity_id : undefined,
+    action: typeof search.action === "string" ? search.action : undefined,
+    from_date: typeof search.from_date === "string" ? search.from_date : undefined,
+    to_date: typeof search.to_date === "string" ? search.to_date : undefined,
+  }),
   head: () => ({ meta: [{ title: "Auditoría - ARIA" }] }),
   component: AuditPage,
 });
@@ -113,17 +121,39 @@ const columns: DataTableColumn<ApiAuditLogEntry>[] = [
 ];
 
 function AuditPage() {
-  const [filters, setFilters] = useState<AuditLogFilters>({
-    fromDate: isoDay(-6),
-    toDate: isoDay(0),
-  });
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/auditoria" });
+  const filters: AuditLogFilters = {
+    fromDate: search.from_date ?? isoDay(-6),
+    toDate: search.to_date ?? isoDay(0),
+    actorId: search.actor,
+    actorType: search.actor_type,
+    entityType: search.entity_type,
+    entityId: search.entity_id,
+    action: search.action,
+  };
   const logs = useQuery({
     queryKey: ["auditLogs", filters],
     queryFn: () => listAuditLogs(filters),
     retry: false,
   });
-  const set = (patch: Partial<AuditLogFilters>) => setFilters((prev) => ({ ...prev, ...patch }));
-  const field = "h-[30px] w-[150px] text-[11px]";
+  const set = (patch: Partial<AuditLogFilters>) =>
+    void navigate({
+      search: (prev) => {
+        const next = {
+          ...prev,
+          ...(patch.fromDate ? { from_date: patch.fromDate } : {}),
+          ...(patch.toDate ? { to_date: patch.toDate } : {}),
+          ...(patch.actorId !== undefined ? { actor: patch.actorId || undefined } : {}),
+          ...(patch.actorType !== undefined ? { actor_type: patch.actorType || undefined } : {}),
+          ...(patch.entityType !== undefined ? { entity_type: patch.entityType || undefined } : {}),
+          ...(patch.entityId !== undefined ? { entity_id: patch.entityId || undefined } : {}),
+          ...(patch.action !== undefined ? { action: patch.action || undefined } : {}),
+        };
+        return next;
+      },
+    });
+  const field = "h-9 w-[160px] text-sm";
 
   return (
     <DashboardLayout>
@@ -131,11 +161,27 @@ function AuditPage() {
         <PageHeader title="Auditoría" />
         <FilterBar
           activeCount={
-            [filters.actorId, filters.entityType, filters.entityId, filters.action].filter((v) =>
-              v?.trim(),
-            ).length
+            [
+              filters.actorId,
+              filters.actorType,
+              filters.entityType,
+              filters.entityId,
+              filters.action,
+            ].filter((v) => v?.trim()).length
           }
-          onClear={() => setFilters((p) => ({ fromDate: p.fromDate, toDate: p.toDate }))}
+          onClear={() =>
+            void navigate({
+              search: (prev) => ({
+                actor: undefined,
+                actor_type: undefined,
+                entity_type: undefined,
+                entity_id: undefined,
+                action: undefined,
+                from_date: prev.from_date,
+                to_date: prev.to_date,
+              }),
+            })
+          }
         >
           <Input
             type="date"
@@ -159,16 +205,23 @@ function AuditPage() {
             onChange={(e) => set({ actorId: e.target.value })}
           />
           <Input
+            aria-label="Rol o tipo de usuario"
+            placeholder="Rol / tipo"
+            className={field}
+            value={filters.actorType ?? ""}
+            onChange={(e) => set({ actorType: e.target.value })}
+          />
+          <Input
             aria-label="Tipo de objeto"
             placeholder="Objeto (ej. watchlist)"
-            className="h-[30px] w-[190px] text-[11px]"
+            className="h-9 w-[190px] text-sm"
             value={filters.entityType ?? ""}
             onChange={(e) => set({ entityType: e.target.value })}
           />
           <Input
             aria-label="Alerta o identificador"
             placeholder="Alerta / id del objeto"
-            className="h-[30px] w-[200px] text-[11px]"
+            className="h-9 w-[200px] text-sm"
             value={filters.entityId ?? ""}
             onChange={(e) => set({ entityId: e.target.value })}
           />
@@ -192,7 +245,6 @@ function AuditPage() {
           isLoading={logs.isLoading}
           error={logs.isError ? "No se pudo cargar la auditoría." : undefined}
           emptyLabel="No hay registros en el rango con esos filtros."
-          compact
         />
       </div>
     </DashboardLayout>

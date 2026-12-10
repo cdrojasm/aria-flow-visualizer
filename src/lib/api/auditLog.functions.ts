@@ -19,6 +19,7 @@ export type AuditLogFilters = {
   fromDate: string;
   toDate: string;
   actorId?: string;
+  actorType?: string;
   entityType?: string;
   entityId?: string;
   action?: string;
@@ -32,6 +33,7 @@ export function listAuditLogs(filters: AuditLogFilters): Promise<ApiAuditLogEntr
     limit: String(filters.limit ?? 1000),
   });
   if (filters.actorId?.trim()) params.set("actor_id", filters.actorId.trim());
+  if (filters.actorType?.trim()) params.set("actor_type", filters.actorType.trim());
   if (filters.entityType?.trim()) params.set("entity_type", filters.entityType.trim());
   if (filters.entityId?.trim()) params.set("entity_id", filters.entityId.trim());
   if (filters.action?.trim()) params.set("action", filters.action.trim());
