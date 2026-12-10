@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import type {
   AlertSchemaField,
@@ -282,15 +283,48 @@ export function FieldsByRole({
 }) {
   // "Usado por" only earns a column once some field actually has consumers.
   const showUsedBy = fields.some((field) => fieldConsumers(field, usage, impact).length > 0);
-  const columns = fieldColumns(readOnly, impact, onChange, onOpen, showUsedBy, usage);
+  const [selectedRole, setSelectedRole] = useState<FieldRole>("alert");
+  // A field that changes role moves to another group: follow it there.
+  const changeAndFollow = (id: string, patch: Partial<AlertSchemaField>) => {
+    const field = fields.find((item) => item.id === id);
+    if (field) setSelectedRole(deriveFieldRole({ ...field, ...patch }));
+    onChange(id, patch);
+  };
+  const columns = fieldColumns(readOnly, impact, changeAndFollow, onOpen, showUsedBy, usage);
   const grouped = ROLE_ORDER.map((role) => ({
     role,
     rows: fields.filter((field) => deriveFieldRole(field) === role),
   })).filter((group) => group.rows.length > 0);
+  const activeRole = grouped.some((group) => group.role === selectedRole)
+    ? selectedRole
+    : grouped[0]?.role;
   return (
     <>
+      <div role="tablist" aria-label="Grupo de campos" className="flex flex-wrap gap-1">
+        {grouped.map(({ role, rows }) => (
+          <button
+            key={role}
+            type="button"
+            role="tab"
+            aria-selected={role === activeRole}
+            onClick={() => setSelectedRole(role)}
+            className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+              role === activeRole
+                ? "bg-primary text-white"
+                : "text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            {FIELD_ROLE_LABELS[role]} ({rows.length})
+          </button>
+        ))}
+      </div>
       {grouped.map(({ role, rows }) => (
-        <div key={role} data-testid={`fields-role-${role}`} className="space-y-2">
+        <div
+          key={role}
+          data-testid={`fields-role-${role}`}
+          hidden={role !== activeRole}
+          className="space-y-2"
+        >
           <DataTable
             storageKey="alert-schema-fields-v2"
             title={FIELD_ROLE_LABELS[role]}
@@ -304,6 +338,8 @@ export function FieldsByRole({
               )}
             rowKey={(field) => field.id}
             pageSize={50}
+            // About fifteen rows; the rest scrolls inside the table.
+            maxBodyHeight={660}
             itemLabel="campos"
             searchLabel={`Buscar campos en ${FIELD_ROLE_LABELS[role]}`}
             searchPlaceholder="Buscar campo, ubicación o tipo…"

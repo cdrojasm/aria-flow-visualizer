@@ -214,6 +214,7 @@ describe("pestaña Esquema", () => {
     renderEditor();
     await u.click(await screen.findByRole("button", { name: "Editar borrador" }));
     await u.click(screen.getByRole("button", { name: "Campos" }));
+    await u.click(screen.getByRole("tab", { name: /Desenlace/ }));
     const role = screen.getByRole("combobox", { name: "Rol marca" }) as HTMLSelectElement;
     expect(role.value).toBe("label");
     expect(screen.queryByRole("checkbox", { name: /Etiqueta|Historial/ })).toBeNull();
@@ -361,6 +362,7 @@ describe("revisión visual del Esquema", () => {
       "Lo usan: Modelo · xgb-v1",
     );
     await u.click(screen.getByRole("button", { name: /Cerrar|Close/ }));
+    await u.click(screen.getByRole("tab", { name: /Desenlace/ }));
     await u.click(await screen.findByRole("button", { name: "Detalles marca" }));
     expect(screen.queryByTestId("field-usage-warning")).toBeNull();
   });
