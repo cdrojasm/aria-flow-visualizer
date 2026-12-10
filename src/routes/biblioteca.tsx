@@ -1735,7 +1735,7 @@ function BibliotecaPage() {
                     searchValue: (m) =>
                       taxonomies.find((t) => t.id === m.taxonomy_library_id)?.name,
                     render: (m) => (
-                      <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono">
+                      <span className="inline-flex max-w-full items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono">
                         <TruncText maxWidth={160}>
                           {taxonomies.find((t) => t.id === m.taxonomy_library_id)?.name ??
                             "Taxonomía eliminada"}
@@ -2010,7 +2010,7 @@ function BibliotecaPage() {
                     sortValue: (c) =>
                       taxonomies.find((t) => t.id === c.taxonomy_library_id)?.name ?? "",
                     render: (c) => (
-                      <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono">
+                      <span className="inline-flex max-w-full items-center px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono">
                         <TruncText maxWidth={160}>
                           {taxonomies.find((t) => t.id === c.taxonomy_library_id)?.name ??
                             "Taxonomía eliminada"}

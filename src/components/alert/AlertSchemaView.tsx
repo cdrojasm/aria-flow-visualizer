@@ -1,3 +1,4 @@
+import { LongValue } from "@/components/testing/LongValue";
 import { useMemo, useState } from "react";
 import { createAlertSchemaSuggestion } from "@/lib/api/alertSchema.functions";
 import type { AlertSchemaField, AlertSchemaVersion } from "@/lib/api/alertSchema.functions";
@@ -112,13 +113,13 @@ function RowView({ row, alertId, canReport }: { row: Row; alertId?: string; canR
       >
         {label}
       </dt>
-      <dd className="py-1.5 font-medium text-text-primary break-all border-t border-border">
+      <dd className="py-1.5 min-w-0 font-medium text-text-primary break-all border-t border-border">
         {row.missing && row.field.is_core ? (
           <Hint content="No llegó en esta alerta">
             <span title="No llegó en esta alerta">—</span>
           </Hint>
         ) : (
-          formatSchemaValue(row.value, row.field)
+          <LongValue value={formatSchemaValue(row.value, row.field)} />
         )}
         {canReport && row.reportable && !reported && (
           <button

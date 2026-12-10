@@ -1,3 +1,4 @@
+import { LongValue } from "./LongValue";
 import { useQuery } from "@tanstack/react-query";
 import { getActiveAlertSchema } from "@/lib/api/alertSchema.functions";
 import { AlertSchemaView, type CanonicalAlertData } from "@/components/alert/AlertSchemaView";
@@ -44,7 +45,9 @@ export function CaseAlertData({
               <div key={field} className="contents">
                 <dt className="py-1.5 pr-3 text-text-secondary border-t border-border">{field}</dt>
                 <dd className="py-1.5 font-medium text-text-primary border-t border-border break-all">
-                  {typeof value === "object" ? JSON.stringify(value) : String(value)}
+                  <LongValue
+                    value={typeof value === "object" ? JSON.stringify(value) : String(value)}
+                  />
                 </dd>
               </div>
             ))}

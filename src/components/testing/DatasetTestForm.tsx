@@ -236,7 +236,9 @@ export function DatasetTestForm({
             ))}
           </select>
           <p className="text-[10px] text-text-secondary mt-1">
-            El esquema seleccionado se fija al iniciar el test. Si eliges una versión histórica, se compara con el esquema activo capturado al inicio; si dejas Activo, se ejecuta con esa versión activa.
+            El esquema seleccionado se fija al iniciar el test. Si eliges una versión histórica, se
+            compara con el esquema activo capturado al inicio; si dejas Activo, se ejecuta con esa
+            versión activa.
           </p>
         </div>
 

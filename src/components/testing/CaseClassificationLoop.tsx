@@ -13,7 +13,9 @@ export function CaseClassificationLoop({ steps }: { steps: WorkflowStepResponse[
   return (
     <div className="border border-border rounded-lg px-4 py-3.5">
       <div className="flex items-baseline justify-between gap-3 flex-wrap mb-1">
-        <h4 className="text-[13px] font-semibold text-text-primary">Detección, revisión y clasificación</h4>
+        <h4 className="text-[13px] font-semibold text-text-primary">
+          Detección, revisión y clasificación
+        </h4>
         <span className="text-[11px] text-text-secondary">
           El primer adversarial decide si dejar pasar, escalar a una persona o gestionar como ARIA
         </span>
@@ -50,7 +52,9 @@ function LoopOutcome({ step }: { step: WorkflowStepResponse }) {
     const feedback = typeof output.feedback === "string" && output.feedback;
     return output.requires_classification_feedback ? (
       <span className="text-[12px] text-text-primary">
-        <span className="font-semibold text-text-secondary">Devuelve al {step.step_name === "detector_adversarial" ? "Detector" : "clasificador"}</span>
+        <span className="font-semibold text-text-secondary">
+          Devuelve al {step.step_name === "detector_adversarial" ? "Detector" : "clasificador"}
+        </span>
         {feedback && ` · ${feedback}`}
       </span>
     ) : step.step_name === "detector_adversarial" ? (
