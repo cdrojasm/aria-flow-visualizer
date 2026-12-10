@@ -1,20 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Clock,
-  DollarSign,
-  History,
-  Loader2,
-  Phone,
-  Power,
-  RotateCcw,
-  Save,
-  Users,
-} from "lucide-react";
+import { Clock, History, Loader2, Phone, Power, RotateCcw, Save, Users } from "lucide-react";
 import { AmountTierEditor } from "@/components/configuracion/AmountTierEditor";
 import { TrafficGateDial } from "@/components/configuracion/TrafficGateDial";
 import { AnalystCapacityEditor } from "@/components/configuracion/AnalystCapacityEditor";
-import { ResolutionMethodCatalogManager } from "@/components/configuracion/ResolutionMethodCatalogManager";
 import { TagMultiSelect } from "@/components/configuracion/TagMultiSelect";
 import { Field, LimitField } from "@/components/configuracion/shared/FormControls";
 import { ResolutionMethodPicker } from "@/components/configuracion/shared/ResolutionMethodPicker";
@@ -217,7 +206,6 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
     queryFn: () => listResolutionMethods({ data: { activeOnly: true } }),
   });
   const resolutionMethods = resolutionMethodsQuery.data ?? [];
-  const [showCatalog, setShowCatalog] = useState(false);
 
   const [draft, setDraft] = useState<OperationalSettings | null>(null);
   useEffect(() => {
@@ -547,26 +535,6 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
                 </select>
               </div>
             </Field>
-            <Field
-              label="Descartar por monto"
-              hint="Si el monto de la alerta es menor a este valor, ARIA la descarta en vez de encolarla."
-            >
-              <div className="flex items-center gap-2 max-w-xs">
-                <DollarSign className="h-4 w-4 text-text-secondary shrink-0" />
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.queueDiscardAmountThreshold}
-                  onChange={(e) =>
-                    patch({
-                      queueDiscardAmountThreshold: Number(e.target.value),
-                    })
-                  }
-                  className="w-32 h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
-                />
-                <span className="text-[12px] text-text-secondary">0 = sin descarte por monto</span>
-              </div>
-            </Field>
             <div className="md:col-span-2 flex items-center justify-between">
               <div>
                 <label className="text-[13px] font-medium text-text-primary">
@@ -637,12 +605,11 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
             <div className="md:col-span-2">
               <Field
                 label="Descarte de cola"
-                hint="Qué debe hacer ARIA con una alerta en vez de encolarla normalmente, ya sea por tiempo de vida, monto mínimo o filtro de regla disparada."
+                hint="Qué debe hacer ARIA con una alerta en vez de encolarla normalmente, ya sea por tiempo de vida o filtro de regla disparada."
               >
                 <ResolutionMethodPicker
                   name="queue-discard"
                   resolutionMethods={resolutionMethods}
-                  onManage={() => setShowCatalog(true)}
                   value={draft.queueDiscardBehavior}
                   onChange={(v) => patch({ queueDiscardBehavior: v })}
                 />
@@ -783,7 +750,6 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
           </div>
         </Section>
       </div>
-      <ResolutionMethodCatalogManager open={showCatalog} onOpenChange={setShowCatalog} />
     </fieldset>
   );
 }

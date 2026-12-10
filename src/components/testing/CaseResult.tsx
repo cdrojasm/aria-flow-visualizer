@@ -1,3 +1,4 @@
+import { RESOLUTION_TAG_LABELS, type ResolutionTag } from "@/data/configs";
 import type { ReactNode } from "react";
 
 import type { StepStatus, WorkflowStepResponse } from "@/lib/api/testing.functions";
@@ -28,6 +29,13 @@ function ResultBox({
   );
 }
 
+/** Runs before the single resolution path stored aria_action / aric_action. */
+function resolutionLabel(output: Record<string, unknown>) {
+  const legacy = output.aria_action ?? output.aric_action;
+  const tag = output.resolution_tag ?? (legacy === "hard_block" ? "block_hard" : "block_soft");
+  return RESOLUTION_TAG_LABELS[tag as ResolutionTag] ?? String(tag);
+}
+
 export function CaseResult({
   status,
   steps,
@@ -47,11 +55,8 @@ export function CaseResult({
         title={`Descartado por la regla determinística “${deterministic.rule_id}”`}
       >
         <p className="text-[12px] text-text-primary">
-          Variable evaluada: <b>{String(deterministic.variable)}</b> · Decisión:{" "}
-          <b>{String(deterministic.decision)}</b> · ARIAAction:{" "}
-          {/* Runs before 16.12 stored the step output as aric_action. */}
-          <b>{String(deterministic.aria_action ?? deterministic.aric_action)}</b>. No se llamó al
-          LLM.
+          Variable evaluada: <b>{String(deterministic.variable)}</b> · Resolución:{" "}
+          <b>{resolutionLabel(deterministic)}</b>. No se llamó al LLM.
         </p>
       </ResultBox>
     );
@@ -78,12 +83,19 @@ export function CaseResult({
   }
 
   const firstReview = latestOutput(steps, "detector_adversarial");
-  if (!firstReview?.requires_classification_feedback &&
-      ["pass", "scale_to_analyst"].includes(String(firstReview?.decision))) {
+  if (
+    !firstReview?.requires_classification_feedback &&
+    ["pass", "scale_to_analyst"].includes(String(firstReview?.decision))
+  ) {
     return (
-      <ResultBox tone="primary" title={firstReview?.decision === "pass"
-        ? "Primer adversarial: deja pasar"
-        : "Primer adversarial: escala a analista humano"}>
+      <ResultBox
+        tone="primary"
+        title={
+          firstReview?.decision === "pass"
+            ? "Primer adversarial: deja pasar"
+            : "Primer adversarial: escala a analista humano"
+        }
+      >
         <p className="text-[12px] text-text-primary">{String(firstReview?.reasoning ?? "")}</p>
         <p className="text-[12px] text-text-secondary">
           Prueba: la acción propuesta se simula, sin intervención operativa.

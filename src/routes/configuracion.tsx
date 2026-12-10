@@ -50,6 +50,7 @@ import { vectorStoreValidationErrors } from "@/components/configuracion/shared/v
 import { SegmentoTab } from "@/components/configuracion/SegmentoTab";
 import { OptimizerCenter } from "@/components/optimizer/OptimizerCenter";
 import { Field, LimitField } from "@/components/configuracion/shared/FormControls";
+import { ResolutionMethodsPanel } from "@/components/configuracion/ResolutionMethodsPanel";
 import { OperationsPanel } from "@/components/configuracion/OperationsPanel";
 import { AgentSettingsPanel } from "@/components/configuracion/AgentSettingsPanel";
 import { CapabilityInfo, PipelineDiagram } from "@/components/aria/CapabilityInfo";
@@ -126,6 +127,7 @@ const GENERAL_TAB_META: { key: TabKey; label: string }[] = [
   { key: "infra", label: "Infraestructura" },
   { key: "ops", label: "Operación (inmediata)" },
   { key: "agentSettings", label: "Asistente y optimizador" },
+  { key: "resolutionMethods", label: "Métodos de resolución" },
   { key: "test", label: "Test" },
   { key: "segmento", label: "Segmento" },
   { key: "schema", label: "Esquema" },
@@ -147,7 +149,10 @@ const RELEASE_TAB_META: { key: TabKey; label: string }[] = [
 
 // Used only for restoring draft metadata and labels; rendering always chooses
 // exactly one of the role-scoped collections above.
-const TAB_META = [...GENERAL_TAB_META, ...SEGMENT_CONFIGURATION_TAB_META.filter((tab) => tab.key !== "segmento")];
+const TAB_META = [
+  ...GENERAL_TAB_META,
+  ...SEGMENT_CONFIGURATION_TAB_META.filter((tab) => tab.key !== "segmento"),
+];
 
 const CHANGE_SECTION_LABELS: Record<string, string> = {
   general: "General",
@@ -289,7 +294,11 @@ function mergeConfigurationDraft(
     return merged;
   }
 
-  conflicts.push({ path, localValue: structuredClone(local), remoteValue: structuredClone(remote) });
+  conflicts.push({
+    path,
+    localValue: structuredClone(local),
+    remoteValue: structuredClone(remote),
+  });
   return structuredClone(remote);
 }
 
@@ -408,9 +417,7 @@ function ConfiguracionPage() {
   const channels = channelsQuery.data ?? [];
   // Channel manager: only segments active in the catalog (16.6).
   const activeSegmentCodes =
-    isChannelManager && channelsQuery.isSuccess
-      ? new Set(channels.map((c) => c.code))
-      : null;
+    isChannelManager && channelsQuery.isSuccess ? new Set(channels.map((c) => c.code)) : null;
   const channelLabels: Record<string, string> = {
     ...Object.fromEntries(channels.map((c) => [c.code, c.name])),
     [DEFAULT_SEGMENT_CODE]: DEFAULT_SEGMENT_LABEL,
@@ -436,7 +443,15 @@ function ConfiguracionPage() {
         activeTab === "optimizador")
     )
       setActiveTab("general");
-    if (isChannelManager && (activeTab === "general" || activeTab === "infra" || activeTab === "ops" || activeTab === "test" || activeTab === "schema"))
+    if (
+      isChannelManager &&
+      (activeTab === "general" ||
+        activeTab === "infra" ||
+        activeTab === "ops" ||
+        activeTab === "test" ||
+        activeTab === "schema" ||
+        activeTab === "resolutionMethods")
+    )
       setActiveTab("segmento");
     if (!canManageSchema && activeTab === "schema") setActiveTab("general");
     if (!canManageFiltros && activeTab === "filtros")
@@ -991,8 +1006,12 @@ function ConfiguracionPage() {
       activateConfiguration({ data: payload }),
   });
   const createDeployRequestMutation = useMutation({
-    mutationFn: (payload: { configurationId: string; version: number; title: string; message: string }) =>
-      createConfigurationDeployRequest({ data: payload }),
+    mutationFn: (payload: {
+      configurationId: string;
+      version: number;
+      title: string;
+      message: string;
+    }) => createConfigurationDeployRequest({ data: payload }),
   });
   const approveDeployRequestMutation = useMutation({
     mutationFn: (requestId: string) => approveConfigurationDeployRequest({ data: { requestId } }),
@@ -1102,10 +1121,7 @@ function ConfiguracionPage() {
     try {
       if (request.configuration_id && request.based_on_version != null) {
         const refreshed = await versionsQuery.refetch();
-        const latestVersion = Math.max(
-          0,
-          ...(refreshed.data ?? []).map((entry) => entry.version),
-        );
+        const latestVersion = Math.max(0, ...(refreshed.data ?? []).map((entry) => entry.version));
         if (latestVersion > request.based_on_version) {
           setVersionConflict(true);
           return;
@@ -1118,7 +1134,9 @@ function ConfiguracionPage() {
     } catch (err) {
       if (err instanceof Error && err.message.includes("409")) {
         setVersionConflict(true);
-        void queryClient.invalidateQueries({ queryKey: ["configurationVersions", selectedConfigId] });
+        void queryClient.invalidateQueries({
+          queryKey: ["configurationVersions", selectedConfigId],
+        });
       } else if (err instanceof DOMException && err.name === "AbortError") {
         setSavePreviewError("La validación tardó más de 5 segundos. Intenta guardar nuevamente.");
       } else {
@@ -1142,7 +1160,9 @@ function ConfiguracionPage() {
     } catch (err) {
       if (err instanceof Error && err.message.includes("409")) {
         setVersionConflict(true);
-        void queryClient.invalidateQueries({ queryKey: ["configurationVersions", selectedConfigId] });
+        void queryClient.invalidateQueries({
+          queryKey: ["configurationVersions", selectedConfigId],
+        });
         return;
       }
       throw err;
@@ -1192,10 +1212,7 @@ function ConfiguracionPage() {
       const baseVersion = pendingSave.request.based_on_version;
       if (selectedConfigId && baseVersion != null) {
         const refreshed = await versionsQuery.refetch();
-        const latestVersion = Math.max(
-          0,
-          ...(refreshed.data ?? []).map((entry) => entry.version),
-        );
+        const latestVersion = Math.max(0, ...(refreshed.data ?? []).map((entry) => entry.version));
         if (latestVersion > baseVersion) {
           setPendingSave(null);
           setSaveConfirmText("");
@@ -1224,41 +1241,46 @@ function ConfiguracionPage() {
     const latestVersion = Math.max(0, ...(versionsQuery.data ?? []).map((entry) => entry.version));
     if (latestVersion < 1) return;
     setVersionConflict(false);
-    void queryClient.fetchQuery({
-      queryKey: ["configurationVersion", configId, latestVersion],
-      queryFn: () =>
-        getConfigurationVersion({ data: { configurationId: configId, version: latestVersion } }),
-    }).then((latest) => {
-      const remoteBaseline = settingsFromConfigurationDetail(latest);
-      const mergeConflicts: MergeConflict[] = [];
-      setDrafts((prev) => {
-        const draft = prev[configId];
-        if (!draft) return prev;
-        const workingCopy = draft.baseline
-          ? (mergeConfigurationDraft(
-              draft.baseline,
-              draft.workingCopy,
-              remoteBaseline,
-              [],
+    void queryClient
+      .fetchQuery({
+        queryKey: ["configurationVersion", configId, latestVersion],
+        queryFn: () =>
+          getConfigurationVersion({ data: { configurationId: configId, version: latestVersion } }),
+      })
+      .then((latest) => {
+        const remoteBaseline = settingsFromConfigurationDetail(latest);
+        const mergeConflicts: MergeConflict[] = [];
+        setDrafts((prev) => {
+          const draft = prev[configId];
+          if (!draft) return prev;
+          const workingCopy = draft.baseline
+            ? (mergeConfigurationDraft(
+                draft.baseline,
+                draft.workingCopy,
+                remoteBaseline,
+                [],
+                mergeConflicts,
+              ) as ConfigSettings)
+            : structuredClone(remoteBaseline);
+          return {
+            ...prev,
+            [configId]: {
+              ...draft,
+              workingCopy,
+              baseline: remoteBaseline,
+              basedOnVersion: latestVersion,
               mergeConflicts,
-            ) as ConfigSettings)
-          : structuredClone(remoteBaseline);
-        return {
-          ...prev,
-          [configId]: {
-            ...draft,
-            workingCopy,
-            baseline: remoteBaseline,
-            basedOnVersion: latestVersion,
-            mergeConflicts,
-          },
-        };
+            },
+          };
+        });
+        setVersionConflict(false);
+      })
+      .catch((error) => {
+        setVersionConflict(true);
+        setSavePreviewError(
+          error instanceof Error ? error.message : "No se pudo cargar la última versión.",
+        );
       });
-      setVersionConflict(false);
-    }).catch((error) => {
-      setVersionConflict(true);
-      setSavePreviewError(error instanceof Error ? error.message : "No se pudo cargar la última versión.");
-    });
   };
 
   const resolveDraftMergeConflict = (path: string[], useLocal: boolean) => {
@@ -1267,7 +1289,9 @@ function ConfiguracionPage() {
     setDrafts((prev) => {
       const draft = prev[selectedConfigId];
       if (!draft) return prev;
-      const conflict = draft.mergeConflicts?.find((entry) => JSON.stringify(entry.path) === pathKey);
+      const conflict = draft.mergeConflicts?.find(
+        (entry) => JSON.stringify(entry.path) === pathKey,
+      );
       if (!conflict) return prev;
       return {
         ...prev,
@@ -1302,10 +1326,17 @@ function ConfiguracionPage() {
     setDeployRequestError(null);
   };
   const deployRequestPreviewQuery = useQuery({
-    queryKey: ["configurationDeployRequestPreview", deployRequestTarget?.configId, deployRequestTarget?.version],
+    queryKey: [
+      "configurationDeployRequestPreview",
+      deployRequestTarget?.configId,
+      deployRequestTarget?.version,
+    ],
     queryFn: () =>
       previewConfigurationDeployRequest({
-        data: { configurationId: deployRequestTarget!.configId, version: deployRequestTarget!.version },
+        data: {
+          configurationId: deployRequestTarget!.configId,
+          version: deployRequestTarget!.version,
+        },
       }),
     enabled: !!deployRequestTarget,
   });
@@ -1517,13 +1548,11 @@ function ConfiguracionPage() {
       </>
     ) : versionLabel ? (
       <>
-        <span className="font-medium">{versionLabel}</span>{" "}
-        está guardada y solo lectura. Los cambios se guardan en una versión nueva.
+        <span className="font-medium">{versionLabel}</span> está guardada y solo lectura. Los
+        cambios se guardan en una versión nueva.
       </>
     ) : null;
-  const saveButtonLabel = savePreviewLoading
-    ? "Validando cambios…"
-    : "Guardar como nueva versión";
+  const saveButtonLabel = savePreviewLoading ? "Validando cambios…" : "Guardar como nueva versión";
 
   const editorStatus = !selectedConfigId
     ? "Selecciona una configuración"
@@ -1562,124 +1591,128 @@ function ConfiguracionPage() {
   const schemaTab =
     (canManageSchema && activeTab === "schema") || (canManageFiltros && activeTab === "filtros");
   const sectionTabs = (
-        <SectionTabs
-          label="Secciones de configuración"
-          items={(isChannelManager ? SEGMENT_CONFIGURATION_TAB_META : isReleaseManager ? RELEASE_TAB_META : GENERAL_TAB_META)
-            .filter((tab) => tab.key !== "schema" || canManageSchema)
-            .filter((tab) => tab.key !== "filtros" || canManageFiltros)
-            .map((tab) => ({
-            ...tab,
-            dirty: selectedConfig.dirtyTabs.includes(tab.key),
-          }))}
-          value={activeTab}
-          onValueChange={setActiveTab}
-          disabled={apiDown}
-        />
+    <SectionTabs
+      label="Secciones de configuración"
+      items={(isChannelManager
+        ? SEGMENT_CONFIGURATION_TAB_META
+        : isReleaseManager
+          ? RELEASE_TAB_META
+          : GENERAL_TAB_META
+      )
+        .filter((tab) => tab.key !== "schema" || canManageSchema)
+        .filter((tab) => tab.key !== "filtros" || canManageFiltros)
+        .map((tab) => ({
+          ...tab,
+          dirty: selectedConfig.dirtyTabs.includes(tab.key),
+        }))}
+      value={activeTab}
+      onValueChange={setActiveTab}
+      disabled={apiDown}
+    />
   );
 
   return (
     <DashboardLayout
       bottomBar={
         schemaTab ? undefined : (
-        <div
-          className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8 ${activeTab === "optimizador" ? "hidden" : ""}`}
-        >
-          <div className="min-w-0 text-[12px] text-text-secondary" role="status">
-            <p className="font-medium text-text-primary">{editorStatus}</p>
-            <p>
-              {saving
-                ? "Guardando…"
-                : restoring
-                  ? "Restaurando cambios…"
-                  : savePreviewLoading
-                    ? "Validando cambios…"
-                    : !isDraftView
-                      ? "Versión guardada · Solo lectura"
-                      : unsaved
-                        ? "Configuración nueva sin guardar"
-                        : hasChanges
-                          ? "Cambios pendientes de guardar"
-                          : "Sin cambios pendientes"}
-            </p>
-            {isDraftView && rubricErrors.length > 0 && (
-              <p className="text-danger" title={rubricErrors.join("\n")}>
-                No se puede guardar: {rubricErrors.length === 1 ? "la rúbrica" : "las rúbricas"}{" "}
-                {rubricErrors.join(" · ")} (deben sumar 100 pts).
-              </p>
-            )}
-            {isDraftView && vectorStoreErrors.length > 0 && (
-              <p
-                className="text-danger"
-                title={vectorStoreErrors.join("\n")}
-                data-testid="vector-store-save-block"
-              >
-                No se puede guardar: Búsqueda en Vector Store activa sin instancia en{" "}
-                {vectorStoreErrors.join(" · ")}.
-              </p>
-            )}
-          </div>
-          {canEditConfiguration && isDraftView && (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={!canRestore}
-                onClick={() => {
-                  setActionError(null);
-                  setPendingAction("restore");
-                }}
-                className={`${actionButtonClass} border border-border hover:bg-surface`}
-              >
-                <RotateCcw className="h-4 w-4" /> Restaurar cambios
-              </button>
-              <button
-                type="button"
-                disabled={!canSave}
-                title={saveButtonLabel}
-                onClick={requestSave}
-                className={`${actionButtonClass} bg-primary text-white hover:bg-primary/90`}
-              >
-                {saving || savePreviewLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}{" "}
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8 ${activeTab === "optimizador" ? "hidden" : ""}`}
+          >
+            <div className="min-w-0 text-[12px] text-text-secondary" role="status">
+              <p className="font-medium text-text-primary">{editorStatus}</p>
+              <p>
                 {saving
                   ? "Guardando…"
-                  : savePreviewLoading
-                    ? "Validando…"
-                    : "Crear versión"}
-              </button>
+                  : restoring
+                    ? "Restaurando cambios…"
+                    : savePreviewLoading
+                      ? "Validando cambios…"
+                      : !isDraftView
+                        ? "Versión guardada · Solo lectura"
+                        : unsaved
+                          ? "Configuración nueva sin guardar"
+                          : hasChanges
+                            ? "Cambios pendientes de guardar"
+                            : "Sin cambios pendientes"}
+              </p>
+              {isDraftView && rubricErrors.length > 0 && (
+                <p className="text-danger" title={rubricErrors.join("\n")}>
+                  No se puede guardar: {rubricErrors.length === 1 ? "la rúbrica" : "las rúbricas"}{" "}
+                  {rubricErrors.join(" · ")} (deben sumar 100 pts).
+                </p>
+              )}
+              {isDraftView && vectorStoreErrors.length > 0 && (
+                <p
+                  className="text-danger"
+                  title={vectorStoreErrors.join("\n")}
+                  data-testid="vector-store-save-block"
+                >
+                  No se puede guardar: Búsqueda en Vector Store activa sin instancia en{" "}
+                  {vectorStoreErrors.join(" · ")}.
+                </p>
+              )}
             </div>
-          )}
-          {canProbarConfiguracion && (
-            <Link
-              to="/testing"
-              search={{ configurationId: selectedConfig.id, version: selectedSavedVersion!.version }}
-              className={`${actionButtonClass} border border-primary text-primary hover:bg-primary/5`}
-            >
-              <ShieldCheck className="h-4 w-4" /> Probar configuración
-            </Link>
-          )}
-          {awaitingVersionTest && (
-            <button
-              type="button"
-              disabled
-              title={DEPLOY_GATE_MESSAGE}
-              className={`${actionButtonClass} bg-border text-text-secondary cursor-not-allowed`}
-            >
-              <Send className="h-4 w-4" /> Solicitar despliegue
-            </button>
-          )}
-          {canRequestDeploy && (
-            <button
-              type="button"
-              onClick={() => openDeployRequest(selectedConfig.id, selectedVersion as number)}
-              className={`${actionButtonClass} bg-primary text-white hover:bg-primary/90`}
-            >
-              <Send className="h-4 w-4" /> Solicitar despliegue
-            </button>
-          )}
-        </div>
+            {canEditConfiguration && isDraftView && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!canRestore}
+                  onClick={() => {
+                    setActionError(null);
+                    setPendingAction("restore");
+                  }}
+                  className={`${actionButtonClass} border border-border hover:bg-surface`}
+                >
+                  <RotateCcw className="h-4 w-4" /> Restaurar cambios
+                </button>
+                <button
+                  type="button"
+                  disabled={!canSave}
+                  title={saveButtonLabel}
+                  onClick={requestSave}
+                  className={`${actionButtonClass} bg-primary text-white hover:bg-primary/90`}
+                >
+                  {saving || savePreviewLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}{" "}
+                  {saving ? "Guardando…" : savePreviewLoading ? "Validando…" : "Crear versión"}
+                </button>
+              </div>
+            )}
+            {canProbarConfiguracion && (
+              <Link
+                to="/testing"
+                search={{
+                  configurationId: selectedConfig.id,
+                  version: selectedSavedVersion!.version,
+                }}
+                className={`${actionButtonClass} border border-primary text-primary hover:bg-primary/5`}
+              >
+                <ShieldCheck className="h-4 w-4" /> Probar configuración
+              </Link>
+            )}
+            {awaitingVersionTest && (
+              <button
+                type="button"
+                disabled
+                title={DEPLOY_GATE_MESSAGE}
+                className={`${actionButtonClass} bg-border text-text-secondary cursor-not-allowed`}
+              >
+                <Send className="h-4 w-4" /> Solicitar despliegue
+              </button>
+            )}
+            {canRequestDeploy && (
+              <button
+                type="button"
+                onClick={() => openDeployRequest(selectedConfig.id, selectedVersion as number)}
+                className={`${actionButtonClass} bg-primary text-white hover:bg-primary/90`}
+              >
+                <Send className="h-4 w-4" /> Solicitar despliegue
+              </button>
+            )}
+          </div>
         )
       }
     >
@@ -1700,570 +1733,587 @@ function ConfiguracionPage() {
         {schemaTab && sectionTabs}
 
         {!schemaTab && (
-        <>
-        {/* Sticky historical-version banner — always visible above the picker while browsing an old version */}
-        {(isChannelManager || isReleaseManager || isManager) && readOnlyHistorical && (
-          <div className="sticky top-0 z-20 -mx-8 px-8 py-2 bg-background/95 backdrop-blur border-b border-border">
-            {settingsLoading ? (
-              <div className="flex items-center gap-2.5 bg-text-secondary/10 border border-border rounded-lg px-4 py-2.5">
-                <Loader2 className="h-4 w-4 text-text-secondary shrink-0 animate-spin" />
-                <p className="text-[12px] text-text-primary">
-                  Cargando versión {selectedConfig.name}:v{selectedVersion}…
-                </p>
-              </div>
-            ) : (
-              <div
-                className={`flex items-center gap-2.5 border rounded-lg px-4 py-2.5 ${viewingIsLive ? "bg-success/10 border-success/30" : "bg-warning/10 border-warning/30"}`}
-              >
-                {viewingIsLive ? (
-                  <Radio className="h-4 w-4 text-success shrink-0" />
-                ) : (
-                  <Eye className="h-4 w-4 text-warning shrink-0" />
-                )}
-                <p className="text-[12px] text-text-primary">
-                  Viendo la versión{" "}
-                  <span className="font-medium">
-                    {selectedConfig.name}:v{selectedVersion}
-                  </span>{" "}
-                  —{" "}
-                  {viewingIsLive
-                    ? "en producción, de solo lectura."
-                    : "versión guardada, de solo lectura."}
-                </p>
-                <button
-                  onClick={() => startNewVersionFrom(selectedVersion as number)}
-                  className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium text-primary border border-primary/30 rounded-md px-2.5 py-1 hover:bg-primary/10 shrink-0"
-                >
-                  <Pencil className="h-3.5 w-3.5" />{" "}
-                  Crear nueva versión basada en{" "}
-                  {selectedConfig.name}:v{selectedVersion}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Segment configuration is visible only to Channel and Release Managers. */}
-        {(isChannelManager || isReleaseManager || isManager) && (
-        <section className="bg-card rounded-xl border border-border shadow-[0_1px_4px_rgba(0,0,0,0.06)] p-5">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="text-[12px] font-semibold text-text-secondary uppercase tracking-wider">
-                Configuraciones
-              </h2>
-              <ConfigurationVersionGuide />
-            </div>
-            {isChannelManager && <button
-              onClick={() =>
-                setNewConfigForm({
-                  name: "",
-                  baseId: selectedConfigId ?? NEW_CONFIG_NONE_BASE_ID,
-                  baseVersion: "latest",
-                })
-              }
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-primary hover:underline"
-            >
-              <Plus className="h-3.5 w-3.5" /> Nueva configuración
-            </button>}
-          </div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex items-center gap-2 text-[12px] text-text-secondary">
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(event) => setShowArchived(event.target.checked)}
-                data-testid="show-archived-configurations"
-                className="h-3.5 w-3.5 accent-primary"
-              />
-              Mostrar archivadas
-            </label>
-            {canArchiveConfiguration && selectedConfigId && !isTempId(selectedConfigId) && selectedListItem && (
-              selectedListItem.archived ? (
-                <button
-                  type="button"
-                  disabled={archiveMutation.isPending}
-                  onClick={() => void toggleArchive({ configurationId: selectedConfigId, archive: false })}
-                  title="Vuelve a mostrar la configuración y todas sus versiones en las listas"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[12px] font-medium text-text-primary hover:bg-surface disabled:opacity-50"
-                >
-                  <ArchiveRestore className="h-3.5 w-3.5" /> Desarchivar configuración
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={archiveMutation.isPending || running.configId === selectedConfigId}
-                  onClick={() => void toggleArchive({ configurationId: selectedConfigId, archive: true })}
-                  title={
-                    running.configId === selectedConfigId
-                      ? "No se puede archivar la configuración que está en producción"
-                      : "Oculta la configuración y todas sus versiones; no borra nada"
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[12px] font-medium text-text-secondary hover:bg-surface disabled:opacity-50"
-                >
-                  <Archive className="h-3.5 w-3.5" /> Archivar configuración
-                </button>
-              )
-            )}
-          </div>
-          {archiveError && (
-            <p
-              role="alert"
-              data-testid="archive-error"
-              className="mb-3 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger"
-            >
-              {archiveError}
-            </p>
-          )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="self-start border border-border rounded-lg overflow-hidden">
-              <button
-                onClick={() => setConfigPickerCollapsed((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-2 bg-surface border-b border-border text-[11px] font-semibold text-text-secondary uppercase tracking-wider hover:text-text-primary"
-              >
-                Configuración
-                {configPickerCollapsed ? (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronUp className="h-3.5 w-3.5" />
-                )}
-              </button>
-              {configPickerCollapsed ? (
-                <button
-                  onClick={() => setConfigPickerCollapsed(false)}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface"
-                >
-                  <div className="min-w-0">
-                    <span className="text-[13px] font-medium text-text-primary truncate">
-                      {selectedListItem?.name ?? "—"}
-                    </span>
-                    <p className="text-[11px] text-text-secondary truncate mt-0.5">
-                      {selectedListItem?.description}
+          <>
+            {/* Sticky historical-version banner — always visible above the picker while browsing an old version */}
+            {(isChannelManager || isReleaseManager || isManager) && readOnlyHistorical && (
+              <div className="sticky top-0 z-20 -mx-8 px-8 py-2 bg-background/95 backdrop-blur border-b border-border">
+                {settingsLoading ? (
+                  <div className="flex items-center gap-2.5 bg-text-secondary/10 border border-border rounded-lg px-4 py-2.5">
+                    <Loader2 className="h-4 w-4 text-text-secondary shrink-0 animate-spin" />
+                    <p className="text-[12px] text-text-primary">
+                      Cargando versión {selectedConfig.name}:v{selectedVersion}…
                     </p>
                   </div>
-                </button>
-              ) : (
-                <div className="max-h-40 overflow-y-auto divide-y divide-border">
-                  {apiDown ? (
-                    <div className="px-3 py-6 text-center">
-                      <p className="text-[13px] font-medium text-danger">No disponible</p>
-                      <p className="text-[11px] text-text-secondary mt-1">
-                        Verifica el proveedor del servicio.
-                      </p>
-                    </div>
-                  ) : (
-                    configs.map((c) => {
-                      const selected = c.id === selectedConfigId;
-                      const isRunning = running.configId === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          onClick={() => selectConfigRow(c)}
-                          className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors ${selected ? "bg-primary/5" : "hover:bg-surface"}`}
-                        >
-                          <div className="min-w-0">
-                            <span className="text-[13px] font-medium text-text-primary truncate">
-                              {c.name}
-                            </span>
-                            <p className="text-[11px] text-text-secondary truncate mt-0.5">
-                              {c.description}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {c.dirtyTabs.length > 0 && (
-                              <span
-                                className="h-1.5 w-1.5 rounded-full bg-warning"
-                                title="Cambios sin guardar"
-                              />
-                            )}
-                            {scheduledDeploys[c.id] && (
-                              <span
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary"
-                                title={`Despliegue en ventana programado — ${c.name}:v${scheduledDeploys[c.id].version} el ${formatMigrationDatetime(scheduledDeploys[c.id].hour)}`}
-                              >
-                                <CalendarClock className="h-3.5 w-3.5" />
-                              </span>
-                            )}
-                            {configListItems.find((item) => item.id === c.id)?.archived && (
-                              <span
-                                data-testid="configuration-archived-badge"
-                                className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary"
-                              >
-                                Archivada
-                              </span>
-                            )}
-                            {isRunning && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success">
-                                <Radio className="h-3.5 w-3.5" /> Producción
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="self-start border border-border rounded-lg overflow-hidden">
-              <button
-                onClick={() => setVersionPickerCollapsed((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-2 bg-surface border-b border-border text-[11px] font-semibold text-text-secondary uppercase tracking-wider hover:text-text-primary"
-              >
-                Versión
-                {versionPickerCollapsed ? (
-                  <ChevronDown className="h-3.5 w-3.5" />
                 ) : (
-                  <ChevronUp className="h-3.5 w-3.5" />
-                )}
-              </button>
-              {versionPickerCollapsed ? (
-                <button
-                  onClick={() => setVersionPickerCollapsed(false)}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface"
-                >
-                  <span
-                    className={`text-[13px] font-medium ${isDraftView ? "text-warning" : "text-text-primary"}`}
+                  <div
+                    className={`flex items-center gap-2.5 border rounded-lg px-4 py-2.5 ${viewingIsLive ? "bg-success/10 border-success/30" : "bg-warning/10 border-warning/30"}`}
                   >
-                    {isDraftView
-                      ? "Cambios sin guardar"
-                      : `${selectedConfig.name}:v${selectedVersion}`}
-                  </span>
-                </button>
-              ) : (
-                <div className="max-h-72 overflow-y-auto divide-y divide-border">
-                  {showDraftRow && (
+                    {viewingIsLive ? (
+                      <Radio className="h-4 w-4 text-success shrink-0" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-warning shrink-0" />
+                    )}
+                    <p className="text-[12px] text-text-primary">
+                      Viendo la versión{" "}
+                      <span className="font-medium">
+                        {selectedConfig.name}:v{selectedVersion}
+                      </span>{" "}
+                      —{" "}
+                      {viewingIsLive
+                        ? "en producción, de solo lectura."
+                        : "versión guardada, de solo lectura."}
+                    </p>
                     <button
-                      onClick={() => setSelectedVersion("draft")}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors ${isDraftView ? "bg-primary/5" : "hover:bg-surface"}`}
+                      onClick={() => startNewVersionFrom(selectedVersion as number)}
+                      className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium text-primary border border-primary/30 rounded-md px-2.5 py-1 hover:bg-primary/10 shrink-0"
                     >
-                      <div>
-                        <span className="text-[13px] font-medium text-warning">
-                          Cambios sin guardar
-                        </span>
-                        <p className="text-[11px] text-text-secondary">
-                          Borrador editable, aún no validado.
-                        </p>
-                      </div>
+                      <Pencil className="h-3.5 w-3.5" /> Crear nueva versión basada en{" "}
+                      {selectedConfig.name}:v{selectedVersion}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Segment configuration is visible only to Channel and Release Managers. */}
+            {(isChannelManager || isReleaseManager || isManager) && (
+              <section className="bg-card rounded-xl border border-border shadow-[0_1px_4px_rgba(0,0,0,0.06)] p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 className="text-[12px] font-semibold text-text-secondary uppercase tracking-wider">
+                      Configuraciones
+                    </h2>
+                    <ConfigurationVersionGuide />
+                  </div>
+                  {isChannelManager && (
+                    <button
+                      onClick={() =>
+                        setNewConfigForm({
+                          name: "",
+                          baseId: selectedConfigId ?? NEW_CONFIG_NONE_BASE_ID,
+                          baseVersion: "latest",
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-primary hover:underline"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Nueva configuración
                     </button>
                   )}
-                  {[...selectedConfig.versions].reverse().map((v) => {
-                    const isRunningVersion =
-                      running.configId === selectedConfig.id && running.version === v.version;
-                    const isSelected = !isDraftView && selectedVersion === v.version;
-                    const scheduled = scheduledDeploys[selectedConfig.id];
-                    const isScheduledVersion = scheduled?.version === v.version;
-                    return (
-                      <div key={v.version} className="group">
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => setSelectedVersion(v.version)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") setSelectedVersion(v.version);
-                          }}
-                          className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left cursor-pointer transition-colors ${isSelected ? "bg-primary/5" : "hover:bg-surface"}`}
-                        >
-                          <div>
-                            <span className="text-[13px] font-medium text-text-primary">
-                              {selectedConfig.name}:v{v.version}
-                            </span>
-                            <p className="text-[11px] text-text-secondary">
-                              {v.testRun
-                                ? `${v.testRun.date} · ${v.testRun.accuracy.toFixed(1)}% precisión`
-                                : isRunningVersion
-                                  ? "En producción — sin ciclo corrido en esta sesión"
-                                  : v.everActivated
-                                    ? "Desplegada anteriormente — sin ciclo corrido en esta sesión"
-                                    : "Nunca desplegada — sin ciclo corrido en esta sesión"}
+                </div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 text-[12px] text-text-secondary">
+                    <input
+                      type="checkbox"
+                      checked={showArchived}
+                      onChange={(event) => setShowArchived(event.target.checked)}
+                      data-testid="show-archived-configurations"
+                      className="h-3.5 w-3.5 accent-primary"
+                    />
+                    Mostrar archivadas
+                  </label>
+                  {canArchiveConfiguration &&
+                    selectedConfigId &&
+                    !isTempId(selectedConfigId) &&
+                    selectedListItem &&
+                    (selectedListItem.archived ? (
+                      <button
+                        type="button"
+                        disabled={archiveMutation.isPending}
+                        onClick={() =>
+                          void toggleArchive({ configurationId: selectedConfigId, archive: false })
+                        }
+                        title="Vuelve a mostrar la configuración y todas sus versiones en las listas"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[12px] font-medium text-text-primary hover:bg-surface disabled:opacity-50"
+                      >
+                        <ArchiveRestore className="h-3.5 w-3.5" /> Desarchivar configuración
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={
+                          archiveMutation.isPending || running.configId === selectedConfigId
+                        }
+                        onClick={() =>
+                          void toggleArchive({ configurationId: selectedConfigId, archive: true })
+                        }
+                        title={
+                          running.configId === selectedConfigId
+                            ? "No se puede archivar la configuración que está en producción"
+                            : "Oculta la configuración y todas sus versiones; no borra nada"
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[12px] font-medium text-text-secondary hover:bg-surface disabled:opacity-50"
+                      >
+                        <Archive className="h-3.5 w-3.5" /> Archivar configuración
+                      </button>
+                    ))}
+                </div>
+                {archiveError && (
+                  <p
+                    role="alert"
+                    data-testid="archive-error"
+                    className="mb-3 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger"
+                  >
+                    {archiveError}
+                  </p>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="self-start border border-border rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => setConfigPickerCollapsed((v) => !v)}
+                      className="w-full flex items-center justify-between px-3 py-2 bg-surface border-b border-border text-[11px] font-semibold text-text-secondary uppercase tracking-wider hover:text-text-primary"
+                    >
+                      Configuración
+                      {configPickerCollapsed ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    {configPickerCollapsed ? (
+                      <button
+                        onClick={() => setConfigPickerCollapsed(false)}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[13px] font-medium text-text-primary truncate">
+                            {selectedListItem?.name ?? "—"}
+                          </span>
+                          <p className="text-[11px] text-text-secondary truncate mt-0.5">
+                            {selectedListItem?.description}
+                          </p>
+                        </div>
+                      </button>
+                    ) : (
+                      <div className="max-h-40 overflow-y-auto divide-y divide-border">
+                        {apiDown ? (
+                          <div className="px-3 py-6 text-center">
+                            <p className="text-[13px] font-medium text-danger">No disponible</p>
+                            <p className="text-[11px] text-text-secondary mt-1">
+                              Verifica el proveedor del servicio.
                             </p>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {archivedVersions.has(v.version) && (
-                              <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary">
-                                Archivada
-                              </span>
-                            )}
-                            {canArchiveConfiguration && !isRunningVersion && (
+                        ) : (
+                          configs.map((c) => {
+                            const selected = c.id === selectedConfigId;
+                            const isRunning = running.configId === c.id;
+                            return (
                               <button
-                                type="button"
-                                disabled={archiveMutation.isPending}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void toggleArchive({
-                                    configurationId: selectedConfig.id,
-                                    version: v.version,
-                                    archive: !archivedVersions.has(v.version),
-                                  });
-                                }}
-                                title={
-                                  archivedVersions.has(v.version)
-                                    ? "Vuelve a mostrar esta versión"
-                                    : "Oculta esta versión de las listas; no la borra"
-                                }
-                                aria-label={
-                                  archivedVersions.has(v.version)
-                                    ? `Desarchivar v${v.version}`
-                                    : `Archivar v${v.version}`
-                                }
-                                className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-1 text-[10px] font-semibold text-text-secondary hover:bg-surface disabled:opacity-50"
+                                key={c.id}
+                                onClick={() => selectConfigRow(c)}
+                                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors ${selected ? "bg-primary/5" : "hover:bg-surface"}`}
                               >
-                                {archivedVersions.has(v.version) ? (
-                                  <ArchiveRestore className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Archive className="h-3.5 w-3.5" />
-                                )}
+                                <div className="min-w-0">
+                                  <span className="text-[13px] font-medium text-text-primary truncate">
+                                    {c.name}
+                                  </span>
+                                  <p className="text-[11px] text-text-secondary truncate mt-0.5">
+                                    {c.description}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {c.dirtyTabs.length > 0 && (
+                                    <span
+                                      className="h-1.5 w-1.5 rounded-full bg-warning"
+                                      title="Cambios sin guardar"
+                                    />
+                                  )}
+                                  {scheduledDeploys[c.id] && (
+                                    <span
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary"
+                                      title={`Despliegue en ventana programado — ${c.name}:v${scheduledDeploys[c.id].version} el ${formatMigrationDatetime(scheduledDeploys[c.id].hour)}`}
+                                    >
+                                      <CalendarClock className="h-3.5 w-3.5" />
+                                    </span>
+                                  )}
+                                  {configListItems.find((item) => item.id === c.id)?.archived && (
+                                    <span
+                                      data-testid="configuration-archived-badge"
+                                      className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary"
+                                    >
+                                      Archivada
+                                    </span>
+                                  )}
+                                  {isRunning && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success">
+                                      <Radio className="h-3.5 w-3.5" /> Producción
+                                    </span>
+                                  )}
+                                </div>
                               </button>
-                            )}
-                            {isScheduledVersion && (
-                              <span
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary"
-                                title={`Programado para el ${formatMigrationDatetime(scheduled!.hour)}`}
-                              >
-                                <CalendarClock className="h-3.5 w-3.5" /> Programado
-                              </span>
-                            )}
-                            {isRunningVersion ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success">
-                                <Radio className="h-3.5 w-3.5" /> Producción
-                              </span>
-                            ) : !isChannelManager ? (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openDeploy(selectedConfig.id, v.version);
-                                }}
-                                title="Desplegar a producción"
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary border border-primary/30 rounded-md px-2 py-1 hover:bg-primary/10"
-                              >
-                                <Rocket className="h-3.5 w-3.5" /> Desplegar
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                        {v.testRun && (
-                          <Link
-                            to="/testing/$runId"
-                            params={{ runId: v.testRun.id }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="hidden group-hover:flex flex-col gap-1.5 mx-3 mb-2 p-2.5 rounded-md border border-border bg-surface hover:border-primary/50 transition-colors"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-semibold text-text-primary">
-                                Salida del test guardado
-                              </span>
-                              <ExternalLink className="h-3 w-3 text-primary shrink-0" />
-                            </div>
-                            <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-text-secondary">
-                              <span>
-                                Fraude no detectado:{" "}
-                                <b className="text-text-primary font-medium">
-                                  {v.testRun.fraudeNoDetectado}
-                                </b>
-                              </span>
-                              <span>
-                                Falsos positivos:{" "}
-                                <b className="text-text-primary font-medium">
-                                  {v.testRun.falsosPositivos}
-                                </b>
-                              </span>
-                              <span>
-                                Tiempo ahorrado:{" "}
-                                <b className="text-text-primary font-medium">
-                                  {v.testRun.tiempoAhorrado}
-                                </b>
-                              </span>
-                              <span>
-                                Latencia:{" "}
-                                <b className="text-text-primary font-medium">
-                                  {v.testRun.latencia}
-                                </b>
-                              </span>
-                            </div>
-                          </Link>
+                            );
+                          })
                         )}
                       </div>
-                    );
-                  })}
+                    )}
+                  </div>
+
+                  <div className="self-start border border-border rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => setVersionPickerCollapsed((v) => !v)}
+                      className="w-full flex items-center justify-between px-3 py-2 bg-surface border-b border-border text-[11px] font-semibold text-text-secondary uppercase tracking-wider hover:text-text-primary"
+                    >
+                      Versión
+                      {versionPickerCollapsed ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    {versionPickerCollapsed ? (
+                      <button
+                        onClick={() => setVersionPickerCollapsed(false)}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface"
+                      >
+                        <span
+                          className={`text-[13px] font-medium ${isDraftView ? "text-warning" : "text-text-primary"}`}
+                        >
+                          {isDraftView
+                            ? "Cambios sin guardar"
+                            : `${selectedConfig.name}:v${selectedVersion}`}
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="max-h-72 overflow-y-auto divide-y divide-border">
+                        {showDraftRow && (
+                          <button
+                            onClick={() => setSelectedVersion("draft")}
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors ${isDraftView ? "bg-primary/5" : "hover:bg-surface"}`}
+                          >
+                            <div>
+                              <span className="text-[13px] font-medium text-warning">
+                                Cambios sin guardar
+                              </span>
+                              <p className="text-[11px] text-text-secondary">
+                                Borrador editable, aún no validado.
+                              </p>
+                            </div>
+                          </button>
+                        )}
+                        {[...selectedConfig.versions].reverse().map((v) => {
+                          const isRunningVersion =
+                            running.configId === selectedConfig.id && running.version === v.version;
+                          const isSelected = !isDraftView && selectedVersion === v.version;
+                          const scheduled = scheduledDeploys[selectedConfig.id];
+                          const isScheduledVersion = scheduled?.version === v.version;
+                          return (
+                            <div key={v.version} className="group">
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => setSelectedVersion(v.version)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") setSelectedVersion(v.version);
+                                }}
+                                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left cursor-pointer transition-colors ${isSelected ? "bg-primary/5" : "hover:bg-surface"}`}
+                              >
+                                <div>
+                                  <span className="text-[13px] font-medium text-text-primary">
+                                    {selectedConfig.name}:v{v.version}
+                                  </span>
+                                  <p className="text-[11px] text-text-secondary">
+                                    {v.testRun
+                                      ? `${v.testRun.date} · ${v.testRun.accuracy.toFixed(1)}% precisión`
+                                      : isRunningVersion
+                                        ? "En producción — sin ciclo corrido en esta sesión"
+                                        : v.everActivated
+                                          ? "Desplegada anteriormente — sin ciclo corrido en esta sesión"
+                                          : "Nunca desplegada — sin ciclo corrido en esta sesión"}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  {archivedVersions.has(v.version) && (
+                                    <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary">
+                                      Archivada
+                                    </span>
+                                  )}
+                                  {canArchiveConfiguration && !isRunningVersion && (
+                                    <button
+                                      type="button"
+                                      disabled={archiveMutation.isPending}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        void toggleArchive({
+                                          configurationId: selectedConfig.id,
+                                          version: v.version,
+                                          archive: !archivedVersions.has(v.version),
+                                        });
+                                      }}
+                                      title={
+                                        archivedVersions.has(v.version)
+                                          ? "Vuelve a mostrar esta versión"
+                                          : "Oculta esta versión de las listas; no la borra"
+                                      }
+                                      aria-label={
+                                        archivedVersions.has(v.version)
+                                          ? `Desarchivar v${v.version}`
+                                          : `Archivar v${v.version}`
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-1 text-[10px] font-semibold text-text-secondary hover:bg-surface disabled:opacity-50"
+                                    >
+                                      {archivedVersions.has(v.version) ? (
+                                        <ArchiveRestore className="h-3.5 w-3.5" />
+                                      ) : (
+                                        <Archive className="h-3.5 w-3.5" />
+                                      )}
+                                    </button>
+                                  )}
+                                  {isScheduledVersion && (
+                                    <span
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary"
+                                      title={`Programado para el ${formatMigrationDatetime(scheduled!.hour)}`}
+                                    >
+                                      <CalendarClock className="h-3.5 w-3.5" /> Programado
+                                    </span>
+                                  )}
+                                  {isRunningVersion ? (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success">
+                                      <Radio className="h-3.5 w-3.5" /> Producción
+                                    </span>
+                                  ) : !isChannelManager ? (
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openDeploy(selectedConfig.id, v.version);
+                                      }}
+                                      title="Desplegar a producción"
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary border border-primary/30 rounded-md px-2 py-1 hover:bg-primary/10"
+                                    >
+                                      <Rocket className="h-3.5 w-3.5" /> Desplegar
+                                    </button>
+                                  ) : null}
+                                </div>
+                              </div>
+                              {v.testRun && (
+                                <Link
+                                  to="/testing/$runId"
+                                  params={{ runId: v.testRun.id }}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="hidden group-hover:flex flex-col gap-1.5 mx-3 mb-2 p-2.5 rounded-md border border-border bg-surface hover:border-primary/50 transition-colors"
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-semibold text-text-primary">
+                                      Salida del test guardado
+                                    </span>
+                                    <ExternalLink className="h-3 w-3 text-primary shrink-0" />
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-text-secondary">
+                                    <span>
+                                      Fraude no detectado:{" "}
+                                      <b className="text-text-primary font-medium">
+                                        {v.testRun.fraudeNoDetectado}
+                                      </b>
+                                    </span>
+                                    <span>
+                                      Falsos positivos:{" "}
+                                      <b className="text-text-primary font-medium">
+                                        {v.testRun.falsosPositivos}
+                                      </b>
+                                    </span>
+                                    <span>
+                                      Tiempo ahorrado:{" "}
+                                      <b className="text-text-primary font-medium">
+                                        {v.testRun.tiempoAhorrado}
+                                      </b>
+                                    </span>
+                                    <span>
+                                      Latencia:{" "}
+                                      <b className="text-text-primary font-medium">
+                                        {v.testRun.latencia}
+                                      </b>
+                                    </span>
+                                  </div>
+                                </Link>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
-        </section>
-        )}
-
-        {(isChannelManager || isReleaseManager || isManager) && activeTab !== "optimizador" && (
-          <section className="bg-card rounded-xl border border-border p-5">
-            <div className="mb-3">
-              <h2 className="text-[12px] font-semibold text-text-secondary uppercase tracking-wider">
-                Grafo de versiones
-              </h2>
-              <p className="mt-1 text-[12px] text-text-secondary">
-                Historial de solo lectura: la configuración seleccionada con su origen y sus ramas, y el comentario de la versión llevada a producción.
-              </p>
-            </div>
-            {configurationGraphQuery.isPending ? (
-              <p className="text-[12px] text-text-secondary">Cargando versiones…</p>
-            ) : configurationGraphQuery.isError ? (
-              <p role="alert" className="text-[12px] text-danger">
-                No se pudo cargar el grafo de versiones.
-              </p>
-            ) : configurationGraphQuery.data?.length ? (
-              <ConfigurationVersionGraph
-                nodes={configurationGraphQuery.data}
-                selectedConfigurationId={selectedConfigId}
-                selectedVersion={selectedVersion}
-                onSelectVersion={(configurationId, version) => {
-                  setSelectedConfigId(configurationId);
-                  setSelectedVersion(version);
-                }}
-              />
-            ) : (
-              <p className="text-[12px] text-text-secondary">Todavía no hay versiones guardadas.</p>
+              </section>
             )}
-          </section>
-        )}
 
-        {canSeeDeployRequests && (
-          <DeployRequestsPanel
-            requests={deployRequestsQuery.data ?? []}
-            isLoading={deployRequestsQuery.isLoading}
-            isError={deployRequestsQuery.isError}
-            error={deployApprovalError}
-            isStale={deployRequestIsStale}
-            approving={approveDeployRequestMutation.isPending}
-            onApprove={(id) => void approveDeployRequest(id)}
-            canApprove={isDeployApprover}
-            canReject={isDeployApprover}
-            canWithdraw={(request) => Boolean(request.requested_by_me) || isManager}
-            closing={closeDeployRequestMutation.isPending}
-            onReject={(id, reason) => resolveDeployRequest("reject", id, reason)}
-            onWithdraw={(id, reason) => resolveDeployRequest("withdraw", id, reason)}
-          />
-        )}
+            {(isChannelManager || isReleaseManager || isManager) && activeTab !== "optimizador" && (
+              <section className="bg-card rounded-xl border border-border p-5">
+                <div className="mb-3">
+                  <h2 className="text-[12px] font-semibold text-text-secondary uppercase tracking-wider">
+                    Grafo de versiones
+                  </h2>
+                  <p className="mt-1 text-[12px] text-text-secondary">
+                    Historial de solo lectura: la configuración seleccionada con su origen y sus
+                    ramas, y el comentario de la versión llevada a producción.
+                  </p>
+                </div>
+                {configurationGraphQuery.isPending ? (
+                  <p className="text-[12px] text-text-secondary">Cargando versiones…</p>
+                ) : configurationGraphQuery.isError ? (
+                  <p role="alert" className="text-[12px] text-danger">
+                    No se pudo cargar el grafo de versiones.
+                  </p>
+                ) : configurationGraphQuery.data?.length ? (
+                  <ConfigurationVersionGraph
+                    nodes={configurationGraphQuery.data}
+                    selectedConfigurationId={selectedConfigId}
+                    selectedVersion={selectedVersion}
+                    onSelectVersion={(configurationId, version) => {
+                      setSelectedConfigId(configurationId);
+                      setSelectedVersion(version);
+                    }}
+                  />
+                ) : (
+                  <p className="text-[12px] text-text-secondary">
+                    Todavía no hay versiones guardadas.
+                  </p>
+                )}
+              </section>
+            )}
 
-        {/* Dirty-draft reminder for when the user has wandered off to a
+            {canSeeDeployRequests && (
+              <DeployRequestsPanel
+                requests={deployRequestsQuery.data ?? []}
+                isLoading={deployRequestsQuery.isLoading}
+                isError={deployRequestsQuery.isError}
+                error={deployApprovalError}
+                isStale={deployRequestIsStale}
+                approving={approveDeployRequestMutation.isPending}
+                onApprove={(id) => void approveDeployRequest(id)}
+                canApprove={isDeployApprover}
+                canReject={isDeployApprover}
+                canWithdraw={(request) => Boolean(request.requested_by_me) || isManager}
+                closing={closeDeployRequestMutation.isPending}
+                onReject={(id, reason) => resolveDeployRequest("reject", id, reason)}
+                onWithdraw={(id, reason) => resolveDeployRequest("withdraw", id, reason)}
+              />
+            )}
+
+            {/* Dirty-draft reminder for when the user has wandered off to a
             different version/config while a draft is still pending — once
             they're actually in the draft view, this same information shows
             up in the save-confirmation modal instead of duplicating it here. */}
-        {isChannelManager && !unsaved && !isDraftView && selectedConfig.dirtyTabs.length > 0 && (
-          <div className="flex items-center gap-2.5 bg-warning/10 border border-warning/30 rounded-lg px-4 py-2.5">
-            <Pencil className="h-4 w-4 text-warning shrink-0" />
-            <p className="text-[12px] text-text-primary">
-              Tienes cambios sin guardar
-              {selectedDraft?.basedOnVersion != null ? (
-                <>
-                  {" "}
-                  basados en{" "}
-                  <span className="font-medium">
-                    {selectedConfig.name}:v{selectedDraft.basedOnVersion}
-                  </span>
-                </>
-              ) : null}
-              .
-            </p>
-            <div className="ml-auto flex items-center gap-3 shrink-0">
-              <button
-                onClick={() => setSelectedVersion("draft")}
-                className="text-[12px] font-medium text-primary hover:underline"
-              >
-                Ver borrador
-              </button>
-            </div>
-          </div>
-        )}
+            {isChannelManager &&
+              !unsaved &&
+              !isDraftView &&
+              selectedConfig.dirtyTabs.length > 0 && (
+                <div className="flex items-center gap-2.5 bg-warning/10 border border-warning/30 rounded-lg px-4 py-2.5">
+                  <Pencil className="h-4 w-4 text-warning shrink-0" />
+                  <p className="text-[12px] text-text-primary">
+                    Tienes cambios sin guardar
+                    {selectedDraft?.basedOnVersion != null ? (
+                      <>
+                        {" "}
+                        basados en{" "}
+                        <span className="font-medium">
+                          {selectedConfig.name}:v{selectedDraft.basedOnVersion}
+                        </span>
+                      </>
+                    ) : null}
+                    .
+                  </p>
+                  <div className="ml-auto flex items-center gap-3 shrink-0">
+                    <button
+                      onClick={() => setSelectedVersion("draft")}
+                      className="text-[12px] font-medium text-primary hover:underline"
+                    >
+                      Ver borrador
+                    </button>
+                  </div>
+                </div>
+              )}
 
-        {canEditConfiguration && versionConflict && (
-          <div className="flex items-center gap-2.5 bg-warning/10 border border-warning/30 rounded-lg px-4 py-2.5">
-            <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
-            <p className="text-[12px] text-text-primary">
-              Hay una versión más nueva que la base de este borrador. Aún no sabemos si cambió los
-              mismos campos; compárala para incorporar los cambios independientes y mostrar solo los
-              conflictos que requieran una decisión.
-            </p>
-            <button
-              onClick={reloadLatestVersion}
-              className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium text-warning border border-warning/30 rounded-md px-2.5 py-1 hover:bg-warning/10 shrink-0"
-            >
-              Comparar y combinar
-            </button>
-          </div>
-        )}
-
-        {canEditConfiguration && (selectedDraft?.mergeConflicts?.length ?? 0) > 0 && (
-          <div className="space-y-3 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3" role="alert">
-            <div>
-              <p className="text-[13px] font-semibold text-text-primary">
-                Hay campos editados por ambas personas
-              </p>
-              <p className="mt-1 text-[12px] text-text-secondary">
-                El guardado está pausado. Elige qué valor conservar en cada conflicto.
-              </p>
-            </div>
-            {selectedDraft?.mergeConflicts?.map((conflict) => (
-              <div
-                key={JSON.stringify(conflict.path)}
-                className="flex flex-wrap items-center gap-2 border-t border-warning/20 pt-2"
-              >
-                <span className="mr-auto text-[12px] font-medium text-text-primary">
-                  {conflict.path.join(" · ")}
-                </span>
+            {canEditConfiguration && versionConflict && (
+              <div className="flex items-center gap-2.5 bg-warning/10 border border-warning/30 rounded-lg px-4 py-2.5">
+                <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
+                <p className="text-[12px] text-text-primary">
+                  Hay una versión más nueva que la base de este borrador. Aún no sabemos si cambió
+                  los mismos campos; compárala para incorporar los cambios independientes y mostrar
+                  solo los conflictos que requieran una decisión.
+                </p>
                 <button
-                  type="button"
-                  onClick={() => resolveDraftMergeConflict(conflict.path, false)}
-                  className="rounded border border-border px-2.5 py-1 text-[12px] hover:bg-surface"
+                  onClick={reloadLatestVersion}
+                  className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium text-warning border border-warning/30 rounded-md px-2.5 py-1 hover:bg-warning/10 shrink-0"
                 >
-                  Usar valor actualizado
-                </button>
-                <button
-                  type="button"
-                  onClick={() => resolveDraftMergeConflict(conflict.path, true)}
-                  className="rounded border border-primary/40 px-2.5 py-1 text-[12px] text-primary hover:bg-primary/5"
-                >
-                  Conservar mi valor
+                  Comparar y combinar
                 </button>
               </div>
-            ))}
-          </div>
-        )}
+            )}
 
-        {isChannelManager && savePreviewError && (
-          <div className="flex items-center gap-2.5 bg-danger/10 border border-danger/30 rounded-lg px-4 py-2.5">
-            <AlertTriangle className="h-4 w-4 text-danger shrink-0" />
-            <p className="text-[12px] text-text-primary">{savePreviewError}</p>
-            <button
-              onClick={() => setSavePreviewError(null)}
-              className="ml-auto text-text-secondary hover:text-text-primary"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+            {canEditConfiguration && (selectedDraft?.mergeConflicts?.length ?? 0) > 0 && (
+              <div
+                className="space-y-3 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3"
+                role="alert"
+              >
+                <div>
+                  <p className="text-[13px] font-semibold text-text-primary">
+                    Hay campos editados por ambas personas
+                  </p>
+                  <p className="mt-1 text-[12px] text-text-secondary">
+                    El guardado está pausado. Elige qué valor conservar en cada conflicto.
+                  </p>
+                </div>
+                {selectedDraft?.mergeConflicts?.map((conflict) => (
+                  <div
+                    key={JSON.stringify(conflict.path)}
+                    className="flex flex-wrap items-center gap-2 border-t border-warning/20 pt-2"
+                  >
+                    <span className="mr-auto text-[12px] font-medium text-text-primary">
+                      {conflict.path.join(" · ")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => resolveDraftMergeConflict(conflict.path, false)}
+                      className="rounded border border-border px-2.5 py-1 text-[12px] hover:bg-surface"
+                    >
+                      Usar valor actualizado
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => resolveDraftMergeConflict(conflict.path, true)}
+                      className="rounded border border-primary/40 px-2.5 py-1 text-[12px] text-primary hover:bg-primary/5"
+                    >
+                      Conservar mi valor
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
-        {isChannelManager && scheduledDeploys[selectedConfig.id] && (
-          <div className="flex items-center gap-2.5 bg-primary/10 border border-primary/30 rounded-lg px-4 py-2.5">
-            <CalendarClock className="h-4 w-4 text-primary shrink-0" />
-            <p className="text-[12px] text-text-primary">
-              Despliegue en ventana programado:{" "}
-              <span className="font-medium">
-                {selectedConfig.name}:v{scheduledDeploys[selectedConfig.id].version}
-              </span>{" "}
-              se aplicará el{" "}
-              <span className="font-medium">
-                {formatMigrationDatetime(scheduledDeploys[selectedConfig.id].hour)}
-              </span>
-              .
-            </p>
-            <button
-              onClick={() => cancelScheduledDeploy(selectedConfig.id)}
-              className="ml-auto text-[12px] font-medium text-danger hover:underline shrink-0"
-            >
-              Cancelar despliegue
-            </button>
-          </div>
-        )}
+            {isChannelManager && savePreviewError && (
+              <div className="flex items-center gap-2.5 bg-danger/10 border border-danger/30 rounded-lg px-4 py-2.5">
+                <AlertTriangle className="h-4 w-4 text-danger shrink-0" />
+                <p className="text-[12px] text-text-primary">{savePreviewError}</p>
+                <button
+                  onClick={() => setSavePreviewError(null)}
+                  className="ml-auto text-text-secondary hover:text-text-primary"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
 
-        </>
+            {isChannelManager && scheduledDeploys[selectedConfig.id] && (
+              <div className="flex items-center gap-2.5 bg-primary/10 border border-primary/30 rounded-lg px-4 py-2.5">
+                <CalendarClock className="h-4 w-4 text-primary shrink-0" />
+                <p className="text-[12px] text-text-primary">
+                  Despliegue en ventana programado:{" "}
+                  <span className="font-medium">
+                    {selectedConfig.name}:v{scheduledDeploys[selectedConfig.id].version}
+                  </span>{" "}
+                  se aplicará el{" "}
+                  <span className="font-medium">
+                    {formatMigrationDatetime(scheduledDeploys[selectedConfig.id].hour)}
+                  </span>
+                  .
+                </p>
+                <button
+                  onClick={() => cancelScheduledDeploy(selectedConfig.id)}
+                  className="ml-auto text-[12px] font-medium text-danger hover:underline shrink-0"
+                >
+                  Cancelar despliegue
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {!schemaTab && sectionTabs}
@@ -2333,7 +2383,6 @@ function ConfiguracionPage() {
                   )}
                 </div>
               </section>
-
             </div>
           )}
 
@@ -2419,6 +2468,7 @@ function ConfiguracionPage() {
         {activeTab === "ops" && <OperationsPanel readOnly={apiDown} />}
 
         {activeTab === "agentSettings" && <AgentSettingsPanel readOnly={apiDown} />}
+        {activeTab === "resolutionMethods" && <ResolutionMethodsPanel readOnly={apiDown} />}
 
         {activeTab === "test" && (
           <div className="space-y-6">
@@ -2524,9 +2574,7 @@ function ConfiguracionPage() {
           </fieldset>
         )}
 
-        {canManageSchema && activeTab === "schema" && (
-          <AlertSchemaEditor />
-        )}
+        {canManageSchema && activeTab === "schema" && <AlertSchemaEditor />}
 
         {canManageFiltros && activeTab === "filtros" && <FiltrosManager />}
 
@@ -2587,23 +2635,41 @@ function ConfiguracionPage() {
       </AlertDialog>
 
       {deployRequestTarget && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" onClick={closeDeployRequest}>
-          <div className="w-full max-w-2xl rounded-xl border border-border bg-card shadow-xl" onClick={(event) => event.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+          onClick={closeDeployRequest}
+        >
+          <div
+            className="w-full max-w-2xl rounded-xl border border-border bg-card shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div className="flex items-center gap-2">
                 <Send className="h-4 w-4 text-primary" />
-                <h3 className="text-[14px] font-semibold text-text-primary">Solicitar despliegue</h3>
+                <h3 className="text-[14px] font-semibold text-text-primary">
+                  Solicitar despliegue
+                </h3>
               </div>
-              <button type="button" onClick={closeDeployRequest} className="text-text-secondary hover:text-text-primary">
+              <button
+                type="button"
+                onClick={closeDeployRequest}
+                className="text-text-secondary hover:text-text-primary"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-4 p-5">
               <p className="text-[12px] text-text-secondary">
-                Solicitarás promover <span className="font-medium text-text-primary">{selectedConfig.name}:v{deployRequestTarget.version}</span>. Un Manager o Release Manager deberá aprobarla.
+                Solicitarás promover{" "}
+                <span className="font-medium text-text-primary">
+                  {selectedConfig.name}:v{deployRequestTarget.version}
+                </span>
+                . Un Manager o Release Manager deberá aprobarla.
               </p>
               {deployRequestPreviewQuery.isLoading ? (
-                <div className="flex items-center gap-2 text-[12px] text-text-secondary"><Loader2 className="h-4 w-4 animate-spin" /> Detectando cambios…</div>
+                <div className="flex items-center gap-2 text-[12px] text-text-secondary">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Detectando cambios…
+                </div>
               ) : deployRequestPreviewQuery.isError ? (
                 <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                   {apiErrorMessage(
@@ -2614,35 +2680,86 @@ function ConfiguracionPage() {
               ) : (
                 <div>
                   <h4 className="mb-2 text-[12px] font-semibold text-text-primary">
-                    Cambios frente a producción ({deployRequestPreviewQuery.data?.changes.length ?? 0})
+                    Cambios frente a producción (
+                    {deployRequestPreviewQuery.data?.changes.length ?? 0})
                   </h4>
                   <div className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border">
                     {(deployRequestPreviewQuery.data?.changes ?? []).map((change) => (
                       <div key={change.path} className="px-3 py-2 text-[11px]">
-                        <p className="font-medium text-text-primary">{formatChangePath(change.path)}</p>
-                        <p className="mt-0.5 text-text-secondary break-all">{formatChangeValue(change.previous)} → <span className="text-primary">{formatChangeValue(change.proposed)}</span></p>
+                        <p className="font-medium text-text-primary">
+                          {formatChangePath(change.path)}
+                        </p>
+                        <p className="mt-0.5 text-text-secondary break-all">
+                          {formatChangeValue(change.previous)} →{" "}
+                          <span className="text-primary">{formatChangeValue(change.proposed)}</span>
+                        </p>
                       </div>
                     ))}
                     {(deployRequestPreviewQuery.data?.changes ?? []).length === 0 && (
-                      <p className="px-3 py-2 text-[11px] text-text-secondary">No hay diferencias con la configuración en producción.</p>
+                      <p className="px-3 py-2 text-[11px] text-text-secondary">
+                        No hay diferencias con la configuración en producción.
+                      </p>
                     )}
                   </div>
                 </div>
               )}
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-text-primary" htmlFor="deploy-request-title">Título <span className="text-danger">*</span></label>
-                <input id="deploy-request-title" value={deployRequestTitle} onChange={(event) => setDeployRequestTitle(event.target.value)} className="h-9 w-full rounded-md border border-border bg-background px-3 text-[13px] focus:border-primary focus:outline-none" />
+                <label
+                  className="mb-1.5 block text-[12px] font-medium text-text-primary"
+                  htmlFor="deploy-request-title"
+                >
+                  Título <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="deploy-request-title"
+                  value={deployRequestTitle}
+                  onChange={(event) => setDeployRequestTitle(event.target.value)}
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-[13px] focus:border-primary focus:outline-none"
+                />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-text-primary" htmlFor="deploy-request-message">Mensaje <span className="text-danger">*</span></label>
-                <textarea id="deploy-request-message" value={deployRequestMessage} onChange={(event) => setDeployRequestMessage(event.target.value)} rows={3} className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] focus:border-primary focus:outline-none" />
+                <label
+                  className="mb-1.5 block text-[12px] font-medium text-text-primary"
+                  htmlFor="deploy-request-message"
+                >
+                  Mensaje <span className="text-danger">*</span>
+                </label>
+                <textarea
+                  id="deploy-request-message"
+                  value={deployRequestMessage}
+                  onChange={(event) => setDeployRequestMessage(event.target.value)}
+                  rows={3}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] focus:border-primary focus:outline-none"
+                />
               </div>
-              {deployRequestError && <p className="text-[12px] text-danger">{deployRequestError}</p>}
+              {deployRequestError && (
+                <p className="text-[12px] text-danger">{deployRequestError}</p>
+              )}
             </div>
             <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
-              <button type="button" onClick={closeDeployRequest} className="rounded-md border border-border px-4 py-2 text-[13px] hover:bg-surface">Cancelar</button>
-              <button type="button" disabled={createDeployRequestMutation.isPending || deployRequestPreviewQuery.isLoading || deployRequestPreviewQuery.isError || !deployRequestTitle.trim() || !deployRequestMessage.trim()} onClick={() => void submitDeployRequest()} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-[13px] font-medium text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
-                {createDeployRequestMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Enviar solicitud
+              <button
+                type="button"
+                onClick={closeDeployRequest}
+                className="rounded-md border border-border px-4 py-2 text-[13px] hover:bg-surface"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={
+                  createDeployRequestMutation.isPending ||
+                  deployRequestPreviewQuery.isLoading ||
+                  deployRequestPreviewQuery.isError ||
+                  !deployRequestTitle.trim() ||
+                  !deployRequestMessage.trim()
+                }
+                onClick={() => void submitDeployRequest()}
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-[13px] font-medium text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {createDeployRequestMutation.isPending && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}{" "}
+                Enviar solicitud
               </button>
             </div>
           </div>
@@ -2664,7 +2781,10 @@ function ConfiguracionPage() {
                 </h3>
               </div>
               <button
-                onClick={() => { setPendingSave(null); setSaveConfirmText(""); }}
+                onClick={() => {
+                  setPendingSave(null);
+                  setSaveConfirmText("");
+                }}
                 disabled={saving || createMutation.isPending}
                 className="text-text-secondary hover:text-text-primary disabled:opacity-50"
               >
@@ -2673,9 +2793,7 @@ function ConfiguracionPage() {
             </div>
             <div className="p-5 space-y-4">
               <p className="text-[12px] text-text-secondary">
-                Revisa los cambios antes de{" "}
-                crear la nueva versión
-                .
+                Revisa los cambios antes de crear la nueva versión .
               </p>
 
               {validationSummary && (
@@ -2729,7 +2847,10 @@ function ConfiguracionPage() {
                 )}
               </div>
               <div>
-                <label htmlFor="save-confirmation" className="block text-[12px] font-medium text-text-primary mb-1.5">
+                <label
+                  htmlFor="save-confirmation"
+                  className="block text-[12px] font-medium text-text-primary mb-1.5"
+                >
                   Escribe <span className="font-semibold">CONFIRMAR</span> para guardar
                 </label>
                 <input
@@ -2745,7 +2866,10 @@ function ConfiguracionPage() {
             </div>
             <div className="px-5 py-4 border-t border-border flex justify-end gap-2">
               <button
-                onClick={() => { setPendingSave(null); setSaveConfirmText(""); }}
+                onClick={() => {
+                  setPendingSave(null);
+                  setSaveConfirmText("");
+                }}
                 disabled={saving || createMutation.isPending}
                 className="px-4 py-2 rounded-md text-[13px] border border-border hover:bg-surface disabled:opacity-50"
               >
@@ -2857,75 +2981,74 @@ function ConfiguracionPage() {
       >
         {newConfigForm && (
           <>
-          <Field label="Nombre">
-            <input
-              value={newConfigForm.name}
-              onChange={(e) => setNewConfigForm({ ...newConfigForm, name: e.target.value })}
-              className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
-              placeholder="Ej: Canario 5%"
-            />
-          </Field>
-          <Field
-            label="Basada en"
-            hint="Clona las taxonomías, límites y prompts de la configuración elegida, o arranca en blanco."
-          >
-            <select
-              value={newConfigForm.baseId}
-              onChange={(e) =>
-                setNewConfigForm({
-                  ...newConfigForm,
-                  baseId: e.target.value,
-                  baseVersion: "latest",
-                })
-              }
-              className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
-            >
-              <option value={NEW_CONFIG_NONE_BASE_ID}>Ninguna (valores por defecto)</option>
-              {configs.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {newConfigBaseItem && !newConfigBaseIsTemp && (
+            <Field label="Nombre">
+              <input
+                value={newConfigForm.name}
+                onChange={(e) => setNewConfigForm({ ...newConfigForm, name: e.target.value })}
+                className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
+                placeholder="Ej: Canario 5%"
+              />
+            </Field>
             <Field
-              label="Versión"
-              hint="La versión más reciente incluye cambios sin guardar de esa configuración, si la tienes abierta ahora mismo."
+              label="Basada en"
+              hint="Clona las taxonomías, límites y prompts de la configuración elegida, o arranca en blanco."
             >
               <select
-                value={
-                  newConfigForm.baseVersion === "latest"
-                    ? "latest"
-                    : String(newConfigForm.baseVersion)
-                }
+                value={newConfigForm.baseId}
                 onChange={(e) =>
                   setNewConfigForm({
                     ...newConfigForm,
-                    baseVersion:
-                      e.target.value === "latest" ? "latest" : Number(e.target.value),
+                    baseId: e.target.value,
+                    baseVersion: "latest",
                   })
                 }
-                disabled={newConfigBaseVersionsQuery.isLoading}
-                className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background disabled:opacity-50"
+                className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
               >
-                <option value="latest">
-                  Más reciente
-                  {newConfigBaseItem.latestVersion != null
-                    ? ` (v${newConfigBaseItem.latestVersion})`
-                    : ""}
-                </option>
-                {[...newConfigBaseVersions]
-                  .sort((a, b) => b.version - a.version)
-                  .map((v) => (
-                    <option key={v.version} value={v.version}>
-                      v{v.version}
-                      {v.ever_activated ? " · estuvo en producción" : ""}
-                    </option>
-                  ))}
+                <option value={NEW_CONFIG_NONE_BASE_ID}>Ninguna (valores por defecto)</option>
+                {configs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
             </Field>
-          )}
+            {newConfigBaseItem && !newConfigBaseIsTemp && (
+              <Field
+                label="Versión"
+                hint="La versión más reciente incluye cambios sin guardar de esa configuración, si la tienes abierta ahora mismo."
+              >
+                <select
+                  value={
+                    newConfigForm.baseVersion === "latest"
+                      ? "latest"
+                      : String(newConfigForm.baseVersion)
+                  }
+                  onChange={(e) =>
+                    setNewConfigForm({
+                      ...newConfigForm,
+                      baseVersion: e.target.value === "latest" ? "latest" : Number(e.target.value),
+                    })
+                  }
+                  disabled={newConfigBaseVersionsQuery.isLoading}
+                  className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background disabled:opacity-50"
+                >
+                  <option value="latest">
+                    Más reciente
+                    {newConfigBaseItem.latestVersion != null
+                      ? ` (v${newConfigBaseItem.latestVersion})`
+                      : ""}
+                  </option>
+                  {[...newConfigBaseVersions]
+                    .sort((a, b) => b.version - a.version)
+                    .map((v) => (
+                      <option key={v.version} value={v.version}>
+                        v{v.version}
+                        {v.ever_activated ? " · estuvo en producción" : ""}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+            )}
           </>
         )}
       </SideDrawer>
@@ -3056,7 +3179,10 @@ function ConfiguracionPage() {
                     los tests de otras versiones no cuentan.{" "}
                     <Link
                       to="/testing"
-                      search={{ configurationId: deployTarget.configId, version: deployTarget.version }}
+                      search={{
+                        configurationId: deployTarget.configId,
+                        version: deployTarget.version,
+                      }}
                       className="underline font-medium"
                     >
                       Ir a Testing

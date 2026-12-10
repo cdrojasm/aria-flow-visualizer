@@ -82,10 +82,8 @@ export type ApiRuleCondition = {
   score: number;
 };
 export type ApiDeterministicRule = ApiRuleCondition & {
-  decision: "risk_suspected" | "risk";
-  aria_action: "soft_block" | "hard_block";
-  /** Pre-16.12 name; the API no longer returns it, kept to read old payloads. */
-  aric_action?: "soft_block" | "hard_block";
+  resolution_tag: "block_soft" | "block_hard";
+  resolution_method_id: string | null;
 };
 export type ApiDeterministicConfig = {
   alert_filter: ApiFilterGroup;

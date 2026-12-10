@@ -22,7 +22,6 @@ const base = {
   analyst_capacity: { profiles: [], default_profile_id: "p", day_overrides: {} },
   queue_max_lifetime_value: 60,
   queue_max_lifetime_unit: "minutes",
-  queue_discard_amount_threshold: 0,
   queue_rule_filter_enabled: false,
   queue_rule_filter_mode: "belongs",
   queue_allowed_triggered_rules: [],

@@ -457,13 +457,6 @@ test.describe("drawer lateral único: Configuración", () => {
       deleteLabel: "categoría",
       confirmTitle: "Eliminar categoría",
     },
-    {
-      trigger: "método de resolución",
-      title: "Gestionar métodos de resolución",
-      placeholder: "Nuevo método de resolución…",
-      deleteLabel: "método",
-      confirmTitle: "Eliminar método de resolución",
-    },
   ]) {
     test(`catálogo de ${catalog.trigger}: alta y baja dentro del drawer`, async ({ page }) => {
       const value = `e2e drawer ${Date.now()}`;

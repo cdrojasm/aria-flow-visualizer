@@ -15,11 +15,20 @@ const resolutionTag = z.enum([
 
 export type ResolutionTagValue = z.infer<typeof resolutionTag>;
 
+export type ResolutionParameter = {
+  name: string;
+  type: "string" | "number" | "boolean" | "object" | "array";
+  description: string;
+  required: boolean;
+};
+
 export type ResolutionMethodResponse = {
   id: string;
   value: string;
   resolution_tag: ResolutionTagValue;
   active: boolean;
+  description: string;
+  parameters: ResolutionParameter[];
   created_at: string;
   updated_at: string;
 };
@@ -35,18 +44,35 @@ export function listResolutionMethods({
 export function createResolutionMethod({
   data,
 }: {
-  data: { value: string; resolutionTag: ResolutionTagValue };
+  data: {
+    value: string;
+    resolutionTag: ResolutionTagValue;
+    description?: string;
+    parameters?: ResolutionParameter[];
+  };
 }): Promise<ResolutionMethodResponse> {
   return apiFetch("/api/v0/resolution-method-catalog", {
     method: "POST",
-    body: JSON.stringify({ value: data.value, resolution_tag: data.resolutionTag }),
+    body: JSON.stringify({
+      value: data.value,
+      resolution_tag: data.resolutionTag,
+      description: data.description,
+      parameters: data.parameters,
+    }),
   });
 }
 
 export function updateResolutionMethod({
   data,
 }: {
-  data: { entryId: string; value?: string; resolutionTag?: ResolutionTagValue; active?: boolean };
+  data: {
+    entryId: string;
+    value?: string;
+    resolutionTag?: ResolutionTagValue;
+    active?: boolean;
+    description?: string;
+    parameters?: ResolutionParameter[];
+  };
 }): Promise<ResolutionMethodResponse> {
   return apiFetch(`/api/v0/resolution-method-catalog/${encodeURIComponent(data.entryId)}`, {
     method: "PATCH",
@@ -54,6 +80,8 @@ export function updateResolutionMethod({
       value: data.value,
       resolution_tag: data.resolutionTag,
       active: data.active,
+      description: data.description,
+      parameters: data.parameters,
     }),
   });
 }

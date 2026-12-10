@@ -30,7 +30,6 @@ export type ApiOperationalSettings = {
   analyst_capacity: ApiAnalystCapacity;
   queue_max_lifetime_value: number;
   queue_max_lifetime_unit: SamplingIntervalUnit;
-  queue_discard_amount_threshold: number;
   queue_rule_filter_enabled: boolean;
   queue_rule_filter_mode: ListMembershipMode;
   queue_allowed_triggered_rules: string[];
@@ -76,7 +75,6 @@ export type OperationalSettings = {
   analystCapacity: AnalystCapacity;
   queueMaxLifetimeValue: number;
   queueMaxLifetimeUnit: SamplingIntervalUnit;
-  queueDiscardAmountThreshold: number;
   queueRuleFilterEnabled: boolean;
   queueRuleFilterMode: ListMembershipMode;
   queueAllowedTriggeredRules: string[];
@@ -119,7 +117,6 @@ export function operationalSettingsFromApi(api: ApiOperationalSettings): Operati
     },
     queueMaxLifetimeValue: api.queue_max_lifetime_value,
     queueMaxLifetimeUnit: api.queue_max_lifetime_unit,
-    queueDiscardAmountThreshold: api.queue_discard_amount_threshold,
     queueRuleFilterEnabled: api.queue_rule_filter_enabled,
     queueRuleFilterMode: api.queue_rule_filter_mode,
     queueAllowedTriggeredRules: api.queue_allowed_triggered_rules,
@@ -170,7 +167,6 @@ export function operationalSettingsToApi(s: OperationalSettings): ApiOperational
     },
     queue_max_lifetime_value: s.queueMaxLifetimeValue,
     queue_max_lifetime_unit: s.queueMaxLifetimeUnit,
-    queue_discard_amount_threshold: s.queueDiscardAmountThreshold,
     queue_rule_filter_enabled: s.queueRuleFilterEnabled,
     queue_rule_filter_mode: s.queueRuleFilterMode,
     queue_allowed_triggered_rules: s.queueAllowedTriggeredRules,

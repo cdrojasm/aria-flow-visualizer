@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 /**
- * 16.12 / 16.13 por nginx con datos reales:
- * - una versión guardada con el nombre antiguo `aric_action` sigue cargando,
- *   la API responde solo `aria_action` y la UI lo rotula "ARIAAction";
- * - cada operador de las decisiones determinísticas tiene su ayuda y
- *   "está en categoría" se escribe como lista separada por comas.
+ * 18.4 / 18.7.9 / 18.7.10 y 16.13 por nginx con datos reales:
+ * - una versión guardada con `decision` + `aric_action` sigue cargando y la API
+ *   responde solo `resolution_tag` / `resolution_method_id`;
+ * - la regla tiene un único selector de resolución, alimentado por el catálogo;
+ * - cada operador de las decisiones determinísticas tiene su ayuda.
  */
 const baseURL = process.env.ARIA_E2E_BASE_URL ?? "http://localhost";
 const channelManagerEmail = process.env.E2E_CHANNEL_MANAGER_EMAIL;
@@ -42,10 +42,7 @@ async function openConfiguration(page: Page, name: string) {
   await row.click();
 }
 
-test("ARIAAction: compatibilidad con aric_action y ayuda de operadores", async ({
-  page,
-  request,
-}) => {
+test("camino de resolución único y ayuda de operadores", async ({ page, request }) => {
   test.skip(
     !channelManagerEmail || !channelManagerPassword,
     "Define E2E_CHANNEL_MANAGER_EMAIL y E2E_CHANNEL_MANAGER_PASSWORD.",
@@ -72,7 +69,7 @@ test("ARIAAction: compatibilidad con aric_action y ayuda de operadores", async (
     segment.agent.deterministic.rules = [legacyRule];
   }
   const [code] = Object.keys(segments);
-  const configName = `E2E ariaAction ${randomUUID()}`;
+  const configName = `E2E resolucion ${randomUUID()}`;
   const created = await request.post(`${baseURL}/api/v0/configurations`, {
     headers,
     data: {
@@ -87,8 +84,24 @@ test("ARIAAction: compatibilidad con aric_action y ayuda de operadores", async (
   expect(created.status(), await created.text()).toBe(201);
   const saved = (await created.json()) as Json;
   const savedRule = saved.segments[code].agent.deterministic.rules[0];
-  expect(savedRule.aria_action).toBe("hard_block");
-  expect(savedRule).not.toHaveProperty("aric_action");
+  expect(savedRule.resolution_tag).toBe("block_hard");
+  for (const legacy of ["aric_action", "aria_action", "decision"]) {
+    expect(savedRule).not.toHaveProperty(legacy);
+  }
+
+  // Un método del catálogo con descripción y campos JSON, elegible en la regla.
+  const methodName = `E2E bloqueo ${randomUUID().slice(0, 8)}`;
+  const method = await request.post(`${baseURL}/api/v0/resolution-method-catalog`, {
+    headers,
+    data: {
+      value: methodName,
+      resolution_tag: "block_hard",
+      description: "Bloquea la operación y notifica.",
+      parameters: [{ name: "motivo", type: "string", required: true }],
+    },
+  });
+  expect(method.status(), await method.text()).toBe(201);
+  const methodId = ((await method.json()) as { id: string }).id;
 
   await authenticatePage(page, token);
   await openConfiguration(page, configName);
@@ -96,11 +109,11 @@ test("ARIAAction: compatibilidad con aric_action y ayuda de operadores", async (
   await page.getByTestId("agent-segment-picker").getByRole("button").first().click();
   await page.getByRole("button", { name: "Determinístico", exact: true }).click();
 
-  // 16.12: rótulo ARIAAction con el valor guardado; ningún texto "ARIC:".
-  const action = page.getByTestId("deterministic-aria-action").first();
-  await expect(action).toContainText("ARIAAction");
-  await expect(action.getByRole("combobox")).toHaveValue("hard_block");
-  await expect(page.getByText(/ARIC: bloqueo/)).toHaveCount(0);
+  const resolution = page.getByTestId("deterministic-resolution").first();
+  await expect(resolution.getByRole("combobox")).toHaveCount(1);
+  await resolution.getByRole("combobox").selectOption(methodId);
+  await expect(resolution).toContainText("Bloquea la operación y notifica.");
+  await expect(resolution).toContainText("motivo*");
 
   // 16.13: "está en categoría" se edita como lista separada por comas...
   await expect(page.getByRole("textbox", { name: "Valores separados por comas" })).toHaveValue(
@@ -117,4 +130,6 @@ test("ARIAAction: compatibilidad con aric_action y ayuda de operadores", async (
   for (const operator of ["gt", "gte", "lt", "lte", "eq", "neq", "between", "in"]) {
     await expect(guide.getByTestId(`rule-operator-guide-${operator}`)).toBeVisible();
   }
+
+  await request.delete(`${baseURL}/api/v0/resolution-method-catalog/${methodId}`, { headers });
 });

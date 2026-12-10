@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Field } from "@/components/configuracion/shared/FormControls";
-import { ResolutionMethodCatalogManager } from "@/components/configuracion/ResolutionMethodCatalogManager";
 import { ResolutionMethodPicker } from "@/components/configuracion/shared/ResolutionMethodPicker";
 import { RESOLUTION_TAG_LABELS, type ResolutionTag, type ShortageBehavior } from "@/data/configs";
 import {
@@ -75,7 +74,6 @@ export function ModusOperandiPlaybookModal({
 }) {
   const [draft, setDraft] = useState<Playbook>(() => initialPlaybook(entry));
   const [initialDraft] = useState<Playbook>(() => initialPlaybook(entry));
-  const [showCatalog, setShowCatalog] = useState(false);
   const resolutionMethodsQuery = useQuery({
     queryKey: ["resolutionMethods"],
     queryFn: () => listResolutionMethods({ data: { activeOnly: true } }),
@@ -148,7 +146,6 @@ export function ModusOperandiPlaybookModal({
               onChange={(v) => setDraft({ ...draft, resolution: v })}
               allowedTags={PRIMARY_TAGS}
               resolutionMethods={resolutionMethods}
-              onManage={() => setShowCatalog(true)}
             />
           </Field>
           <Field
@@ -195,7 +192,6 @@ export function ModusOperandiPlaybookModal({
         </div>
       </SideDrawer>
       {/* Nested catalog remains a separate drawer while the playbook stays open. */}
-      <ResolutionMethodCatalogManager open={showCatalog} onOpenChange={setShowCatalog} />
     </>
   );
 }

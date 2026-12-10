@@ -4,6 +4,7 @@ import { type DetectorConfig } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
 import { AgentToolsSection } from "./shared/AgentToolsSection";
 import { Field, VariablePicker } from "./shared/FormControls";
+import { MagicPromptButton, enabledToolNames } from "./shared/MagicPromptButton";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
 import { CapabilityInfo, XgboostDiagram } from "@/components/aria/CapabilityInfo";
@@ -82,6 +83,15 @@ export function SegmentDetectorSection({
           </Field>
           <div className="mt-5">
             <Field label="Prompt">
+              <MagicPromptButton
+                step="Detector de alertas"
+                prompt={value.prompt}
+                variables={pool}
+                tools={enabledToolNames(value)}
+                outputLabels={value.outputLabels}
+                disabled={disabled}
+                onGenerated={(prompt, promptVars) => onChange({ ...value, prompt, promptVars })}
+              />
               <PromptEditor
                 ref={promptRef}
                 value={value.prompt}

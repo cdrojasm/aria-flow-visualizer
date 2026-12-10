@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { ANALYST_PROMPT_VARIABLES, type AnalystConfig } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
 import { MarcacionCatalogManager } from "./MarcacionCatalogManager";
-import { ResolutionMethodCatalogManager } from "./ResolutionMethodCatalogManager";
 import { Field, VariablePicker } from "./shared/FormControls";
+import { MagicPromptButton } from "./shared/MagicPromptButton";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
 import { CapabilityInfo, ResolutionDiagram } from "@/components/aria/CapabilityInfo";
@@ -33,7 +33,6 @@ export function SegmentAnalystSection({
   const { variables } = useVariableCatalog();
   const pool = [...ANALYST_PROMPT_VARIABLES, ...variables, ...extraVariables];
   const [showCatalog, setShowCatalog] = useState(false);
-  const [showResolutionCatalog, setShowResolutionCatalog] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -46,15 +45,9 @@ export function SegmentAnalystSection({
             </CapabilityInfo>
           </h2>
           <p className="text-[12px] text-text-secondary mt-0.5">
-            Instrucciones para resolver la alerta: el agente elige el{" "}
-            <button
-              type="button"
-              onClick={() => setShowResolutionCatalog(true)}
-              className="text-primary hover:underline"
-            >
-              método de resolución
-            </button>{" "}
-            y, al resolver con ARIA, la categoría de{" "}
+            Instrucciones para resolver la alerta: el agente elige el método de resolución (se
+            definen en Configuración → Métodos de resolución) y, al resolver con ARIA, la categoría
+            de{" "}
             <button
               type="button"
               onClick={() => setShowCatalog(true)}
@@ -67,6 +60,13 @@ export function SegmentAnalystSection({
         </div>
         <div className="p-6">
           <Field label="Prompt">
+            <MagicPromptButton
+              step="Analista: elige cómo resolver la alerta"
+              prompt={value.prompt}
+              variables={pool}
+              disabled={disabled}
+              onGenerated={(prompt, promptVars) => onChange({ ...value, prompt, promptVars })}
+            />
             <PromptEditor
               ref={promptRef}
               value={value.prompt}
@@ -108,10 +108,6 @@ export function SegmentAnalystSection({
       </section>
 
       <MarcacionCatalogManager open={showCatalog} onOpenChange={setShowCatalog} />
-      <ResolutionMethodCatalogManager
-        open={showResolutionCatalog}
-        onOpenChange={setShowResolutionCatalog}
-      />
     </div>
   );
 }

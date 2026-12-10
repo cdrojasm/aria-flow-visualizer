@@ -50,6 +50,7 @@ export type SimilarCase = {
 };
 
 export type TabKey =
+  | "resolutionMethods"
   | "general"
   | "infra"
   | "ops"
@@ -147,11 +148,9 @@ export type RuleCondition = {
   values: string[];
   score: number;
 };
-export type DeterministicDecision = "risk_suspected" | "risk";
-export type AriaAction = "soft_block" | "hard_block";
 export type DeterministicRule = RuleCondition & {
-  decision: DeterministicDecision;
-  ariaAction: AriaAction;
+  /** The single resolution path of a match (a method of the catalog). */
+  resolution: ShortageBehavior;
 };
 export type DeterministicConfig = {
   alertFilter: FilterGroup;

@@ -5,6 +5,7 @@ import { type AdversarialConfig } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
 import { AgentToolsSection } from "./shared/AgentToolsSection";
 import { Field, VariablePicker } from "./shared/FormControls";
+import { MagicPromptButton, enabledToolNames } from "./shared/MagicPromptButton";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
 
@@ -56,6 +57,14 @@ export function SegmentAdversarialSection({
         </div>
         <div className="p-6 space-y-5">
           <Field label="Prompt">
+            <MagicPromptButton
+              step="Revisión adversarial"
+              prompt={value.prompt}
+              variables={pool}
+              tools={enabledToolNames(value)}
+              disabled={disabled}
+              onGenerated={(prompt, promptVars) => onChange({ ...value, prompt, promptVars })}
+            />
             <PromptEditor
               ref={promptRef}
               value={value.prompt}

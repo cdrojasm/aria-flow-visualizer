@@ -6,6 +6,7 @@ import { useVariableCatalog } from "@/hooks/useVariableCatalog";
 import { useVectorStoreVersions } from "@/hooks/useVectorStoreVersions";
 import { SegmentDocumentationSection } from "./SegmentDocumentationSection";
 import { Field, VariablePicker } from "./shared/FormControls";
+import { MagicPromptButton } from "./shared/MagicPromptButton";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
 
@@ -79,6 +80,15 @@ export function SegmentExecutorSection({
         </div>
         <div className="p-6">
           <Field label="Prompt">
+            <MagicPromptButton
+              step="Comentario de marcación ARIC"
+              prompt={value.aricMarking.prompt}
+              variables={pool}
+              disabled={disabled}
+              onGenerated={(prompt, promptVars) =>
+                onChange({ ...value, aricMarking: { ...value.aricMarking, prompt, promptVars } })
+              }
+            />
             <PromptEditor
               ref={aricPromptRef}
               value={value.aricMarking.prompt}
@@ -144,6 +154,18 @@ export function SegmentExecutorSection({
         </div>
         <div className="p-6 space-y-5">
           <Field label="Prompt base">
+            <MagicPromptButton
+              step="Llamada del voicebot al cliente"
+              prompt={value.voicebotCall.basePrompt}
+              variables={pool}
+              disabled={disabled}
+              onGenerated={(basePrompt, basePromptVars) =>
+                onChange({
+                  ...value,
+                  voicebotCall: { ...value.voicebotCall, basePrompt, basePromptVars },
+                })
+              }
+            />
             <PromptEditor
               ref={voicebotPromptRef}
               value={value.voicebotCall.basePrompt}
@@ -235,6 +257,13 @@ export function SegmentExecutorSection({
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
+                <MagicPromptButton
+                  step="Llamada del voicebot para una taxonomía"
+                  prompt={c.prompt}
+                  variables={pool}
+                  disabled={disabled}
+                  onGenerated={(prompt) => updateCategoryPrompt(c.id, { prompt })}
+                />
                 <PromptEditor
                   value={c.prompt}
                   onChange={(prompt) => updateCategoryPrompt(c.id, { prompt })}
@@ -266,6 +295,15 @@ export function SegmentExecutorSection({
         </div>
         <div className="p-6">
           <Field label="Prompt">
+            <MagicPromptButton
+              step="Escalado al analista"
+              prompt={value.analystEscalation.prompt}
+              variables={pool}
+              disabled={disabled}
+              onGenerated={(prompt, promptVars) =>
+                onChange({ ...value, analystEscalation: { prompt, promptVars } })
+              }
+            />
             <PromptEditor
               ref={escalationPromptRef}
               value={value.analystEscalation.prompt}

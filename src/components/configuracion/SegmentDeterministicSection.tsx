@@ -1,12 +1,11 @@
-import type {
-  AriaAction,
-  DeterministicConfig,
-  DeterministicDecision,
-  DeterministicRule,
-} from "@/data/configs";
+import { useQuery } from "@tanstack/react-query";
+
+import type { DeterministicConfig, DeterministicRule } from "@/data/configs";
+import { listResolutionMethods } from "@/lib/api/resolutionMethod.functions";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
 import { RuleOperatorGuide } from "./RuleOperatorHelp";
 import { RuleConditionEditor } from "./SegmentRubricsSection";
+import { ResolutionMethodPicker } from "./shared/ResolutionMethodPicker";
 
 export function SegmentDeterministicSection({
   value,
@@ -18,6 +17,10 @@ export function SegmentDeterministicSection({
   disabled?: boolean;
 }) {
   const { variables } = useVariableCatalog();
+  const methodsQuery = useQuery({
+    queryKey: ["resolutionMethods", "active"],
+    queryFn: () => listResolutionMethods({ data: { activeOnly: true } }),
+  });
   const rules = value.rules;
   const updateRules = (next: DeterministicRule[]) => onChange({ ...value, rules: next });
   return (
@@ -28,7 +31,9 @@ export function SegmentDeterministicSection({
             Decisiones determinísticas
           </h3>
           <p className="mt-0.5 text-[12px] text-text-secondary">
-            Cuando una condición se cumple, marca la alerta sin depender de un modelo.
+            Cuando una condición se cumple, la alerta se resuelve sin depender de un modelo con el
+            método elegido (solo vías de bloqueo). Los métodos se definen en Configuración → Métodos
+            de resolución.
           </p>
         </div>
         <div className="space-y-3 p-5">
@@ -41,9 +46,7 @@ export function SegmentDeterministicSection({
                   updateRules(
                     next.length
                       ? rules.map((item) =>
-                          item.id === rule.id
-                            ? { ...next[0], decision: item.decision, ariaAction: item.ariaAction }
-                            : item,
+                          item.id === rule.id ? { ...next[0], resolution: item.resolution } : item,
                         )
                       : rules.filter((item) => item.id !== rule.id),
                   )
@@ -53,50 +56,22 @@ export function SegmentDeterministicSection({
                 showScore={false}
                 allowAdd={false}
               />
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <label className="flex items-center gap-2 text-[12px] text-text-secondary">
-                  Decisión
-                  <select
-                    value={rule.decision}
+              <div className="flex items-start gap-2 text-[12px] text-text-secondary">
+                <span className="pt-2.5">Resolución</span>
+                <div className="w-full max-w-md" data-testid="deterministic-resolution">
+                  <ResolutionMethodPicker
+                    name="Método de resolución"
                     disabled={disabled}
-                    onChange={(event) =>
+                    resolutionMethods={methodsQuery.data ?? []}
+                    allowedTags={["block_soft", "block_hard"]}
+                    value={rule.resolution}
+                    onChange={(resolution) =>
                       updateRules(
-                        rules.map((item) =>
-                          item.id === rule.id
-                            ? { ...item, decision: event.target.value as DeterministicDecision }
-                            : item,
-                        ),
+                        rules.map((item) => (item.id === rule.id ? { ...item, resolution } : item)),
                       )
                     }
-                    className="h-8 rounded-md border border-border bg-background px-2 text-[12px] text-text-primary focus:outline-none focus:border-primary"
-                  >
-                    <option value="risk_suspected">Marcar como riesgo sospechoso</option>
-                    <option value="risk">Marcar como riesgo</option>
-                  </select>
-                </label>
-                <label
-                  className="flex items-center gap-2 text-[12px] text-text-secondary"
-                  data-testid="deterministic-aria-action"
-                >
-                  ARIAAction
-                  <select
-                    value={rule.ariaAction}
-                    disabled={disabled}
-                    onChange={(event) =>
-                      updateRules(
-                        rules.map((item) =>
-                          item.id === rule.id
-                            ? { ...item, ariaAction: event.target.value as AriaAction }
-                            : item,
-                        ),
-                      )
-                    }
-                    className="h-8 rounded-md border border-border bg-background px-2 text-[12px] text-text-primary focus:outline-none focus:border-primary"
-                  >
-                    <option value="soft_block">Bloqueo suave (soft_block)</option>
-                    <option value="hard_block">Bloqueo duro (hard_block)</option>
-                  </select>
-                </label>
+                  />
+                </div>
               </div>
             </div>
           ))}
@@ -112,8 +87,7 @@ export function SegmentDeterministicSection({
                   comparison: "gt",
                   values: [""],
                   score: 0,
-                  decision: "risk_suspected",
-                  ariaAction: "soft_block",
+                  resolution: { resolutionTag: "block_soft", resolutionMethodId: null },
                 },
               ])
             }

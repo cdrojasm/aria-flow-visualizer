@@ -15,6 +15,7 @@ import type { Rubric } from "@/data/configs";
 import { getActiveAlertSchema } from "@/lib/api/alertSchema.functions";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
 import { SegmentRubricsSection } from "./SegmentRubricsSection";
+import { MagicPromptButton } from "./shared/MagicPromptButton";
 import { Field, VariablePicker } from "./shared/FormControls";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
 
@@ -201,6 +202,15 @@ function ProfilingStrategyCard({
               ? "Sin LLM: los placeholders {variable} se sustituyen directamente por su valor y el resultado se usa tal cual."
               : "Se envía a un LLM como prompt; algunas secciones se reemplazan por variables antes de enviarlo."}
           </p>
+          {strategy.mainPromptMode === "llm" && (
+            <MagicPromptButton
+              step={`Perfilamiento: ${PROFILING_STRATEGY_LABELS[strategyKey]}`}
+              prompt={strategy.mainPrompt}
+              variables={pool}
+              disabled={disabled}
+              onGenerated={(mainPrompt, mainPromptVars) => onUpdate({ mainPrompt, mainPromptVars })}
+            />
+          )}
           <textarea
             ref={mainPromptRef}
             value={strategy.mainPrompt}

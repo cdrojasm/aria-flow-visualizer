@@ -49,8 +49,7 @@ function config(comparison: RuleComparison = "gt"): DeterministicConfig {
         comparison,
         values: [""],
         score: 0,
-        decision: "risk_suspected",
-        ariaAction: "soft_block",
+        resolution: { resolutionTag: "block_soft", resolutionMethodId: null },
       },
     ],
   };
@@ -105,45 +104,30 @@ describe("decisiones determinísticas", () => {
       "COMPRA, RETIRO",
     );
   });
-
-  it("rotula la acción como ARIAAction y la guarda como ariaAction", async () => {
-    const user = userEvent.setup();
-    render(<Harness initial={config()} />);
-    const field = screen.getByTestId("deterministic-aria-action");
-    expect(field).toHaveTextContent("ARIAAction");
-    expect(screen.queryByText(/ARIC:/)).not.toBeInTheDocument();
-    await user.selectOptions(within(field).getByRole("combobox"), "hard_block");
-    expect(rules()[0]).toMatchObject({ ariaAction: "hard_block" });
-    expect(rules()[0]).not.toHaveProperty("aricAction");
-  });
 });
 
-describe("compatibilidad aric_action -> aria_action", () => {
-  it("lee el nombre antiguo y escribe solo el nuevo", () => {
-    // A saved version as the API returned it before 16.12 (aric_action).
-    const base = defaultSettings();
-    const code = Object.keys(base.segments)[0];
-    base.segments[code].agent.deterministic = config("eq");
-    const opts = { name: "c", description: "", configurationId: "c" };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const legacy = toCreateConfigurationRequest(base, opts) as any;
-    const legacyRule = legacy.segments[code].agent.deterministic.rules[0];
-    legacyRule.aric_action = "hard_block";
-    delete legacyRule.aria_action;
+describe("camino de resolución único", () => {
+  it("viaja a la API como resolution_tag + resolution_method_id y vuelve igual", () => {
+    const settings = defaultSettings();
+    const code = Object.keys(settings.segments)[0];
+    settings.segments[code].agent.deterministic = {
+      ...config(),
+      rules: [
+        {
+          ...config().rules[0],
+          resolution: { resolutionTag: "block_hard", resolutionMethodId: "m-1" },
+        },
+      ],
+    };
 
-    const settings = settingsFromConfigurationDetail({
-      ...legacy,
-      version: 1,
-      active: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any);
-    const rule = settings.segments[code].agent.deterministic.rules[0];
-    expect(rule.ariaAction).toBe("hard_block");
-    expect(rule).not.toHaveProperty("aric_action");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sent = (toCreateConfigurationRequest(settings, opts) as any).segments[code].agent
-      .deterministic.rules[0];
-    expect(sent.aria_action).toBe("hard_block");
-    expect(sent).not.toHaveProperty("aric_action");
+    const request = toCreateConfigurationRequest(settings, {
+      name: "n",
+      description: "d",
+      configurationId: null,
+    });
+    const sent = request.segments[code].agent.deterministic.rules[0];
+
+    expect(sent).toMatchObject({ resolution_tag: "block_hard", resolution_method_id: "m-1" });
+    expect(sent).not.toHaveProperty("aria_action");
   });
 });

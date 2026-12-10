@@ -203,8 +203,8 @@ function agentToApi(a: SegmentAgentConfig): ApiAgentSettings {
       comparison: rule.comparison,
       values: rule.values,
       score: rule.score,
-      decision: rule.decision,
-      aria_action: rule.ariaAction,
+      resolution_tag: rule.resolution.resolutionTag as "block_soft" | "block_hard",
+      resolution_method_id: rule.resolution.resolutionMethodId ?? null,
     })),
   };
   const profiling: ApiProfilingConfig = {
@@ -318,9 +318,12 @@ function agentFromApi(a: ApiAgentSettings): SegmentAgentConfig {
       ? {
           alertFilter: filterGroupFromApi(a.deterministic.alert_filter),
           fieldEnrichment: a.deterministic.field_enrichment,
-          rules: a.deterministic.rules.map(({ aria_action, aric_action, ...rule }) => ({
+          rules: a.deterministic.rules.map(({ resolution_tag, resolution_method_id, ...rule }) => ({
             ...rule,
-            ariaAction: aria_action ?? aric_action ?? "soft_block",
+            resolution: {
+              resolutionTag: resolution_tag ?? "block_soft",
+              resolutionMethodId: resolution_method_id ?? null,
+            },
           })),
         }
       : defaults.deterministic,

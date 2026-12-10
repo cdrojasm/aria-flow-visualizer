@@ -3,6 +3,7 @@ import { useRef } from "react";
 import type { DocumentationConfig, DocumentationStrategy } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
 import { Field, VariablePicker } from "./shared/FormControls";
+import { MagicPromptButton } from "./shared/MagicPromptButton";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
 
@@ -114,6 +115,15 @@ export function SegmentDocumentationSection({
           </p>
         </div>
         <Field label="Prompt">
+          <MagicPromptButton
+            step="Documentación final de la alerta"
+            prompt={value.agentPrompt}
+            variables={pool}
+            disabled={disabled || value.strategy !== "agent"}
+            onGenerated={(agentPrompt, agentPromptVars) =>
+              onChange({ ...value, agentPrompt, agentPromptVars })
+            }
+          />
           <PromptEditor
             ref={agentPromptRef}
             value={value.agentPrompt}
