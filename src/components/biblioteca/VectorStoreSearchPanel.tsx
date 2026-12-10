@@ -85,24 +85,36 @@ export function VectorStoreSearchPanel({ instanceId, instanceName, latestGenerat
             Probar búsqueda
           </h4>
           <p className="mt-0.5 text-[11px] text-text-secondary">
-            Consulta la generación seleccionada de {instanceName}.
+            Consulta la versión del índice seleccionada de {instanceName}.
           </p>
         </div>
         {latestGeneration != null && (
           <span className="shrink-0 rounded-full border border-success/30 bg-success/10 px-2 py-1 text-[10px] text-success">
-            Generación {generation}
+            Versión del índice {generation}
           </span>
         )}
       </div>
 
       {(generations.data ?? []).length > 0 && (
-        <label className="block text-[11px] text-text-secondary">Generación a consultar
-          <select aria-label="Generación a consultar" value={generation ?? ""}
-            onChange={event => { setSelectedGeneration(Number(event.target.value)); setResultScope(null); }}
-            className="ml-2 rounded border border-border bg-background px-2 py-1">
-            {(generations.data ?? []).filter(g => g.status === "ready").map(g => (
-              <option key={g.generation} value={g.generation}>{g.generation}{g.in_production ? " · En producción" : ""}</option>
-            ))}
+        <label className="block text-[11px] text-text-secondary">
+          Versión del índice a consultar
+          <select
+            aria-label="Versión del índice a consultar"
+            value={generation ?? ""}
+            onChange={(event) => {
+              setSelectedGeneration(Number(event.target.value));
+              setResultScope(null);
+            }}
+            className="ml-2 rounded border border-border bg-background px-2 py-1"
+          >
+            {(generations.data ?? [])
+              .filter((g) => g.status === "ready")
+              .map((g) => (
+                <option key={g.generation} value={g.generation}>
+                  {g.generation}
+                  {g.in_production ? " · En producción" : ""}
+                </option>
+              ))}
           </select>
         </label>
       )}
