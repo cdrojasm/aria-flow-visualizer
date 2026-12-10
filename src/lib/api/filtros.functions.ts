@@ -4,7 +4,7 @@
 import { apiFetch } from "./client";
 
 export type FiltroKind = "category" | "numeric_range" | "hour_band" | "boolean";
-export type FiltroSurface = "dashboard" | "monitor" | "history";
+export type FiltroSurface = "dashboard" | "monitor" | "history" | "queue";
 
 export const FILTRO_OTHER = "__other__";
 export const FILTRO_UNKNOWN = "unknown";
@@ -106,6 +106,7 @@ export const FILTRO_SURFACE_LABELS: Record<FiltroSurface, string> = {
   dashboard: "Dashboard",
   monitor: "Monitor",
   history: "Histórico de fraude",
+  queue: "En proceso",
 };
 
 export function listFiltros(surface?: FiltroSurface): Promise<Filtro[]> {

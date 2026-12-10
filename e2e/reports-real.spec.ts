@@ -234,7 +234,6 @@ for (const route of ["/dashboard", "/monitor"] as const) {
       (value: string) => localStorage.setItem("aria.auth.accessToken", value),
       accessToken,
     );
-    let channelFilter: string | undefined;
     const metricsEndpoint = route === "/dashboard" ? "overview" : "agent";
     await page.goto(route);
     const exportButton = page.getByRole("button", { name: "Exportar reporte" });
@@ -305,36 +304,18 @@ for (const route of ["/dashboard", "/monitor"] as const) {
       expect(filteredMetrics.range.from).toBe(metrics.range.from);
     }
     if (route === "/monitor") {
-      // Channel options are the values observed in the range and segment options come
-      // from the Biblioteca catalog; one of the two must offer a real value to filter by.
-      let choice: { dimension: "channel" | "segment"; label: string; name: string } | undefined;
-      for (const [dimension, label] of [
-        ["channel", "Canal"],
-        ["segment", "Segmento"],
-      ] as const) {
-        await page.getByRole("combobox", { name: label, exact: true }).click();
-        const option = page
-          .getByRole("option")
-          .filter({ hasNotText: /^Todos/ })
-          .first();
-        if ((await option.count()) > 0) {
-          choice = { dimension, label, name: ((await option.textContent()) ?? "").trim() };
-          break;
-        }
-        await page.keyboard.press("Escape");
-      }
-      expect(choice, "ni Canal ni Segmento ofrecen un valor para filtrar el reporte").toBeTruthy();
-      const channelName = choice!.name;
+      // The system selects left are segment and configuration; data cuts are the
+      // manager's filtros. «Sin segmento» (value `unknown`) is always offered.
+      await page.getByRole("combobox", { name: "Segmento", exact: true }).click();
       const filtered = page.waitForResponse(
         (response) =>
           response.url().includes("/api/v0/metrics/agent") &&
-          decodeURIComponent(response.url()).includes(channelName) &&
+          response.url().includes("segment=unknown") &&
           response.ok(),
       );
-      await page.getByRole("option", { name: channelName, exact: true }).click();
+      await page.getByRole("option", { name: "Sin segmento", exact: true }).click();
       await filtered;
       await expect(exportButton).toBeEnabled();
-      channelFilter = channelName;
     }
     await expect(exportButton).toBeEnabled();
     const download = page.waitForEvent("download");
@@ -343,8 +324,7 @@ for (const route of ["/dashboard", "/monitor"] as const) {
     expect(csv).toContain(metrics.range.from);
     expect(csv).toContain(metrics.range.to);
     if (route === "/dashboard") expect(csv).toMatch(/FILTROS APLICADOS\s+status,?"?CLOSED/);
-    else expect(csv).toMatch(/FILTROS APLICADOS\s+(channel|segment),?"?/);
-    if (route === "/monitor") expect(csv).toContain(channelFilter!);
+    else expect(csv).toMatch(/FILTROS APLICADOS\s+segment,?"?unknown/);
 
     // Picking a preset leaves the custom range.
     await page.getByRole("button", { name: "Semana" }).click();

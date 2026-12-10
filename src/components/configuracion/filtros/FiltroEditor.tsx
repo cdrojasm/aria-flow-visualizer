@@ -48,7 +48,7 @@ export const FILTRO_STEPS = [
   "Activar",
 ] as const;
 
-const SURFACES: FiltroSurface[] = ["dashboard", "monitor", "history"];
+const SURFACES: FiltroSurface[] = ["dashboard", "monitor", "history", "queue"];
 
 function errorText(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);

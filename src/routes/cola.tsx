@@ -7,12 +7,14 @@ import { FilterBar, PageHeader } from "@/components/PageHeader";
 import { RefreshControl } from "@/components/RefreshControl";
 import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import {
-  AlertFiltersBar,
-  EMPTY_ALERT_FILTERS,
-  countActiveAlertFilters,
-  matchesAlertFilters,
-  type AlertFiltersValue,
-} from "@/components/AlertFiltersBar";
+  countFiltroSelection,
+  FiltroBar,
+  filtroColumns,
+  useFiltroUrlState,
+  useSurfaceFiltros,
+} from "@/components/FiltroBar";
+import { MetricsFilterBar } from "@/components/MetricsFilterBar";
+import { RulesFilter } from "@/components/RulesFilter";
 import {
   ActionButton,
   ActionLink,
@@ -20,7 +22,12 @@ import {
   TruncText,
   type DataTableColumn,
 } from "@/components/ui/DataTable";
-import { segmentoBadgeClass, type Canal, type Segmento } from "@/data/channels";
+import { segmentoBadgeClass } from "@/data/channels";
+import { DEFAULT_SEGMENT_CODE, DEFAULT_SEGMENT_LABEL } from "@/data/configs";
+import {
+  CHANNEL_LIBRARY_ACTIVE_KEY,
+  listChannelLibraryEntries,
+} from "@/lib/api/channelLibrary.functions";
 import { useRole } from "@/hooks/useRole";
 import { getActiveAlertSchema, type AlertSchemaVersion } from "@/lib/api/alertSchema.functions";
 import { formatSchemaValue } from "@/components/alert/AlertSchemaView";
@@ -34,6 +41,7 @@ import {
   type InProcessAlert,
 } from "@/lib/api/operations.functions";
 import { STEP_LABELS } from "@/lib/alertSteps";
+import type { FilterSelection } from "@/lib/api/metricsMapping";
 import { formatAlertAge, isOverdue, overdueHint } from "@/lib/alertAge";
 import { CapabilityInfo, QueueFunnelDiagram } from "@/components/aria/CapabilityInfo";
 
@@ -61,10 +69,12 @@ type BaseRow = {
   overdue: boolean;
   overdueHint: string;
   amount: string;
-  canal: Canal;
+  canal: string;
   subcanal: string;
-  segmento: Exclude<Segmento, "Todos">;
+  segmentCode: string;
+  segmento: string;
   reglas: string[];
+  filter_values: Record<string, string>;
 };
 
 // ARIA aún está analizando el caso — no se ha derivado a ningún medio de resolución.
@@ -100,7 +110,7 @@ function num(value: unknown): number | null {
 
 type AlertPayload = Pick<
   AnalystQueueAlert,
-  "alert_id" | "customer_id" | "created_at" | "input" | "expiry"
+  "alert_id" | "customer_id" | "created_at" | "input" | "expiry" | "segment" | "filter_values"
 >;
 
 // Maps an alert's canonical payload onto the columns both tables share.
@@ -145,14 +155,14 @@ function toBaseRow(
             amount,
             amountField ?? { type: "number", use_locale: true, locale_type: "es-CO" },
           ),
-    canal: (channelField
-      ? formatSchemaValue(valueForRole("channel"), channelField)
-      : "—") as BaseRow["canal"],
+    canal: channelField ? formatSchemaValue(valueForRole("channel"), channelField) : "—",
     subcanal: entrypointField
       ? formatSchemaValue(valueForRole("entrypoint"), entrypointField)
       : "—",
-    segmento: "—" as BaseRow["segmento"],
+    segmentCode: alert.segment ?? "unknown",
+    segmento: "—", // named from the segment catalog by the page
     reglas: rules,
+    filter_values: alert.filter_values ?? {},
   };
 }
 
@@ -190,19 +200,6 @@ const verdictStyles: Record<Verdict, string> = {
 function parseAmount(amount: string): number {
   const num = Number(amount.replace(/[^0-9.]/g, ""));
   return Number.isFinite(num) ? num : 0;
-}
-
-function matchesFilters(row: BaseRow, filters: AlertFiltersValue): boolean {
-  return matchesAlertFilters(
-    {
-      canal: row.canal,
-      subcanal: row.subcanal,
-      segmento: row.segmento,
-      monto: parseAmount(row.amount),
-      reglas: row.reglas,
-    },
-    filters,
-  );
 }
 
 const reglaChip =
@@ -458,23 +455,62 @@ function ColaPage() {
     },
   });
   const analysts = capacityQuery.data?.analysts;
-  const [filters, setFilters] = useState<AlertFiltersValue>(EMPTY_ALERT_FILTERS);
-  const filteredProceso = useMemo(
-    () => procesoRows.filter((r) => matchesFilters(r, filters)),
-    [procesoRows, filters],
+  // Filtros (Configuración → Filtros, view «En proceso»): AND between filtros,
+  // OR within one. Ids of the URL that are not shown here are ignored.
+  const [filtroSelection, setFiltroSelection] = useFiltroUrlState();
+  const queueFiltros = useSurfaceFiltros("queue");
+  const selectedFiltros = useMemo(() => {
+    const shown = new Set((queueFiltros.data ?? []).map((f) => f.id));
+    return Object.fromEntries(
+      Object.entries(filtroSelection).filter(([id, buckets]) => shown.has(id) && buckets.length),
+    );
+  }, [filtroSelection, queueFiltros.data]);
+  const [filters, setFilters] = useState<FilterSelection>({});
+  const [reglas, setReglas] = useState<string[]>([]);
+  const segmentsQuery = useQuery({
+    queryKey: CHANNEL_LIBRARY_ACTIVE_KEY,
+    queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),
+  });
+  const visibleRows = useMemo(() => {
+    const names = new Map((segmentsQuery.data ?? []).map((s) => [s.code, s.name]));
+    names.set(DEFAULT_SEGMENT_CODE, DEFAULT_SEGMENT_LABEL);
+    return <T extends BaseRow>(rows: T[]): T[] =>
+      rows
+        .filter(
+          (r) =>
+            (!filters.segment || r.segmentCode === filters.segment) &&
+            (!reglas.length || reglas.some((rule) => r.reglas.includes(rule))) &&
+            Object.entries(selectedFiltros).every(([id, buckets]) =>
+              buckets.includes(r.filter_values[id]),
+            ),
+        )
+        .map((r) => ({
+          ...r,
+          segmento: r.segmentCode === "unknown" ? "—" : (names.get(r.segmentCode) ?? r.segmentCode),
+        }));
+  }, [segmentsQuery.data, filters.segment, reglas, selectedFiltros]);
+  const filteredProceso = useMemo(() => visibleRows(procesoRows), [visibleRows, procesoRows]);
+  const filteredPending = useMemo(() => visibleRows(pendingRows), [visibleRows, pendingRows]);
+  const reglaOptions = useMemo(
+    () => [...procesoRows, ...pendingRows].flatMap((r) => r.reglas),
+    [procesoRows, pendingRows],
   );
-  const filteredPending = useMemo(
-    () => pendingRows.filter((r) => matchesFilters(r, filters)),
-    [pendingRows, filters],
-  );
+  const activeFilterCount =
+    countFiltroSelection(selectedFiltros) + (filters.segment ? 1 : 0) + (reglas.length ? 1 : 0);
 
   const tomarCaso = (alertId: string) => {
     setTakeError(null);
     takeMutation.mutate(alertId);
   };
 
-  const procesoCols = useMemo(procesoColumns, []);
-  const pendingCols = useMemo(pendingColumns, []);
+  const procesoCols = useMemo(
+    () => [...procesoColumns(), ...filtroColumns<ProcesoRow>(queueFiltros.data ?? [])],
+    [queueFiltros.data],
+  );
+  const pendingCols = useMemo(
+    () => [...pendingColumns(), ...filtroColumns<PendingRow>(queueFiltros.data ?? [])],
+    [queueFiltros.data],
+  );
 
   const overdueProceso = filteredProceso.filter((r) => r.overdue).length;
   const overduePending = filteredPending.filter((r) => r.overdue).length;
@@ -503,10 +539,23 @@ function ColaPage() {
           actions={<RefreshControl lastRefresh={lastRefresh} onRefresh={refresh} />}
         />
         <FilterBar
-          activeCount={countActiveAlertFilters(filters)}
-          onClear={() => setFilters(EMPTY_ALERT_FILTERS)}
+          activeCount={activeFilterCount}
+          onClear={() => {
+            setFiltroSelection({});
+            setFilters({});
+            setReglas([]);
+          }}
         >
-          <AlertFiltersBar value={filters} onChange={setFilters} />
+          <FiltroBar
+            surface="queue"
+            mode="multi"
+            value={filtroSelection}
+            onChange={setFiltroSelection}
+            filtros={queueFiltros.data}
+            canManage={Boolean(user?.permissions.includes("filtros"))}
+          />
+          <MetricsFilterBar value={filters} onChange={setFilters} dimensions={["segment"]} />
+          <RulesFilter value={reglas} options={reglaOptions} onChange={setReglas} />
         </FilterBar>
 
         {/* Main tabs */}

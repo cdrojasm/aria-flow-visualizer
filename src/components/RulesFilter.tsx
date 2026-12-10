@@ -3,11 +3,19 @@ import { useState } from "react";
 
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { REGLAS_GATILLADAS } from "@/data/rules";
 
 // Filtro compacto multi-select para reglas disparadas por el motor de riesgo —
-// lista vacía = sin filtro (todas las reglas).
-export function RulesFilter({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+// lista vacía = sin filtro (todas las reglas). `options` son las reglas presentes
+// en las alertas cargadas, nunca una lista fija.
+export function RulesFilter({
+  value,
+  options,
+  onChange,
+}: {
+  value: string[];
+  options: string[];
+  onChange: (v: string[]) => void;
+}) {
   const [open, setOpen] = useState(false);
 
   const toggle = (rule: string) =>
@@ -33,7 +41,7 @@ export function RulesFilter({ value, onChange }: { value: string[]; onChange: (v
         <Command>
           <CommandList>
             <CommandGroup>
-              {REGLAS_GATILLADAS.map((rule) => {
+              {[...new Set([...options, ...value])].sort().map((rule) => {
                 const checked = value.includes(rule);
                 return (
                   <CommandItem key={rule} value={rule} onSelect={() => toggle(rule)} className="text-[12px] gap-2">
