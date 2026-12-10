@@ -51,6 +51,11 @@ test("H1 real: guarda la ventana de maduración y aplica los valores del servido
     await page.goto("/configuracion");
     await expect(page.getByRole("heading", { name: "Configuración del Agente" })).toBeVisible();
     await page.getByRole("button", { name: "Operación (inmediata)" }).click();
+    const bottomBar = page.getByRole("region", { name: "Acciones de configuración" });
+    await expect(bottomBar.getByRole("button", { name: "Guardar y aplicar" })).toBeVisible();
+    await expect(bottomBar.getByRole("button", { name: "Descartar" })).toBeVisible();
+    await expect(bottomBar).toContainText(/Hora de operación \(Bogotá\): \d{1,2}:\d{2}/);
+    await expect(bottomBar).toContainText("No hay aplicación en ventana programada.");
 
     const maturitySection = page
       .locator("section")
@@ -68,7 +73,7 @@ test("H1 real: guarda la ventana de maduración y aplica los valores del servido
       .locator('input[type="number"]')
       .nth(2)
       .fill(String(updated.stable_months));
-    await page.getByRole("button", { name: "Guardar y aplicar" }).click();
+    await bottomBar.getByRole("button", { name: "Guardar y aplicar" }).click();
 
     await expect
       .poll(async () => {
