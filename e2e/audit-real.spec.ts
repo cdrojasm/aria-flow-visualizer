@@ -38,16 +38,16 @@ test("Auditoría real: el manager ve y filtra las trazas; otros roles no la ven 
   await expect(page.getByText("No hay registros en el rango con esos filtros.")).toBeVisible();
   // ...and by the manager's own id keeps their traces.
   await page.getByLabel("Usuario", { exact: true }).fill("");
-  await page.getByLabel("Tipo de objeto").fill("http_endpoint");
+  await page.getByLabel("Tipo de objeto", { exact: true }).fill("http_endpoint");
   await expect(page.getByText("Petición HTTP").first()).toBeVisible();
 
   await page.goto(
     "/auditoria?entity_type=http_endpoint&entity_id=deep-link-id&action=read&actor=deep-link-actor",
   );
-  await expect(page.getByLabel("Tipo de objeto")).toHaveValue("http_endpoint");
+  await expect(page.getByLabel("Tipo de objeto", { exact: true })).toHaveValue("http_endpoint");
   await expect(page.getByLabel("Alerta o identificador")).toHaveValue("deep-link-id");
-  await expect(page.getByLabel("Acción")).toHaveValue("read");
-  await expect(page.getByLabel("Usuario")).toHaveValue("deep-link-actor");
+  await expect(page.getByRole("textbox", { name: "Acción", exact: true })).toHaveValue("read");
+  await expect(page.getByLabel("Usuario", { exact: true })).toHaveValue("deep-link-actor");
 
   const otherEmail = process.env.E2E_FRAUD_ANALYST_EMAIL;
   const otherPassword = process.env.E2E_FRAUD_ANALYST_PASSWORD;
