@@ -250,7 +250,13 @@ async function expectProductionBadge(page: Page, generation: number) {
   );
   await page.goto("/biblioteca");
   await page.getByRole("button", { name: `v${instance.version} · ${instance.name}` }).click();
-  const panel = page.getByRole("region", { name: "Generaciones de Vector Store" });
+  await page.getByRole("tab", { name: "Versiones del índice" }).click();
+  await expect(
+    page.getByText(
+      "La configuración fija qué versión del índice usan los agentes; construir una versión no la publica.",
+    ),
+  ).toBeVisible();
+  const panel = page.getByRole("region", { name: "Versiones del índice" });
   await expect(panel.getByTestId(`vector-generation-${generation}`)).toContainText("En producción");
 }
 

@@ -155,6 +155,12 @@ type KnowledgeTab =
   | "yellow-flags"
   | "red-flags"
   | "casos-similares";
+type VectorStoreTab = "manage" | "versions" | "test";
+const VECTOR_STORE_TABS: { key: VectorStoreTab; label: string }[] = [
+  { key: "manage", label: "Administrar / agregar" },
+  { key: "versions", label: "Versiones del índice" },
+  { key: "test", label: "Probar" },
+];
 // Clickable active/inactive state shared by the library tables.
 function StatusToggle({
   active,
@@ -259,6 +265,7 @@ function BibliotecaPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<BibliotecaTab>("conocimiento");
   const [activeKnowledgeTab, setActiveKnowledgeTab] = useState<KnowledgeTab>("vector-store");
+  const [activeVectorStoreTab, setActiveVectorStoreTab] = useState<VectorStoreTab>("manage");
   const [activeEventCatalog, setActiveEventCatalog] = useState<TagCategory>("integration_point");
   // Guards the persist effect below so it never fires on the initial
   // (pre-restore) render and clobbers what's in storage before the restore
@@ -1131,10 +1138,10 @@ function BibliotecaPage() {
                           </span>
                           {selectedVectorStore.latestGeneration != null ? (
                             <span
-                              title={`Última generación construida: ${selectedVectorStore.latestGeneration}`}
+                              title={`Última versión del índice construida: ${selectedVectorStore.latestGeneration}`}
                               className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2.5 py-1 text-[11px] text-success"
                             >
-                              <Check className="h-3 w-3" /> Construida (gen.{" "}
+                              <Check className="h-3 w-3" /> Índice construido ({" "}
                               {selectedVectorStore.latestGeneration})
                             </span>
                           ) : (
@@ -1142,27 +1149,6 @@ function BibliotecaPage() {
                               Sin construir
                             </span>
                           )}
-                          <button
-                            type="button"
-                            disabled={isBuilding || vectorStoreRelations.length === 0}
-                            title="Construye una generación sin modificar producción ni retirar las anteriores."
-                            onClick={async () => {
-                              setIsBuilding(true);
-                              try {
-                                await buildVectorStoreGeneration(selectedVectorStore.id);
-                              } finally {
-                                setIsBuilding(false);
-                              }
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-[12px] font-medium text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isBuilding ? (
-                              <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Rocket className="h-3.5 w-3.5" />
-                            )}
-                            Construir generación
-                          </button>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg bg-surface p-3 text-[11px] text-text-secondary">
@@ -1181,14 +1167,69 @@ function BibliotecaPage() {
                           ID interno: {selectedVectorStore.id}
                         </span>
                       </div>
-                      <VectorStoreGenerationsPanel instanceId={selectedVectorStore.id} />
-                      <VectorStoreSearchPanel
-                        key={selectedVectorStore.id}
-                        instanceId={selectedVectorStore.id}
-                        instanceName={`v${selectedVectorStore.version} · ${selectedVectorStore.name}`}
-                        latestGeneration={selectedVectorStore.latestGeneration}
-                      />
-                      <div className="rounded-lg border border-border p-4 space-y-3">
+                      <div
+                        role="tablist"
+                        aria-label="Secciones de Vector Store"
+                        className="flex flex-wrap gap-1 border-b border-border"
+                      >
+                        {VECTOR_STORE_TABS.map(({ key, label }) => (
+                          <button
+                            key={key}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeVectorStoreTab === key}
+                            onClick={() => setActiveVectorStoreTab(key)}
+                            className={`rounded-t-md px-3 py-2 text-[12px] font-medium ${
+                              activeVectorStoreTab === key
+                                ? "border-b-2 border-primary text-primary"
+                                : "text-text-secondary hover:text-text-primary"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      {activeVectorStoreTab === "versions" && (
+                        <section role="tabpanel" className="space-y-3">
+                          <button
+                            type="button"
+                            disabled={isBuilding || vectorStoreRelations.length === 0}
+                            title="Construye una versión del índice sin modificar producción ni retirar las anteriores."
+                            onClick={async () => {
+                              setIsBuilding(true);
+                              try {
+                                await buildVectorStoreGeneration(selectedVectorStore.id);
+                              } finally {
+                                setIsBuilding(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-[12px] font-medium text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {isBuilding ? (
+                              <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Rocket className="h-3.5 w-3.5" />
+                            )}
+                            Construir versión del índice
+                          </button>
+                          <VectorStoreGenerationsPanel instanceId={selectedVectorStore.id} />
+                        </section>
+                      )}
+                      {activeVectorStoreTab === "test" && (
+                        <div role="tabpanel">
+                          <VectorStoreSearchPanel
+                            key={selectedVectorStore.id}
+                            instanceId={selectedVectorStore.id}
+                            instanceName={`v${selectedVectorStore.version} · ${selectedVectorStore.name}`}
+                            latestGeneration={selectedVectorStore.latestGeneration}
+                          />
+                        </div>
+                      )}
+                      <div
+                        hidden={activeVectorStoreTab !== "manage"}
+                        role="tabpanel"
+                        className="rounded-lg border border-border p-4 space-y-3"
+                      >
                         <div>
                           <h4 className="text-[13px] font-medium text-text-primary">
                             Agregar documento
@@ -1301,7 +1342,11 @@ function BibliotecaPage() {
                           itemLabel="documento disponible"
                         />
                       </div>
-                      <div className="space-y-2">
+                      <div
+                        hidden={activeVectorStoreTab !== "manage"}
+                        role="tabpanel"
+                        className="space-y-2"
+                      >
                         <div>
                           <h4 className="text-[13px] font-medium text-text-primary">
                             Documentos de esta instancia

@@ -169,6 +169,7 @@ describe("Base de conocimiento / Vector Store", () => {
   it("consulta la generación seleccionada con tipo y perfil elegidos y muestra score", async () => {
     const user = userEvent.setup();
     renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Probar" }));
 
     await user.type(
       await screen.findByPlaceholderText("Describe qué conocimiento quieres recuperar"),
@@ -188,19 +189,21 @@ describe("Base de conocimiento / Vector Store", () => {
       top_k: "5",
       generation: "2",
     });
-    expect(screen.getAllByText("Generación 2", { exact: true }).length).toBeGreaterThan(0);
-    await user.selectOptions(screen.getByLabelText("Generación a consultar"), "1");
+    expect(screen.getAllByText("Versión del índice 2", { exact: true }).length).toBeGreaterThan(0);
+    await user.selectOptions(screen.getByLabelText("Versión del índice a consultar"), "1");
     await user.click(screen.getByRole("button", { name: "Buscar" }));
     await waitFor(() => expect(queryRequest?.generation).toBe("1"));
   });
 
   it("explica que hace falta construir la instancia antes de consultar", async () => {
+    const user = userEvent.setup();
     server.use(
       http.get("*/api/v0/vector-store-instances", () =>
         HttpResponse.json([{ ...instance, latest_generation: null, production_generations: [] }]),
       ),
     );
     renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Probar" }));
 
     expect(
       await screen.findByText("Construye esta instancia para probar consultas sobre sus documentos."),
@@ -211,9 +214,10 @@ describe("Base de conocimiento / Vector Store", () => {
     relations = [{relation_id: "taxonomy:taxonomy-1", asset_type: "taxonomy", asset_id: "taxonomy-1", asset_version: 1}];
     const user = userEvent.setup();
     renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Versiones del índice" }));
     await screen.findByText("En producción");
-    expect(screen.queryByRole("button", {name: "Promover"})).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", {name: "Construir generación"}));
+    expect(screen.queryByRole("button", { name: "Promover" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Construir versión del índice" }));
     await waitFor(() => expect(buildRequests).toBe(1));
     expect(screen.getByTestId("vector-generation-1")).toHaveTextContent("En producción");
     expect(screen.getByTestId("vector-generation-2")).not.toHaveTextContent("En producción");
