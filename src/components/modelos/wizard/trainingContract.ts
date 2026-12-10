@@ -98,6 +98,29 @@ export function assessTarget(
   return findSchemaField(target, labelFields(schema), aliases) ? "label" : "not_label";
 }
 
+/** Checks required schema columns using summary metadata, without reading dataset rows. */
+export function assessDatasetSchemaCompatibility(
+  columns: string[],
+  schema: AlertSchemaVersion | null | undefined,
+  aliases: Record<string, string[]> = {},
+) {
+  if (!schema) return { compatible: false, missingMandatoryFields: [] as string[] };
+  const required = schema.fields.filter(
+    (field) =>
+      field.is_mandatory &&
+      field.is_alert &&
+      !field.is_sensible &&
+      deriveFieldRole(field) !== "label",
+  );
+  const missingMandatoryFields = required
+    .filter((field) => !columns.some((column) => findSchemaField(column, [field], aliases)))
+    .map((field) => field.field_name || field.field);
+  return {
+    compatible: missingMandatoryFields.length === 0,
+    missingMandatoryFields,
+  };
+}
+
 function currentPaths(recipe: Recipe): string[] {
   if (recipe.source !== "current") return [];
   const paths: string[] = [];

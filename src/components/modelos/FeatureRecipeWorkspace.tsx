@@ -29,7 +29,13 @@ import {
   schemaFieldPath,
   type SchemaIndex,
 } from "./feature/schemaFields";
-import { getDatasetRows } from "@/lib/api/datasets.functions";
+import {
+  getAlertFieldMapping,
+  getDatasets,
+  getDatasetRows,
+  getDatasetSummary,
+} from "@/lib/api/datasets.functions";
+import { assessDatasetSchemaCompatibility } from "./wizard/trainingContract";
 import {
   type FeatureConfiguration,
   type FeatureOperationCapability,
@@ -686,6 +692,12 @@ export function FeatureRecipeWorkspace({
   const [sampleLoading, setSampleLoading] = useState(false);
   const [datasetSampleError, setDatasetSampleError] = useState("");
   const [sampleReload, setSampleReload] = useState(0);
+  const [compatibleDatasets, setCompatibleDatasets] = useState<
+    { name: string; rowCount: number }[]
+  >([]);
+  const [compatibleDatasetName, setCompatibleDatasetName] = useState("");
+  const [compatibleSearchBusy, setCompatibleSearchBusy] = useState(false);
+  const [compatibleSearchError, setCompatibleSearchError] = useState("");
   useEffect(() => {
     let active = true;
     setDatasetSample(null);
@@ -708,6 +720,73 @@ export function FeatureRecipeWorkspace({
     };
   }, [dataset, sampleReload]);
   const realRows = datasetSample?.dataset === dataset ? datasetSample.rows : [];
+  const findCompatibleDatasets = async () => {
+    if (!schema) {
+      setCompatibleSearchError("No hay un esquema activo para comprobar la compatibilidad.");
+      return;
+    }
+    setCompatibleSearchBusy(true);
+    setCompatibleSearchError("");
+    setCompatibleDatasets([]);
+    try {
+      const catalog = await getDatasets();
+      const checked = await Promise.all(
+        catalog.map(async (item) => {
+          try {
+            const [summary, fieldMapping] = await Promise.all([
+              getDatasetSummary({ data: { name: item.name } }),
+              getAlertFieldMapping({ data: { name: item.name } }),
+            ]);
+            if (!("available_fields" in summary)) return null;
+            const aliases: Record<string, string[]> = Object.create(null);
+            for (const [schemaField, datasetColumn] of Object.entries(
+              fieldMapping.mappings ?? {},
+            )) {
+              (aliases[datasetColumn] ??= []).push(schemaField);
+            }
+            const columns =
+              summary.available_fields ?? Object.keys(summary.field_distributions ?? {});
+            if (!assessDatasetSchemaCompatibility(columns, schema, aliases).compatible) return null;
+            return { name: item.name, rowCount: item.row_count };
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const compatible = checked.filter(
+        (item): item is { name: string; rowCount: number } => item !== null,
+      );
+      setCompatibleDatasets(compatible);
+      setCompatibleDatasetName(compatible[0]?.name ?? "");
+      if (!compatible.length) {
+        setCompatibleSearchError(
+          `No hay datasets que cubran los campos obligatorios del esquema activo v${schema.version}.`,
+        );
+      }
+    } catch (cause) {
+      setCompatibleSearchError(`No se pudo consultar el catálogo: ${(cause as Error).message}`);
+    } finally {
+      setCompatibleSearchBusy(false);
+    }
+  };
+  const useCompatibleSample = async () => {
+    if (!compatibleDatasetName || !schema) return;
+    setBusy(true);
+    setCompatibleSearchError("");
+    try {
+      const result = await getDatasetRows({
+        data: { name: compatibleDatasetName, limit: 20 },
+      });
+      setSamples(JSON.stringify(result.rows, null, 2));
+      setSource(`Dataset: ${compatibleDatasetName} · esquema v${schema.version} · hasta 20 filas`);
+    } catch (cause) {
+      setCompatibleSearchError(
+        `No se pudo cargar la muestra: ${(cause as Error).message}. Reintenta o elige otro dataset.`,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
   const alertPathPreview =
     recipe && recipe.source === "current" && recipe.path
       ? sampleValuesForPath(realRows.length ? realRows : rows, recipe.path)
@@ -2559,6 +2638,60 @@ export function FeatureRecipeWorkspace({
       )}
       {tab === "preview" && (
         <>
+          <div className="rounded-lg border border-border bg-surface p-3 space-y-2">
+            <p className="text-sm font-medium">Muestra compatible con el esquema</p>
+            <p className="text-xs text-text-secondary">
+              Se comparan los nombres de columnas y sus mapeos con los campos obligatorios del
+              esquema activo. La búsqueda consulta resúmenes; al elegir un dataset se cargan solo
+              hasta 20 filas.
+            </p>
+            <button
+              type="button"
+              className={button}
+              disabled={!schema || compatibleSearchBusy || busy}
+              onClick={findCompatibleDatasets}
+            >
+              {compatibleSearchBusy ? "Buscando compatibilidad…" : "Buscar datasets compatibles"}
+            </button>
+            {compatibleSearchError && (
+              <p role="alert" className="text-sm text-danger">
+                {compatibleSearchError}
+              </p>
+            )}
+            {compatibleDatasets.length > 0 && (
+              <>
+                <Field label="Dataset compatible con el esquema">
+                  <select
+                    className={input}
+                    aria-label="Dataset compatible con el esquema"
+                    value={compatibleDatasetName}
+                    onChange={(event) => setCompatibleDatasetName(event.target.value)}
+                  >
+                    {compatibleDatasets.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.name} · {item.rowCount.toLocaleString()} filas
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <p
+                  role="status"
+                  data-testid="fe-compatible-schema-reason"
+                  className="text-xs text-success"
+                >
+                  Compatible con los campos obligatorios del esquema activo v{schema?.version}.
+                </p>
+                <button
+                  type="button"
+                  className={button}
+                  disabled={!compatibleDatasetName || busy}
+                  onClick={useCompatibleSample}
+                >
+                  Usar muestra compatible (hasta 20 filas)
+                </button>
+              </>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1">
               <button

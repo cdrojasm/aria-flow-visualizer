@@ -4,6 +4,7 @@ import type { Recipe } from "@/lib/api/feature-recipes.functions";
 import {
   leakTitle,
   assessTarget,
+  assessDatasetSchemaCompatibility,
   buildTrainingContract,
   draftSchemaVersion,
   findSchemaField,
@@ -78,6 +79,24 @@ describe("objetivo sugerido por el esquema", () => {
     expect(assessTarget("marcacion_final", schema)).toBe("label");
     expect(assessTarget("channel", null)).toBe("unknown");
     expect(assessTarget("", schema)).toBe("unknown");
+  });
+  it("solo propone datasets que cubren los campos obligatorios del esquema activo", () => {
+    const activeSchema = {
+      ...schema,
+      fields: [
+        field({ field: "channel", field_name: "channel", is_mandatory: true }),
+        field({ field: "amount", field_name: "amount", is_mandatory: true }),
+        field({ field: "marcacion_final", is_label: true, is_mandatory: true }),
+      ],
+    };
+    expect(
+      assessDatasetSchemaCompatibility(["canal", "amount"], activeSchema, {
+        canal: ["channel"],
+      }),
+    ).toEqual({ compatible: true, missingMandatoryFields: [] });
+    expect(
+      assessDatasetSchemaCompatibility(["canal"], activeSchema, { canal: ["channel"] }),
+    ).toEqual({ compatible: false, missingMandatoryFields: ["amount"] });
   });
 });
 
