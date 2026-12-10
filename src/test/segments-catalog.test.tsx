@@ -196,3 +196,20 @@ it("adds new catalog segments, switched off, to a copied base", () => {
   expect(merged.nuevo.enabled).toBe(false);
   expect(merged.tarjetas).toBe(base.tarjetas);
 });
+
+describe("a draft follows the catalog", () => {
+  const base = buildSegmentsFromChannels([{ code: "tarjetas" }, { code: "digital" }]);
+  const enabled = { ...base, tarjetas: { ...base.tarjetas, enabled: true } };
+
+  it("switches off a segment deactivated in Biblioteca and adds the new ones", () => {
+    const synced = withCatalogSegments(enabled, [{ code: "digital" }, { code: "wealth" }]);
+    expect(synced.tarjetas.enabled).toBe(false);
+    expect(synced.wealth.enabled).toBe(false);
+    expect(synced[DEFAULT_SEGMENT_CODE].enabled).toBe(true);
+  });
+
+  it("changes nothing when already in step or the catalog is not loaded", () => {
+    expect(withCatalogSegments(enabled, [])).toBe(enabled);
+    expect(withCatalogSegments(enabled, [{ code: "tarjetas" }, { code: "digital" }])).toBe(enabled);
+  });
+});

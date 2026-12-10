@@ -965,6 +965,29 @@ function ConfiguracionPage() {
     }
   };
 
+  // Every draft follows the segment catalog, whichever way it was created or
+  // restored. Only the roles that own segment membership change it.
+  const catalog = channelsQuery.data;
+  useEffect(() => {
+    if (!canManageChannelMembership || !catalog) return;
+    setDrafts((prev) => {
+      let changed = false;
+      const next = Object.fromEntries(
+        Object.entries(prev).map(([id, draft]) => {
+          const segments = withCatalogSegments(draft.workingCopy.segments ?? {}, catalog);
+          if (segments === draft.workingCopy.segments) return [id, draft];
+          changed = true;
+          const baseline = draft.baseline && {
+            ...draft.baseline,
+            segments: withCatalogSegments(draft.baseline.segments ?? {}, catalog),
+          };
+          return [id, { ...draft, baseline, workingCopy: { ...draft.workingCopy, segments } }];
+        }),
+      );
+      return changed ? next : prev;
+    });
+  }, [drafts, catalog, canManageChannelMembership]);
+
   const patchSettings = (tab: TabKey, patch: Partial<ConfigSettings>) => {
     if (locked || !isDraftView || !selectedConfigId) return;
     setDrafts((prev) => {
@@ -2591,6 +2614,8 @@ function ConfiguracionPage() {
               allowChannelManagement={canManageChannelMembership}
               allowProcessingToggle={isManager || isReleaseManager}
               activeCodes={activeSegmentCodes}
+              catalogLoaded={channelsQuery.isSuccess}
+              readOnlyVersion={readOnlyHistorical}
             />
           </fieldset>
         )}

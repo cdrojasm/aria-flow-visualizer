@@ -36,6 +36,8 @@ export function SegmentoTab({
   allowChannelManagement = false,
   allowProcessingToggle = true,
   activeCodes = null,
+  catalogLoaded = false,
+  readOnlyVersion = false,
 }: {
   value: Record<SegmentCode, SegmentSettings>;
   onChange: (segments: Record<SegmentCode, SegmentSettings>) => void;
@@ -53,6 +55,10 @@ export function SegmentoTab({
    * activates/deactivates in Biblioteca → Segmentos. `value` and `onChange`
    * still carry every segment, so hidden ones are never dropped. */
   activeCodes?: ReadonlySet<string> | null;
+  /** `channels` is the loaded list of active catalog segments. */
+  catalogLoaded?: boolean;
+  /** A saved version is on screen: say what it is missing and how to add it. */
+  readOnlyVersion?: boolean;
 }) {
   const [draggedCode, setDraggedCode] = useState<string | null>(null);
   const [removingCode, setRemovingCode] = useState<string | null>(null);
@@ -70,6 +76,8 @@ export function SegmentoTab({
     : [];
   const channelLabels = Object.fromEntries(channels.map((c) => [c.code, c.name]));
   const availableToAdd = channels.filter((c) => !(c.code in value));
+  const inactiveInCatalog = (code: string) =>
+    catalogLoaded && !channels.some((c) => c.code === code);
 
   const updateSegment = (code: SegmentCode, patch: Partial<SegmentSettings>) =>
     onChange({ ...value, [code]: { ...value[code], ...patch } });
@@ -144,6 +152,19 @@ export function SegmentoTab({
         </div>
       )}
 
+      {readOnlyVersion && availableToAdd.length > 0 && (
+        <p
+          data-testid="segments-missing-in-version"
+          className="text-[12px] text-text-secondary bg-card rounded-xl border border-dashed border-border p-4"
+        >
+          Esta versión es de solo lectura y no incluye:{" "}
+          <strong className="text-text-primary">
+            {availableToAdd.map((c) => c.name).join(", ")}
+          </strong>
+          . Crea una versión nueva basada en ella para activarlos.
+        </p>
+      )}
+
       {!allowChannelManagement && activeNotInConfig.length > 0 && (
         <p
           data-testid="segments-pending-membership"
@@ -175,6 +196,11 @@ export function SegmentoTab({
               <div>
                 <h2 className="text-[14px] font-semibold text-text-primary">
                   {channelLabels[code] ?? code}
+                  {inactiveInCatalog(code) && (
+                    <span className="ml-2 text-[10px] font-medium uppercase text-text-secondary">
+                      Inactivo en Biblioteca
+                    </span>
+                  )}
                 </h2>
                 <p className="text-[12px] text-text-secondary mt-0.5">
                   {channelsOnly
@@ -189,24 +215,34 @@ export function SegmentoTab({
               <Switch
                 checked={value[code].enabled}
                 onCheckedChange={(enabled) => updateSegment(code, { enabled })}
-                disabled={disabled || !allowProcessingToggle}
+                disabled={
+                  disabled ||
+                  !allowProcessingToggle ||
+                  (inactiveInCatalog(code) && !value[code].enabled)
+                }
                 aria-label={`Procesamiento para ${channelLabels[code] ?? code}`}
                 title={
                   !allowProcessingToggle
                     ? "Sólo un Manager o Release Manager puede habilitar o deshabilitar el procesamiento."
-                    : undefined
+                    : inactiveInCatalog(code)
+                      ? "Actívalo primero en Biblioteca → Segmentos."
+                      : undefined
                 }
               />
-              {!disabled && !channelsOnly && allowChannelManagement && (
-                <button
-                  type="button"
-                  title="Quitar segmento de esta configuración"
-                  onClick={() => setRemovingCode(code)}
-                  className="text-text-secondary hover:text-danger"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
+              {!disabled &&
+                !channelsOnly &&
+                allowChannelManagement &&
+                // An active catalog segment is always part of the draft.
+                (!catalogLoaded || inactiveInCatalog(code)) && (
+                  <button
+                    type="button"
+                    title="Quitar segmento de esta configuración"
+                    onClick={() => setRemovingCode(code)}
+                    className="text-text-secondary hover:text-danger"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
             </div>
           </div>
           {!channelsOnly && (

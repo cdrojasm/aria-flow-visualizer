@@ -605,18 +605,27 @@ export const buildSegmentsFromChannels = (
     ),
   );
 
-/** Adds, switched off, the catalog segments a copied base does not have yet, so
- * a segment created after that base can be enabled in the new version. */
+/** Makes draft segments follow Biblioteca → Segmentos: a segment active there
+ * is part of the draft (added switched off), and one that is not active there
+ * cannot stay switched on. `channels` are the active catalog entries; an empty
+ * list means "not loaded", so nothing changes. Returns the same object when
+ * there is nothing to change. */
 export const withCatalogSegments = (
   segments: Record<SegmentCode, SegmentSettings>,
   channels: { code: string }[],
 ): Record<SegmentCode, SegmentSettings> => {
+  if (channels.length === 0) return segments;
+  const active = new Set(channels.map((channel) => channel.code));
   const missing = channels.filter((channel) => !(channel.code in segments));
-  if (missing.length === 0) return segments;
+  const stale = Object.keys(segments).filter(
+    (code) => !isDefaultSegment(code) && !active.has(code) && segments[code].enabled,
+  );
+  if (missing.length === 0 && stale.length === 0) return segments;
   const start = Object.keys(segments).length;
   const added = buildSegmentsFromChannels(missing);
   return withDefaultSegment({
     ...segments,
+    ...Object.fromEntries(stale.map((code) => [code, { ...segments[code], enabled: false }])),
     ...Object.fromEntries(
       missing.map((channel, index) => [
         channel.code,
