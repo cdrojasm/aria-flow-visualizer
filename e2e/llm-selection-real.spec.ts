@@ -167,17 +167,10 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   expect(segmentCount).toBeGreaterThan(0);
   for (let index = 0; index < segmentCount; index += 1) {
     await segmentButtons.nth(index).click();
-    await page.getByTestId("pipeline-stage-deterministic").click();
+    await page.getByTestId("agent-stage-tab-deterministic").click();
     await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
     await expect(page.getByTestId("llm-select-optimizer")).toHaveCount(0);
-    const deterministic = page.getByTestId("pipeline-stage-deterministic");
-    await deterministic.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(page.getByTestId("pipeline-stage-profiling")).toHaveAttribute(
-      "aria-current",
-      "step",
-    );
-    await page.getByTestId("pipeline-stage-detector").click();
+    await page.getByTestId("agent-stage-tab-detector").click();
     await expect(page.getByTestId("llm-select-detector")).toBeVisible();
     await expect(page.getByTestId("llm-select-detector")).toHaveValue("");
     if (index === 0) {
@@ -210,7 +203,7 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
     if (index === 0) {
       await expect(page.getByTestId("llm-select-history_research")).toHaveValue("");
       await page.getByTestId("llm-select-history_research").selectOption("GPT-5 mini");
-      await page.getByTestId("pipeline-stage-executor").click();
+      await page.getByTestId("agent-stage-tab-executor").click();
       await expect(page.getByTestId("llm-select-report")).toHaveValue("");
       await page.getByTestId("llm-select-report").selectOption("GPT-5 mini");
     } else {
@@ -223,9 +216,9 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
   await expect(page.getByTestId("llm-select-optimizer")).toHaveCount(0);
   // 16.15: the profiling model sits beside the prompt mode, not in the header.
-  await page.getByTestId("pipeline-stage-profiling").click();
+  await page.getByTestId("agent-stage-tab-profiling").click();
   await expect(page.getByTestId("llm-select-profiling")).toHaveCount(0);
-  await page.getByTestId("pipeline-stage-classification").click();
+  await page.getByTestId("agent-stage-tab-classification").click();
   const classificationPrompt = page.getByPlaceholder(/Ej: Clasifica la alerta/);
   // Highlighting only exists for {variables}; the copied prompt may have none.
   const originalPrompt = await classificationPrompt.inputValue();
@@ -313,16 +306,16 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   await page.reload();
   await openConfiguration(page, configName);
   await page.getByRole("button", { name: "Agente", exact: true }).click();
-  await page.getByTestId("pipeline-stage-detector").click();
+  await page.getByTestId("agent-stage-tab-detector").click();
   await expect(page.getByTestId("llm-select-detector")).toHaveValue("GPT-5 mini");
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   await page.getByTestId("evaluation-segment-picker").getByRole("button").nth(0).click();
   await expect(page.getByTestId("llm-select-judge")).toHaveValue("GPT-5.2");
   await page.getByRole("button", { name: "Agente", exact: true }).click();
   await page.getByTestId("agent-segment-picker").getByRole("button").nth(0).click();
-  await page.getByTestId("pipeline-stage-detector").click();
+  await page.getByTestId("agent-stage-tab-detector").click();
   await expect(page.getByTestId("llm-select-history_research")).toHaveValue("GPT-5 mini");
-  await page.getByTestId("pipeline-stage-executor").click();
+  await page.getByTestId("agent-stage-tab-executor").click();
   await expect(page.getByTestId("llm-select-report")).toHaveValue("GPT-5 mini");
   const managerPage = await page.context().newPage();
   await authenticatePage(managerPage, managerToken);

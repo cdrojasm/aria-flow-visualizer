@@ -192,6 +192,8 @@ export function SegmentAgentSection({
             <button
               key={t.key}
               type="button"
+              data-testid={`agent-stage-tab-${t.key}`}
+              aria-current={subtab === t.key ? "step" : undefined}
               onClick={() => changeSubtab(t.key)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                 subtab === t.key

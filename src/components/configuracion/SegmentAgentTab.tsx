@@ -60,11 +60,7 @@ export function SegmentAgentTab({
         </div>
       </div>
 
-      <AgentPipelineDiagram
-        currentStage={selectedStage}
-        onStageChange={setSelectedStage}
-        disabled={!segment.enabled}
-      />
+      <AgentPipelineDiagram disabled={!segment.enabled} />
       <SegmentAgentSection
         value={segment.agent}
         onChange={(patch) => onChange(selected, { agent: { ...segment.agent, ...patch } })}

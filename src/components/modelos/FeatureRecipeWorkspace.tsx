@@ -492,10 +492,8 @@ export function HistoryMappingControls({
     <section className={panel}>
       <h3 className="font-semibold">Historial y fechas</h3>
       <Field label="Campo que contiene el historial (opcional)">
-        <input
+        <select
           className={input}
-          list="training-history-arrays"
-          placeholder="Selecciona el array histórico"
           value={value.mappings.history ?? ""}
           onChange={(event) =>
             onChange({
@@ -503,12 +501,17 @@ export function HistoryMappingControls({
               mappings: { ...value.mappings, history: event.target.value || undefined },
             })
           }
-        />
-        <datalist id="training-history-arrays">
+        >
+          <option value="">Sin campo de historial</option>
+          {value.mappings.history && !candidates.includes(value.mappings.history) && (
+            <option value={value.mappings.history}>{value.mappings.history}</option>
+          )}
           {candidates.map((path) => (
-            <option key={path} value={path} label={label(path)} />
+            <option key={path} value={path}>
+              {label(path)}
+            </option>
           ))}
-        </datalist>
+        </select>
       </Field>
       <p className="text-xs text-text-secondary">
         Los campos del historial son relativos a cada evento. Las sugerencias se obtienen de hasta
@@ -1296,10 +1299,8 @@ export function FeatureRecipeWorkspace({
           {showHistorySettings && (
             <div className={panel}>
               <Field label="Campo de historial de la alerta (opcional)">
-                <input
+                <select
                   className={input}
-                  list="fe-history-arrays"
-                  placeholder="Selecciona el campo que contiene el array histórico"
                   value={historyPath}
                   onChange={(e) =>
                     onChange({
@@ -1310,12 +1311,17 @@ export function FeatureRecipeWorkspace({
                       },
                     })
                   }
-                />
-                <datalist id="fe-history-arrays">
+                >
+                  <option value="">Sin campo de historial</option>
+                  {historyPath && !historyCandidates.includes(historyPath) && (
+                    <option value={historyPath}>{historyPath}</option>
+                  )}
                   {historyCandidates.map((path) => (
-                    <option key={path} value={path} label={pathLabel(path)} />
+                    <option key={path} value={path}>
+                      {pathLabel(path)}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </Field>
               <p className="text-xs text-text-secondary">
                 Selecciona el array que contiene el historial.{" "}
