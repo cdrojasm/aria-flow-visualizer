@@ -1589,6 +1589,7 @@ function BibliotecaPage() {
                     key: "name",
                     label: "Nombre",
                     minWidth: 160,
+                    maxWidth: 240,
                     sortValue: (t) => t.name,
                     searchValue: (t) => t.name,
                     render: (t) => (
@@ -1601,6 +1602,7 @@ function BibliotecaPage() {
                     key: "description",
                     label: "Descripción",
                     minWidth: 220,
+                    maxWidth: 360,
                     searchValue: (t) => t.description,
                     render: (t) => (
                       <TruncText maxWidth={360} className="text-text-secondary">
@@ -1685,6 +1687,7 @@ function BibliotecaPage() {
                     key: "title",
                     label: "Nombre",
                     minWidth: 160,
+                    maxWidth: 220,
                     sortValue: (m) => m.title,
                     searchValue: (m) => m.title,
                     render: (m) => (
@@ -1697,6 +1700,7 @@ function BibliotecaPage() {
                     key: "narrative",
                     label: "Descripción",
                     minWidth: 220,
+                    maxWidth: 280,
                     searchValue: (m) => m.narrative,
                     render: (m) => (
                       <TruncText maxWidth={320} className="text-text-secondary">
@@ -1708,6 +1712,7 @@ function BibliotecaPage() {
                     key: "taxonomy",
                     label: "Taxonomía",
                     minWidth: 150,
+                    maxWidth: 160,
                     sortValue: (m) =>
                       taxonomies.find((t) => t.id === m.taxonomy_library_id)?.name ?? "",
                     searchValue: (m) =>
@@ -1725,6 +1730,7 @@ function BibliotecaPage() {
                     key: "playbook",
                     label: "Playbook",
                     minWidth: 180,
+                    maxWidth: 240,
                     render: (m) =>
                       m.playbook ? (
                         <PlaybookPath path={apiPlaybookPath(m.playbook)} />
@@ -1815,6 +1821,7 @@ function BibliotecaPage() {
                     key: "name",
                     label: "Nombre",
                     minWidth: 200,
+                    maxWidth: 240,
                     sortValue: (f) => f.name,
                     searchValue: (f) => f.name,
                     render: (f) => (
@@ -1834,6 +1841,7 @@ function BibliotecaPage() {
                     key: "description",
                     label: "Descripción",
                     minWidth: 220,
+                    maxWidth: 320,
                     searchValue: (f) => f.description,
                     render: (f) => (
                       <TruncText maxWidth={320} className="text-text-secondary">
@@ -1845,6 +1853,7 @@ function BibliotecaPage() {
                     key: "modus_operandi",
                     label: "Modus operandi asociados",
                     minWidth: 200,
+                    maxWidth: 320,
                     searchValue: (f) =>
                       f.modus_operandi_library_ids
                         .map((mid) => modusOperandi.find((m) => m.id === mid)?.title ?? "")
@@ -1854,7 +1863,7 @@ function BibliotecaPage() {
                         (mid) => modusOperandi.find((m) => m.id === mid)?.title ?? "MO eliminado",
                       );
                       return (
-                        <div className="flex gap-1 max-w-[320px] overflow-hidden" title={titles.join(", ")}>
+                        <div className="flex max-w-[320px] flex-wrap gap-1" title={titles.join(", ")}>
                           {titles.slice(0, 2).map((title, i) => (
                             <span
                               key={`${title}-${i}`}
@@ -1948,6 +1957,7 @@ function BibliotecaPage() {
                     key: "text",
                     label: "Caso",
                     minWidth: 260,
+                    maxWidth: 420,
                     sortValue: (c) => c.text,
                     searchValue: (c) => c.text,
                     render: (c) => (
@@ -1960,6 +1970,7 @@ function BibliotecaPage() {
                     key: "modus_operandi",
                     label: "Modus operandi",
                     minWidth: 160,
+                    maxWidth: 240,
                     sortValue: (c) =>
                       modusOperandi.find((m) => m.id === c.modus_operandi_library_id)?.title ?? "",
                     searchValue: (c) =>
@@ -1975,6 +1986,7 @@ function BibliotecaPage() {
                     key: "taxonomy",
                     label: "Taxonomía",
                     minWidth: 150,
+                    maxWidth: 180,
                     sortValue: (c) =>
                       taxonomies.find((t) => t.id === c.taxonomy_library_id)?.name ?? "",
                     render: (c) => (
