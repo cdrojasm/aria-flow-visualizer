@@ -28,7 +28,7 @@ function renderHighlighted(value: string) {
   const parts = value.split(TOKEN_PATTERN);
   return parts.map((part, i) =>
     TOKEN_PATTERN.test(part) ? (
-      <span key={i} className="text-primary font-medium bg-primary/10 rounded px-0.5">
+      <span key={i} className="text-primary bg-primary/10">
         {part}
       </span>
     ) : (
@@ -85,8 +85,8 @@ export const PromptEditor = forwardRef<
       <pre
         ref={preRef}
         aria-hidden
-        className={`${sharedStyle} absolute inset-0 m-0 overflow-hidden border-transparent pointer-events-none text-text-primary`}
-        style={{ height: `${rows * 1.5 + 1}em` }}
+        className={`${sharedStyle} absolute inset-0 m-0 overflow-y-auto overflow-x-hidden border-transparent pointer-events-none text-text-primary`}
+        style={{ height: `${rows * 1.5 + 1}em`, scrollbarGutter: "stable" }}
       >
         {value.length === 0 ? "" : renderHighlighted(value)}
       </pre>
@@ -103,6 +103,7 @@ export const PromptEditor = forwardRef<
         disabled={disabled}
         spellCheck={false}
         className={`${sharedStyle} relative bg-transparent text-transparent caret-text-primary resize-none focus:outline-none focus:border-primary disabled:opacity-50 placeholder:text-text-secondary`}
+        style={{ scrollbarGutter: "stable" }}
       />
     </div>
   );
