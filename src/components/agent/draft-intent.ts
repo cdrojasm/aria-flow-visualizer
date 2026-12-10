@@ -45,3 +45,27 @@ export function inferDraftKind(text: string): InferredDraftKind | null {
   if (!CREATE_VERB.test(normalized)) return null;
   return KINDS.find(([, pattern]) => pattern.test(normalized))?.[0] ?? null;
 }
+
+// Which draft buttons make sense for a turn: the kinds the user talks about
+// (no creation verb needed), or else the ones the answer talks about.
+const MENTIONS: [InferredDraftKind | "watchlist_element", RegExp][] = [
+  ...KINDS,
+  ["watchlist_element", /watchlist|lista (blanca|negra|de vigilancia|de control)/],
+  ["alert_schema_field", /esquema/],
+  ["configuration", /configuracion|rubrica|umbral|porcentaje de trafico/],
+];
+
+export function relevantDraftKinds(userText: string, answerText = ""): Set<string> {
+  for (const text of [userText, answerText]) {
+    const normalized = plain(text);
+    const kinds = MENTIONS.filter(([, pattern]) => pattern.test(normalized)).map(([kind]) => kind);
+    if (kinds.length) return new Set(kinds);
+  }
+  return new Set();
+}
+
+// With a draft of that kind already open, "necesito configurar el fallback del
+// modus" is about that draft; only an explicit request starts another one.
+export function asksForNewDraft(text: string) {
+  return /\b(crea\w*|genera\w*|nuev[oa]s?|otr[oa]s?)\b/.test(plain(text));
+}

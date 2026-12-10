@@ -248,6 +248,19 @@ export type AgentLibraryDraft = {
 
 export type ModusOperandiDraft = AgentLibraryDraft;
 
+export type AgentSessionDraft = {
+  kind: AgentDraftAction["action_id"];
+  status: "pending" | "approved" | "discarded";
+  source_message_id: string | null;
+  package: AgentLibraryDraft;
+  confirmed_item_ids: string[];
+};
+
+/** Drafts of one conversation with their state; used to restore them after a reload. */
+export function listAgentSessionDrafts(sessionId: string) {
+  return apiFetch<AgentSessionDraft[]>(`${path}/sessions/${encodeURIComponent(sessionId)}/drafts`);
+}
+
 export type AgentConfirmation = {
   confirmation_id: string;
   package_id: string;
@@ -447,6 +460,7 @@ export function generateModusOperandiDraft(
   clientMessageId: string,
   operation: "create" | "update",
   targetId?: string,
+  basePackageId?: string,
 ) {
   return apiFetch<ModusOperandiDraft>(
     `${path}/sessions/${encodeURIComponent(sessionId)}/modus-operandi-drafts`,
@@ -456,6 +470,8 @@ export function generateModusOperandiDraft(
         client_message_id: clientMessageId,
         operation,
         ...(targetId ? { target_id: targetId } : {}),
+        // The open draft the message asks to change.
+        ...(basePackageId ? { base_package_id: basePackageId } : {}),
       }),
     },
   );
