@@ -97,10 +97,7 @@ test("H2 real: guarda los reintentos ante fallos reintentables del optimizador",
     });
     await expect(optimizerSection).toBeVisible();
     await optimizerSection
-      .locator("div")
-      .filter({ has: page.getByText("Reintentos ante fallos reintentables", { exact: true }) })
-      .last()
-      .locator('input[type="number"]')
+      .getByLabel("Reintentos ante fallos reintentables", { exact: true })
       .fill(String(next));
     await optimizerSection.getByRole("button", { name: "Guardar sección" }).click();
 

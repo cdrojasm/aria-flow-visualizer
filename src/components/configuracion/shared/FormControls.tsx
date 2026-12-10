@@ -24,17 +24,33 @@ export function Field({
   label,
   hint,
   error,
+  info,
+  htmlFor,
   children,
 }: {
   label: string;
   hint?: string;
+  /** Explanation trigger shown beside the label (e.g. an info popover). */
+  info?: ReactNode;
+  htmlFor?: string;
   // Field-level API error (e.g. fieldErrorFor(mutation.error, "name")).
   error?: string;
   children: ReactNode;
 }) {
   return (
     <div>
-      <label className="block text-[12px] font-medium text-text-primary mb-1">{label}</label>
+      {info ? (
+        <div className="mb-1 flex items-center gap-1">
+          <label htmlFor={htmlFor} className="block text-[12px] font-medium text-text-primary">
+            {label}
+          </label>
+          {info}
+        </div>
+      ) : (
+        <label htmlFor={htmlFor} className="block text-[12px] font-medium text-text-primary mb-1">
+          {label}
+        </label>
+      )}
       {hint && <p className="text-[11px] text-text-secondary mb-1.5">{hint}</p>}
       {children}
       <FieldError message={error} />
@@ -52,9 +68,12 @@ export function SwitchField({
   checked,
   onCheckedChange,
   disabled,
+  info,
 }: {
   label: string;
   hint: string;
+  /** Explanation trigger shown beside the label (e.g. an info popover). */
+  info?: ReactNode;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
@@ -62,7 +81,14 @@ export function SwitchField({
   return (
     <div className="flex items-center justify-between">
       <div className="pr-4">
-        <p className="text-[13px] font-medium text-text-primary">{label}</p>
+        {info ? (
+          <div className="flex items-center gap-1">
+            <p className="text-[13px] font-medium text-text-primary">{label}</p>
+            {info}
+          </div>
+        ) : (
+          <p className="text-[13px] font-medium text-text-primary">{label}</p>
+        )}
         <p className="text-[12px] text-text-secondary mt-0.5">{hint}</p>
       </div>
       <Switch
