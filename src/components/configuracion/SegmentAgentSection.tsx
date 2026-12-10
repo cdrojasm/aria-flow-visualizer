@@ -107,7 +107,6 @@ const STAGE_ELEMENT: Partial<Record<AgentSubTab, string>> = {
 const STAGE_SUPPORT_ELEMENTS: Partial<Record<AgentSubTab, string[]>> = {
   detector: ["history_research"],
   classification: ["history_research"],
-  executor: ["report"],
 };
 
 export function SegmentAgentSection({
@@ -315,6 +314,19 @@ export function SegmentAgentSection({
         <SegmentExecutorSection
           value={value.executor}
           modelControls={modelControls}
+          reportModelControl={
+            <LlmElementSelect
+              inline
+              element="report"
+              value={value.llmSelection?.report}
+              inherited={versionLlmSelection.report}
+              scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
+              disabled={disabled}
+              onChange={(name) =>
+                onChange({ llmSelection: { ...(value.llmSelection ?? {}), report: name } })
+              }
+            />
+          }
           onChange={(executor) => onChange({ executor })}
           extraVariables={enrichmentVariables}
           disabled={disabled}

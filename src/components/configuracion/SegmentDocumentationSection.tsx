@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useRef } from "react";
 
 import type { DocumentationConfig, DocumentationStrategy } from "@/data/configs";
@@ -22,11 +23,14 @@ export function SegmentDocumentationSection({
   onChange,
   extraVariables,
   disabled,
+  modelControl,
 }: {
   value: DocumentationConfig;
   onChange: (value: DocumentationConfig) => void;
   extraVariables: string[];
   disabled?: boolean;
+  /** Model that writes the final documentation. */
+  modelControl?: ReactNode;
 }) {
   const templateRef = useRef<PromptEditorHandle>(null);
   const agentPromptRef = useRef<PromptEditorHandle>(null);
@@ -41,6 +45,7 @@ export function SegmentDocumentationSection({
           Solo uno de los dos componentes se activa a la vez para generar la documentación final de
           la alerta.
         </p>
+        {modelControl && <div className="mt-3 w-fit max-w-full">{modelControl}</div>}
         <div className="flex items-center gap-1 bg-surface rounded-lg border border-border p-1 w-fit mt-3">
           {STRATEGY_OPTIONS.map((o) => (
             <button

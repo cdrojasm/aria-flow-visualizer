@@ -86,7 +86,7 @@ export const PromptEditor = forwardRef<
         ref={preRef}
         aria-hidden
         className={`${sharedStyle} absolute inset-0 m-0 overflow-y-auto overflow-x-hidden border-transparent pointer-events-none text-text-primary`}
-        style={{ height: `${rows * 1.5 + 1}em`, scrollbarGutter: "stable" }}
+        style={{ scrollbarGutter: "stable" }}
       >
         {value.length === 0 ? "" : renderHighlighted(value)}
       </pre>
@@ -102,7 +102,7 @@ export const PromptEditor = forwardRef<
         placeholder={placeholder}
         disabled={disabled}
         spellCheck={false}
-        className={`${sharedStyle} relative bg-transparent text-transparent caret-text-primary resize-none focus:outline-none focus:border-primary disabled:opacity-50 placeholder:text-text-secondary`}
+        className={`${sharedStyle} relative bg-transparent text-transparent caret-text-primary block resize-y focus:outline-none focus:border-primary disabled:opacity-50 placeholder:text-text-secondary`}
         style={{ scrollbarGutter: "stable" }}
       />
     </div>

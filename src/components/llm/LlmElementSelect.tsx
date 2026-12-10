@@ -65,7 +65,7 @@ export function LlmElementSelect({
           htmlFor={id}
           className="whitespace-nowrap text-[12px] font-medium text-text-secondary"
         >
-          Modelo
+          Modelo · {llmElementLabel(element)}
         </label>
         {entries.length === 0 ? (
           <span className="truncate text-[12px] text-text-secondary">

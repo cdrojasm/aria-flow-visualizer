@@ -75,7 +75,7 @@ export function SegmentDetectorSection({
               </p>
             )}
           </Field>
-          {modelControls}
+          <div className="mt-4">{modelControls}</div>
           <div className="mt-5">
             <Field label="Prompt">
               <MagicPromptButton

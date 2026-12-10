@@ -26,12 +26,14 @@ export function SegmentExecutorSection({
   extraVariables,
   disabled,
   modelControls,
+  reportModelControl,
 }: {
   value: ExecutorConfig;
   onChange: (value: ExecutorConfig) => void;
   extraVariables: string[];
   disabled?: boolean;
   modelControls?: ReactNode;
+  reportModelControl?: ReactNode;
 }) {
   const aricPromptRef = useRef<PromptEditorHandle>(null);
   const escalationPromptRef = useRef<PromptEditorHandle>(null);
@@ -282,6 +284,7 @@ export function SegmentExecutorSection({
 
       {/* c) Documentador */}
       <SegmentDocumentationSection
+        modelControl={reportModelControl}
         value={value.documentador}
         onChange={(documentador) => onChange({ ...value, documentador })}
         extraVariables={extraVariables}

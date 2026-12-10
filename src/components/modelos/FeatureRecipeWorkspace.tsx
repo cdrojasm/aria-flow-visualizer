@@ -1769,21 +1769,6 @@ export function FeatureRecipeWorkspace({
                       )}
                     </div>
                   )}
-                  {recipe.missing.policy === "constant" && (
-                    <div className="space-y-1">
-                      <JsonField
-                        onInvalid={setInvalidField}
-                        label={`Valor alternativo (${outputTypeLabels[recipe.output_type ?? "number"]?.toLowerCase() ?? "JSON"})`}
-                        value={recipe.missing.value ?? defaultMissingValue(recipe.output_type)}
-                        onChange={(v) => update({ missing: { policy: "constant", value: v } })}
-                      />
-                      {recipe.output_type === "boolean" && (
-                        <p className="text-xs text-text-secondary">
-                          Usa <code>true</code> o <code>false</code>, sin comillas.
-                        </p>
-                      )}
-                    </div>
-                  )}
                   <Field label="Tipo de salida">
                     <select
                       className={input}
@@ -1810,6 +1795,21 @@ export function FeatureRecipeWorkspace({
                       ))}
                     </select>
                   </Field>
+                  {recipe.missing.policy === "constant" && (
+                    <div className="space-y-1">
+                      <JsonField
+                        onInvalid={setInvalidField}
+                        label={`Valor alternativo (${outputTypeLabels[recipe.output_type ?? "number"]?.toLowerCase() ?? "JSON"})`}
+                        value={recipe.missing.value ?? defaultMissingValue(recipe.output_type)}
+                        onChange={(v) => update({ missing: { policy: "constant", value: v } })}
+                      />
+                      {recipe.output_type === "boolean" && (
+                        <p className="text-xs text-text-secondary">
+                          Usa <code>true</code> o <code>false</code>, sin comillas.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <label className="flex gap-2 text-sm">
                     <input
                       type="checkbox"
@@ -2488,7 +2488,17 @@ export function FeatureRecipeWorkspace({
                       </button>
                     </div>
                     <p data-testid="fe-inline-example" className="text-xs text-text-secondary">
-                      Ejemplo (fila 1): <span className="font-mono">{show(exampleValue)}</span>
+                      Valor de entrada
+                      {recipe.source === "current" && recipe.path ? (
+                        <>
+                          {" "}
+                          (campo <span className="font-mono">{recipe.path}</span>
+                          {inlineRows === fixture ? ", dato ficticio" : ", primera fila"})
+                        </>
+                      ) : (
+                        " (historial de la primera fila)"
+                      )}
+                      : <span className="font-mono">{show(exampleValue)}</span>
                     </p>
                     <p data-testid="fe-inline-final" className="text-[13px]">
                       Valor final:{" "}

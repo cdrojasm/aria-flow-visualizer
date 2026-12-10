@@ -113,18 +113,24 @@ export function SegmentoTab({
         <Link to="/biblioteca" search={{ tab: "segmentos" }} className="text-primary underline">
           Biblioteca → Segmentos
         </Link>
-        {channelsOnly
-          ? ". Aquí solo se habilita o deshabilita el procesamiento por segmento."
-          : <>. Los valores de punto de integración, regla disparada y tipo de evento en{" "}
-              <Link to="/biblioteca" className="text-primary underline">
-                Biblioteca → Catálogos de eventos
-              </Link>
-              .</>}
+        {channelsOnly ? (
+          ". Aquí solo se habilita o deshabilita el procesamiento por segmento."
+        ) : (
+          <>
+            . Los valores de punto de integración, regla disparada y tipo de evento en{" "}
+            <Link to="/biblioteca" className="text-primary underline">
+              Biblioteca → Catálogos de eventos
+            </Link>
+            .
+          </>
+        )}
       </p>
 
       {!disabled && allowChannelManagement && availableToAdd.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 bg-card rounded-xl border border-border p-4">
-          <span className="text-[11px] font-medium text-text-secondary">Agregar segmento a esta configuración:</span>
+          <span className="text-[11px] font-medium text-text-secondary">
+            Agregar segmento a esta configuración:
+          </span>
           {availableToAdd.map((channel) => (
             <button
               key={channel.code}
@@ -163,9 +169,13 @@ export function SegmentoTab({
         >
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div className="flex items-center gap-3">
-              {!disabled && !channelsOnly && allowChannelManagement && <GripVertical className="h-4 w-4 text-text-secondary cursor-grab shrink-0" />}
+              {!disabled && !channelsOnly && allowChannelManagement && (
+                <GripVertical className="h-4 w-4 text-text-secondary cursor-grab shrink-0" />
+              )}
               <div>
-                <h2 className="text-[14px] font-semibold text-text-primary">{channelLabels[code] ?? code}</h2>
+                <h2 className="text-[14px] font-semibold text-text-primary">
+                  {channelLabels[code] ?? code}
+                </h2>
                 <p className="text-[12px] text-text-secondary mt-0.5">
                   {channelsOnly
                     ? "Habilita o deshabilita el procesamiento para este segmento."
@@ -222,8 +232,8 @@ export function SegmentoTab({
               </h2>
               <p className="text-[12px] text-text-secondary mt-0.5">
                 Atiende las alertas que no cumplen el filtro de ningún segmento habilitado. Siempre
-                está activo y va de último; su agente y su evaluación se configuran en las
-                pestañas Agente y Evaluación como cualquier otro segmento.
+                está activo y va de último; su agente y su evaluación se configuran en las pestañas
+                Agente y Evaluación como cualquier otro segmento.
               </p>
             </div>
             <Switch

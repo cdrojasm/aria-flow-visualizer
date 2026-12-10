@@ -2482,7 +2482,7 @@ function ConfiguracionPage() {
 
         {activeTab === "test" && (
           <div className="space-y-6">
-            <fieldset disabled={locked} className="contents">
+            <fieldset disabled={locked} className="min-w-0 space-y-6">
               <section className="bg-card rounded-xl border border-border shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
                 <div className="px-6 py-4 border-b border-border">
                   <h2 className="text-[14px] font-semibold text-text-primary">
