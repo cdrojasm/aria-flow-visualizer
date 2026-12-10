@@ -2,6 +2,18 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import { DeployRequestsPanel } from "@/components/configuracion/DeployRequestsPanel";
 import type { ConfigurationDeployRequest } from "@/lib/api/configurations.functions";
+import type { TestRunResponse } from "@/lib/api/testing.functions";
+
+vi.mock("@/lib/api/testing.functions", () => ({
+  getTestRun: vi.fn().mockResolvedValue({
+    ground_truth_metrics: {
+      macro_precision: 0.8,
+      macro_recall: 0.7,
+      macro_f1: 0.75,
+    },
+    analyst_agreement_metrics: null,
+  }),
+}));
 
 const make = (
   id: string,
@@ -43,6 +55,29 @@ const requests = [
   }),
 ];
 
+const testRun = (configurationId = "cfg", version = 1, id = "run-cfg-v1"): TestRunResponse => ({
+  id,
+  name: "Prueba",
+  dataset_name: "Dataset",
+  status: "COMPLETED",
+  total: 10,
+  created_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-11-01T10:01:00Z",
+  finished_at: "2026-11-01T10:01:00Z",
+  config: {
+    prompt_overrides: {},
+    model_overrides: {},
+    max_feedback_iterations: 1,
+    configuration_ref: { configuration_id: configurationId, version },
+    schema_version: null,
+  },
+  sample_size: null,
+  sample_distribution: null,
+  succeeded: 8,
+  failed: 2,
+  result: "failed",
+});
+
 function titles() {
   return screen
     .getAllByTestId("deploy-request-row")
@@ -53,6 +88,7 @@ function renderPanel(onApprove = vi.fn()) {
   render(
     <DeployRequestsPanel
       requests={requests}
+      testRuns={[testRun()]}
       isLoading={false}
       isError={false}
       error={null}
@@ -100,6 +136,27 @@ describe("DeployRequestsPanel", () => {
     expect(screen.queryByTestId("deploy-request-row")).toBeNull();
   });
 
+  it("blocks approval and explains when the requested version has no finished test", () => {
+    const request = make("untested", {
+      target_configuration_id: "cfg-untested",
+      target_version: 3,
+    });
+    render(
+      <DeployRequestsPanel
+        requests={[request]}
+        testRuns={[]}
+        isLoading={false}
+        isError={false}
+        error={null}
+        isStale={() => false}
+        approving={false}
+        onApprove={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Aprobar y desplegar/ })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("No hay una prueba terminada");
+  });
+
   it("opens a deploy detail with version, segments, author, reason and active comparison", async () => {
     const request = make("detail", {
       title: "Actualiza detector",
@@ -115,6 +172,7 @@ describe("DeployRequestsPanel", () => {
     render(
       <DeployRequestsPanel
         requests={[request]}
+        testRuns={[testRun("cfg", 4)]}
         isLoading={false}
         isError={false}
         error={null}
@@ -133,6 +191,9 @@ describe("DeployRequestsPanel", () => {
     expect(within(dialog).getByText("cfg-live:v3")).toBeInTheDocument();
     expect(within(dialog).getByText("Antes")).toBeInTheDocument();
     expect(within(dialog).getByText("Ahora")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/Métricas \(resultado real\): precisión 80.0%/),
+    ).toBeTruthy();
   });
 });
 
@@ -164,6 +225,7 @@ describe("DeployRequestsPanel reject and withdraw", () => {
     render(
       <DeployRequestsPanel
         requests={closed}
+        testRuns={[testRun()]}
         isLoading={false}
         isError={false}
         error={null}
@@ -189,6 +251,7 @@ describe("DeployRequestsPanel reject and withdraw", () => {
     render(
       <DeployRequestsPanel
         requests={closed}
+        testRuns={[testRun()]}
         isLoading={false}
         isError={false}
         error={null}
@@ -215,6 +278,7 @@ describe("DeployRequestsPanel reject and withdraw", () => {
     render(
       <DeployRequestsPanel
         requests={closed}
+        testRuns={[testRun()]}
         isLoading={false}
         isError={false}
         error={null}

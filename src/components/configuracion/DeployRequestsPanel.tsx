@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -16,6 +16,12 @@ import type {
   ConfigurationDeployRequestStatus,
 } from "@/lib/api/configurations.functions";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import {
+  getTestRun,
+  type TestRunDetailResponse,
+  type TestRunResponse,
+} from "@/lib/api/testing.functions";
+import { isFinishedTestRun } from "@/lib/deployGate";
 
 type SortKey = "requested_at" | "requested_by" | "status";
 type SortDir = "asc" | "desc";
@@ -98,6 +104,7 @@ function formatDate(value: string) {
 
 type Props = {
   requests: ConfigurationDeployRequest[];
+  testRuns: TestRunResponse[];
   isLoading: boolean;
   isError: boolean;
   error: string | null;
@@ -122,6 +129,7 @@ type Props = {
  */
 export function DeployRequestsPanel({
   requests,
+  testRuns,
   isLoading,
   isError,
   error,
@@ -175,6 +183,15 @@ export function DeployRequestsPanel({
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   const pending = requests.filter((request) => request.status === "pending").length;
+
+  const matchingRuns = (request: ConfigurationDeployRequest) =>
+    testRuns.filter(
+      (run) =>
+        run.config?.configuration_ref?.configuration_id === request.target_configuration_id &&
+        run.config.configuration_ref.version === request.target_version,
+    );
+  const finishedRun = (request: ConfigurationDeployRequest) =>
+    matchingRuns(request).find(isFinishedTestRun);
 
   const rows = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("es");
@@ -326,6 +343,7 @@ export function DeployRequestsPanel({
                     ) : (
                       rows.map((request) => {
                         const stale = request.status === "pending" && isStale(request);
+                        const hasFinishedTest = Boolean(finishedRun(request));
                         return (
                           <tr
                             key={request.id}
@@ -357,6 +375,12 @@ export function DeployRequestsPanel({
                                   nueva revisión antes de desplegar.
                                 </p>
                               )}
+                              {request.status === "pending" && !hasFinishedTest && (
+                                <p className="mt-1 font-medium text-danger" role="alert">
+                                  No hay una prueba terminada para esta versión. Ejecuta una prueba
+                                  en Testing antes de aprobar el despliegue.
+                                </p>
+                              )}
                             </td>
                             <td
                               className="truncate px-3 py-2 text-text-primary"
@@ -376,7 +400,7 @@ export function DeployRequestsPanel({
                                   {canApprove && (
                                     <button
                                       type="button"
-                                      disabled={approving || closing || stale}
+                                      disabled={approving || closing || stale || !hasFinishedTest}
                                       onClick={() => onApprove(request.id)}
                                       className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[12px] font-medium text-white hover:bg-primary/90 disabled:opacity-50"
                                     >
@@ -537,6 +561,10 @@ export function DeployRequestsPanel({
                 <dd className="whitespace-pre-wrap text-text-primary">{detailRequest.message}</dd>
               </div>
             </dl>
+            <DeployRequestTestResults
+              runs={matchingRuns(detailRequest)}
+              finishedRun={finishedRun(detailRequest) ?? null}
+            />
             <section>
               <h3 className="mb-2 font-semibold text-text-primary">
                 Diferencias contra la configuración activa
@@ -579,6 +607,90 @@ export function DeployRequestsPanel({
           </div>
         )}
       </SideDrawer>
+    </section>
+  );
+}
+
+function DeployRequestTestResults({
+  runs,
+  finishedRun,
+}: {
+  runs: TestRunResponse[];
+  finishedRun: TestRunResponse | null;
+}) {
+  const [details, setDetails] = useState<TestRunDetailResponse | null>(null);
+  const [loadingMetrics, setLoadingMetrics] = useState(Boolean(finishedRun));
+  const run = finishedRun ?? runs[0] ?? null;
+  const finishedRunId = finishedRun?.id;
+
+  useEffect(() => {
+    let current = true;
+    setDetails(null);
+    setLoadingMetrics(Boolean(finishedRunId));
+    if (!finishedRunId) {
+      setLoadingMetrics(false);
+      return () => {
+        current = false;
+      };
+    }
+    void getTestRun({ data: { id: finishedRunId } })
+      .then((result) => {
+        if (current) {
+          setDetails(result);
+          setLoadingMetrics(false);
+        }
+      })
+      .catch(() => {
+        if (current) {
+          setDetails(null);
+          setLoadingMetrics(false);
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [finishedRunId]);
+
+  const metrics = details?.ground_truth_metrics ?? details?.analyst_agreement_metrics;
+  const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+
+  return (
+    <section className="rounded-lg border border-border p-4" data-testid="deploy-request-tests">
+      <h3 className="mb-2 font-semibold text-text-primary">Pruebas de la versión solicitada</h3>
+      {!finishedRun && (
+        <p
+          className="mb-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger"
+          role="alert"
+        >
+          {run
+            ? "No hay una prueba terminada para esta versión. La aprobación y el despliegue están bloqueados."
+            : "Esta versión todavía no tiene pruebas. Ejecuta una prueba en Testing antes de aprobar el despliegue."}
+        </p>
+      )}
+      {run ? (
+        <div className="space-y-1 text-[12px]">
+          <p className="text-text-primary">
+            Estado: <span className="font-medium">{run.status}</span> · Fallidos/total: {run.failed}
+            /{run.total}
+          </p>
+          <a className="text-primary underline" href={`/testing/${encodeURIComponent(run.id)}`}>
+            Ver prueba en Testing
+          </a>
+          {finishedRun && metrics && (
+            <p className="text-text-secondary">
+              Métricas ({details?.ground_truth_metrics ? "resultado real" : "acuerdo con analista"}
+              ): precisión {percent(metrics.macro_precision)} · recall{" "}
+              {percent(metrics.macro_recall)} · F1 {percent(metrics.macro_f1)}
+            </p>
+          )}
+          {finishedRun && loadingMetrics && (
+            <p className="text-text-secondary">Cargando métricas…</p>
+          )}
+          {finishedRun && !loadingMetrics && !metrics && (
+            <p className="text-text-secondary">No hay métricas disponibles para esta ejecución.</p>
+          )}
+        </div>
+      ) : null}
     </section>
   );
 }

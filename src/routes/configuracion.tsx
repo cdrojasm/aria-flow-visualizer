@@ -2183,6 +2183,7 @@ function ConfiguracionPage() {
             {canSeeDeployRequests && (
               <DeployRequestsPanel
                 requests={deployRequestsQuery.data ?? []}
+                testRuns={testRunsQuery.data ?? []}
                 isLoading={deployRequestsQuery.isLoading}
                 isError={deployRequestsQuery.isError}
                 error={deployApprovalError}
