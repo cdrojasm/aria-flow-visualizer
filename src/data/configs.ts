@@ -205,9 +205,10 @@ export const defaultDeterministicConfig = (): DeterministicConfig => ({
 export type ToolPickerFields = {
   watchlistEnabled: boolean;
   watchlistIds: string[];
-  // Which alert field's value is looked up against the selected
-  // watchlists' elements (e.g. "documento", "correo").
-  watchlistCompareField: string | null;
+  // Per selected watchlist id, the alert field whose value is looked up in
+  // that list (e.g. "documento", "correo"). A list without an entry is not
+  // checked.
+  watchlistCompareFields: Record<string, string>;
   calculatorEnabled: boolean;
   // XGBoost decides only in the Detector (score >= xgboostFraudThreshold
   // -> fraude; < xgboostUncertaintyThreshold -> no fraude; en la banda
@@ -224,7 +225,7 @@ export type ToolPickerFields = {
 export const defaultToolPickerFields = (): ToolPickerFields => ({
   watchlistEnabled: false,
   watchlistIds: [],
-  watchlistCompareField: null,
+  watchlistCompareFields: {},
   calculatorEnabled: false,
   useXgboostModel: false,
   xgboostModelId: null,
