@@ -2135,6 +2135,7 @@ function ConfiguracionPage() {
             approving={approveDeployRequestMutation.isPending}
             onApprove={(id) => void approveDeployRequest(id)}
             canApprove={isDeployApprover}
+            canViewDetails={isDeployApprover}
             canReject={isDeployApprover}
             canWithdraw={(request) => Boolean(request.requested_by_me) || isManager}
             closing={closeDeployRequestMutation.isPending}
