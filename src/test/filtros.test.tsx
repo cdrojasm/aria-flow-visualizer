@@ -336,6 +336,26 @@ describe("FiltroEditor", () => {
     );
   });
 
+  it("pide confirmación al cerrar con cambios sin guardar", async () => {
+    const u = userEvent.setup();
+    const onClose = vi.fn();
+    render(wrap(<FiltroEditor open filtro={null} onClose={onClose} />));
+    expect(screen.getByTestId("side-drawer")).toHaveTextContent("Nuevo filtro");
+    await u.type(screen.getByLabelText("Nombre del filtro"), "Canal");
+    await u.click(screen.getByRole("button", { name: "Cerrar panel" }));
+    expect(onClose).not.toHaveBeenCalled();
+    await u.click(await screen.findByRole("button", { name: "Descartar" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("cierra sin preguntar si no hubo cambios al editar", async () => {
+    const u = userEvent.setup();
+    const onClose = vi.fn();
+    render(wrap(<FiltroEditor open filtro={canal} onClose={onClose} />));
+    await u.click(screen.getByRole("button", { name: "Cerrar panel" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("muestra el 409 del backend en español", async () => {
     api.updateFiltro.mockRejectedValue(
       new Error('/api/v0/filtros -> 409: {"detail": "Ya existe un filtro llamado «Canal»"}'),

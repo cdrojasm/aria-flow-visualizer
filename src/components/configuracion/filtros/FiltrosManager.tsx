@@ -3,16 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, Pencil, Plus, Power } from "lucide-react";
 import { format, subDays } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ActionButton, DataTable, type DataTableColumn } from "@/components/ui/DataTable";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { SideDrawer } from "@/components/ui/side-drawer";
+import { Field } from "@/components/configuracion/shared/FormControls";
 import {
   backfillFiltro,
   FILTRO_KIND_LABELS,
@@ -96,69 +89,85 @@ const columns: DataTableColumn<Filtro>[] = [
   },
 ];
 
-function BackfillDialog({ filtro, onClose }: { filtro: Filtro | null; onClose: () => void }) {
+function BackfillDrawer({ filtro, onClose }: { filtro: Filtro | null; onClose: () => void }) {
   const today = format(new Date(), "yyyy-MM-dd");
-  const [from, setFrom] = useState(format(subDays(new Date(), 30), "yyyy-MM-dd"));
+  const defaultFrom = format(subDays(new Date(), 30), "yyyy-MM-dd");
+  const [from, setFrom] = useState(defaultFrom);
   const [to, setTo] = useState(today);
   const run = useMutation({
     mutationFn: () => backfillFiltro(filtro!.id, { from_day: from, to_day: to }),
   });
+  const close = () => {
+    run.reset();
+    setFrom(defaultFrom);
+    setTo(today);
+    onClose();
+  };
+  const inputClass =
+    "w-full h-9 rounded-md border border-border bg-background px-3 text-[13px] focus:outline-none focus:border-primary";
   return (
-    <Dialog open={filtro !== null} onOpenChange={(value) => !value && (run.reset(), onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Recalcular histórico de «{filtro?.name}»</DialogTitle>
-          <DialogDescription>
-            Cuenta en este filtro las alertas del rango que llegaron antes de activarlo. Corre en
-            segundo plano (máximo 92 días) y las alertas ya contadas no cambian de bucket.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex gap-2">
-          <label className="text-[12px]">
-            Desde
-            <Input
-              type="date"
-              aria-label="Desde"
-              value={from}
-              max={to}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </label>
-          <label className="text-[12px]">
-            Hasta
-            <Input
-              type="date"
-              aria-label="Hasta"
-              value={to}
-              max={today}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </label>
-        </div>
-        {run.isSuccess && (
-          <p className="text-[12px] text-success" role="status">
-            Recálculo en curso (operación {run.data.async_operation_id}). Los tableros se actualizan
-            al terminar.
-          </p>
-        )}
-        {run.isError && (
-          <p className="text-[12px] text-danger" role="alert">
-            {errorText(run.error)}
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+    <SideDrawer
+      open={filtro !== null}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
+      dirty={!run.isSuccess && (from !== defaultFrom || to !== today)}
+      title={`Recalcular histórico de «${filtro?.name}»`}
+      description="Cuenta en este filtro las alertas del rango que llegaron antes de activarlo. Corre en segundo plano (máximo 92 días) y las alertas ya contadas no cambian de bucket."
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={close}
+            className="rounded-md px-3 py-2 text-[13px] text-text-secondary hover:text-text-primary"
+          >
             Cerrar
-          </Button>
-          <Button
+          </button>
+          <button
+            type="button"
             disabled={run.isPending || run.isSuccess || !from || !to}
             onClick={() => run.mutate()}
+            className="rounded-md bg-primary px-3 py-2 text-[13px] font-medium text-white disabled:opacity-50"
           >
             Recalcular
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Desde">
+          <input
+            type="date"
+            aria-label="Desde"
+            value={from}
+            max={to}
+            onChange={(e) => setFrom(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Hasta">
+          <input
+            type="date"
+            aria-label="Hasta"
+            value={to}
+            max={today}
+            onChange={(e) => setTo(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+      {run.isSuccess && (
+        <p className="text-[12px] text-success" role="status">
+          Recálculo en curso (operación {run.data.async_operation_id}). Los tableros se actualizan
+          al terminar.
+        </p>
+      )}
+      {run.isError && (
+        <p className="text-[12px] text-danger" role="alert">
+          {errorText(run.error)}
+        </p>
+      )}
+    </SideDrawer>
   );
 }
 
@@ -240,7 +249,7 @@ export function FiltrosManager() {
         )}
       />
       <FiltroEditor open={editorOpen} filtro={editing} onClose={() => setEditorOpen(false)} />
-      <BackfillDialog filtro={backfilling} onClose={() => setBackfilling(null)} />
+      <BackfillDrawer filtro={backfilling} onClose={() => setBackfilling(null)} />
     </div>
   );
 }
