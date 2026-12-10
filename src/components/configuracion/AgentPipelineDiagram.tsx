@@ -52,6 +52,7 @@ export function AgentPipelineDiagram({
               }}
               type="button"
               data-testid={`pipeline-stage-${stage.key}`}
+              aria-label={`Etapa del pipeline: ${stage.label}`}
               aria-current={currentStage === stage.key ? "step" : undefined}
               aria-disabled={disabled || undefined}
               tabIndex={currentStage === stage.key ? 0 : -1}

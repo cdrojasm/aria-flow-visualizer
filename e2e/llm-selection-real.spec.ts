@@ -51,7 +51,9 @@ async function waitForOperation(api: APIRequestContext, headers: Json, operation
 }
 
 function oneRowDataset(): Buffer {
-  const [header, firstRow] = readFileSync(FIXTURE, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/);
+  const [header, firstRow] = readFileSync(FIXTURE, "utf8")
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/);
   return Buffer.from(`${header}\n${firstRow}\n`, "utf8");
 }
 
@@ -201,7 +203,10 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
     await page.getByTestId("llm-select-detector").selectOption("GPT-5 mini");
     // History research and report are also chosen in the segment, in the stage
     // they affect: here only the first segment gets them (the rest inherit).
-    await expect(page.getByText(/Solo para el segmento/).first()).toBeVisible();
+    await expect(page.getByTestId("llm-element-detector")).toHaveAttribute(
+      "title",
+      /Solo para el segmento/,
+    );
     if (index === 0) {
       await expect(page.getByTestId("llm-select-history_research")).toHaveValue("");
       await page.getByTestId("llm-select-history_research").selectOption("GPT-5 mini");
@@ -222,6 +227,9 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   await expect(page.getByTestId("llm-select-profiling")).toHaveCount(0);
   await page.getByTestId("pipeline-stage-classification").click();
   const classificationPrompt = page.getByPlaceholder(/Ej: Clasifica la alerta/);
+  // Highlighting only exists for {variables}; the copied prompt may have none.
+  const originalPrompt = await classificationPrompt.inputValue();
+  await classificationPrompt.fill("Clasifica {perfil_usuario}");
   const promptMetrics = await classificationPrompt.evaluate((textarea) => {
     const pre = textarea.parentElement?.querySelector("pre");
     const token = pre?.querySelector("span");
@@ -234,6 +242,7 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   });
   expect(promptMetrics.tokenWeight).toBe(promptMetrics.textWeight);
   expect(promptMetrics.textareaGutter).toBe(promptMetrics.preGutter);
+  await classificationPrompt.fill(originalPrompt);
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   // The judge is the segment's too (first segment only; the others inherit).
   const evaluationSegments = page.getByTestId("evaluation-segment-picker").getByRole("button");

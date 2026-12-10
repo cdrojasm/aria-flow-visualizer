@@ -115,7 +115,7 @@ test.describe("E01b real: rechazar y retirar solicitudes de despliegue", () => {
       await expect(detail).toContainText(`${env.configurationId}:v${env.version}`);
       await expect(detail).toContainText("Configuración activa al solicitar");
       await expect(detail).toContainText("Segmentos afectados");
-      await expect(detail).toContainText(env.channelEmail!);
+      await expect(detail).toContainText("E2E Channel Manager");
       await expect(detail).toContainText(`Solicitud E2E ${title}`);
       await expect(detail).toContainText("Diferencias contra la configuración activa");
       await expect(

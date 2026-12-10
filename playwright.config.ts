@@ -11,6 +11,10 @@ export default defineConfig({
   // Independent spec files can opt into concurrency via E2E_PLAYWRIGHT_WORKERS.
   workers,
   use: {
+    // Without these a missing control is awaited until the whole test times out
+    // (10 minutes in the long flows). Slow model work sets its own timeouts.
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
     // Real E2E goes through nginx so /api/v0 exercises the same-origin proxy.
     baseURL: process.env.ARIA_E2E_BASE_URL ?? "http://localhost",
     ignoreHTTPSErrors: ignoreHttpsErrors,

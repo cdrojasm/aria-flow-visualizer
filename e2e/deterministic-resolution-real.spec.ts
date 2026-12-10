@@ -53,6 +53,20 @@ test("camino de resolución único y ayuda de operadores", async ({ page, reques
     await request.get(`${baseURL}/api/v0/configurations/active`, { headers })
   ).json()) as Json;
 
+  // Un método del catálogo con descripción y campos JSON, elegible en la regla.
+  const methodName = `E2E bloqueo ${randomUUID().slice(0, 8)}`;
+  const method = await request.post(`${baseURL}/api/v0/resolution-method-catalog`, {
+    headers,
+    data: {
+      value: methodName,
+      resolution_tag: "block_hard",
+      description: "Bloquea la operación y notifica.",
+      parameters: [{ name: "motivo", type: "string", required: true }],
+    },
+  });
+  expect(method.status(), await method.text()).toBe(201);
+  const methodId = ((await method.json()) as { id: string }).id;
+
   // Una versión aislada cuya única regla llega con el nombre anterior al cambio.
   const segments = structuredClone(active.segments) as Record<string, Json>;
   // Every segment gets the rule, so the first one in the picker has it too.
@@ -66,7 +80,17 @@ test("camino de resolución único y ayuda de operadores", async ({ page, reques
     aric_action: "hard_block",
   };
   for (const segment of Object.values(segments)) {
-    segment.agent.deterministic.rules = [legacyRule];
+    segment.agent.deterministic.rules = [
+      legacyRule,
+      {
+        ...legacyRule,
+        id: `${legacyRule.id}-b`,
+        aric_action: undefined,
+        decision: undefined,
+        resolution_tag: "block_hard",
+        resolution_method_id: methodId,
+      },
+    ];
   }
   const [code] = Object.keys(segments);
   const configName = `E2E resolucion ${randomUUID()}`;
@@ -89,38 +113,25 @@ test("camino de resolución único y ayuda de operadores", async ({ page, reques
     expect(savedRule).not.toHaveProperty(legacy);
   }
 
-  // Un método del catálogo con descripción y campos JSON, elegible en la regla.
-  const methodName = `E2E bloqueo ${randomUUID().slice(0, 8)}`;
-  const method = await request.post(`${baseURL}/api/v0/resolution-method-catalog`, {
-    headers,
-    data: {
-      value: methodName,
-      resolution_tag: "block_hard",
-      description: "Bloquea la operación y notifica.",
-      parameters: [{ name: "motivo", type: "string", required: true }],
-    },
-  });
-  expect(method.status(), await method.text()).toBe(201);
-  const methodId = ((await method.json()) as { id: string }).id;
-
   await authenticatePage(page, token);
   await openConfiguration(page, configName);
   await page.getByRole("button", { name: "Agente", exact: true }).click();
   await page.getByTestId("agent-segment-picker").getByRole("button").first().click();
   await page.getByRole("button", { name: "Determinístico", exact: true }).click();
 
-  const resolution = page.getByTestId("deterministic-resolution").first();
+  // A saved version is read only: one selector per rule, showing what it stored.
+  const resolution = page.getByTestId("deterministic-resolution").nth(1);
   await expect(resolution.getByRole("combobox")).toHaveCount(1);
-  await resolution.getByRole("combobox").selectOption(methodId);
+  await expect(resolution.getByRole("combobox")).toHaveValue(methodId);
   await expect(resolution).toContainText("Bloquea la operación y notifica.");
   await expect(resolution).toContainText("motivo*");
 
   // 16.13: "está en categoría" se edita como lista separada por comas...
-  await expect(page.getByRole("textbox", { name: "Valores separados por comas" })).toHaveValue(
-    "COMPRA, RETIRO",
-  );
+  await expect(
+    page.getByRole("textbox", { name: "Valores separados por comas" }).first(),
+  ).toHaveValue("COMPRA, RETIRO");
   // ...y su ayuda explica el formato.
-  await page.getByRole("button", { name: "Ayuda del operador: está en categoría" }).click();
+  await page.getByRole("button", { name: "Ayuda del operador: está en categoría" }).first().click();
   await expect(page.getByTestId("rule-operator-help-content")).toContainText("separados por comas");
   await page.keyboard.press("Escape");
 

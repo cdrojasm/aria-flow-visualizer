@@ -184,14 +184,13 @@ function widthStyle(
   minWidth: number | undefined,
   maxWidth: number | undefined,
 ) {
-  const boundedWidth = width
-    ? Math.min(Math.max(width, minWidth ?? MIN_COLUMN_WIDTH), maxWidth ?? Number.POSITIVE_INFINITY)
-    : maxWidth;
-  return {
-    minWidth: minWidth ?? (width ? MIN_COLUMN_WIDTH : undefined),
-    width: boundedWidth,
-    maxWidth,
-  };
+  // A width the user dragged is exact (they may go below the column's own
+  // minimum); only the ceiling still applies.
+  if (width) {
+    const exact = Math.min(Math.max(width, MIN_COLUMN_WIDTH), maxWidth ?? width);
+    return { minWidth: exact, width: exact, maxWidth: exact };
+  }
+  return { minWidth, width: maxWidth, maxWidth };
 }
 
 const HEAD_CELL =

@@ -53,12 +53,13 @@ function bigDataset(): Buffer {
     .filter((line) => line.trim());
   const columns = header.split(",");
   const longValueIndex = columns.indexOf("deviceid");
-  const firstRow = rows[0].split(",");
-  firstRow[longValueIndex] = LONG_VALUE;
-  const longValueRow = firstRow.join(",");
-  const body = Array.from({ length: BIG_DATASET_ROWS }, (_, i) =>
-    i === 0 ? longValueRow : rows[i % rows.length],
-  );
+  // Every row carries the long value: the run samples one case, any of them.
+  const longRows = rows.map((row) => {
+    const cells = row.split(",");
+    cells[longValueIndex] = LONG_VALUE;
+    return cells.join(",");
+  });
+  const body = Array.from({ length: BIG_DATASET_ROWS }, (_, i) => longRows[i % longRows.length]);
   return Buffer.from(`${header}\n${body.join("\n")}\n`, "utf8");
 }
 
@@ -223,6 +224,10 @@ test("el run muestreado termina COMPLETED, muestra su resultado y «Repetir» re
   await expect(firstCase).toBeVisible();
   await firstCase.click();
   await page.getByRole("tab", { name: "JSON completo" }).click();
-  await expect(page.getByTitle(LONG_VALUE)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copiar valor completo" })).toBeVisible();
+  // Only the first levels of the tree start open; the long value sits deeper.
+  await page
+    .locator("details")
+    .evaluateAll((nodes) => nodes.forEach((node) => ((node as HTMLDetailsElement).open = true)));
+  await expect(page.getByTitle(LONG_VALUE).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar valor completo" }).first()).toBeVisible();
 });

@@ -65,7 +65,12 @@ export function SwitchField({
         <p className="text-[13px] font-medium text-text-primary">{label}</p>
         <p className="text-[12px] text-text-secondary mt-0.5">{hint}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+      <Switch
+        aria-label={label}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        disabled={disabled}
+      />
     </div>
   );
 }

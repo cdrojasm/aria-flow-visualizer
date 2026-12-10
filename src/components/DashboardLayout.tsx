@@ -116,7 +116,9 @@ export function DashboardLayout({
             Volver
           </button>
         </div>
-        {bottomBar ? <div className="pb-64 sm:pb-44 lg:pb-32">{children}</div> : children}
+        {/* Always the same wrapper: switching between a wrapped and a bare child
+            remounts the page, and a page that publishes its own bar would loop. */}
+        <div className={bottomBar ? "pb-64 sm:pb-44 lg:pb-32" : undefined}>{children}</div>
         {bottomBar && (
           <div
             className={`fixed bottom-0 right-0 z-30 border-t border-border bg-card shadow-[0_-4px_16px_rgba(0,0,0,0.06)] transition-[left] duration-200 ${collapsed ? "left-14" : "left-[220px]"}`}
