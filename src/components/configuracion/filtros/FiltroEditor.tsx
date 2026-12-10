@@ -1,16 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Field } from "@/components/configuracion/shared/FormControls";
+import { SectionTabs } from "@/components/ui/section-tabs";
+import { SideDrawer } from "@/components/ui/side-drawer";
 import {
   CHANNEL_LIBRARY_ACTIVE_KEY,
   listChannelLibraryEntries,
@@ -52,6 +45,25 @@ export const FILTRO_STEPS = [
 ] as const;
 
 const SURFACES: FiltroSurface[] = ["dashboard", "monitor", "history", "queue"];
+
+// Same control styles as the other side-drawer forms.
+const INPUT =
+  "h-9 rounded-md border border-border bg-background px-3 text-[13px] focus:outline-none focus:border-primary";
+const SECONDARY_BUTTON =
+  "inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-border px-2.5 text-[12px] text-text-secondary hover:text-text-primary disabled:opacity-50";
+const GHOST_BUTTON = "rounded-md px-3 py-2 text-[13px] text-text-secondary hover:text-text-primary";
+const PRIMARY_BUTTON =
+  "rounded-md bg-primary px-3 py-2 text-[13px] font-medium text-white disabled:opacity-50";
+const CHOICE_CARD =
+  "flex items-center gap-2.5 rounded-lg border border-border p-2.5 text-[13px] text-text-primary has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5";
+
+function toggleClass(on: boolean) {
+  return `border transition-colors ${
+    on
+      ? "border-primary bg-primary text-white"
+      : "border-border text-text-secondary hover:text-text-primary"
+  }`;
+}
 
 function errorText(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
@@ -105,6 +117,7 @@ export function FiltroEditor({
   useEffect(() => {
     if (!open) return;
     setStep(0);
+    setNewCategory("");
     setDraft(filtro ? draftFromFiltro(filtro) : EMPTY_DRAFT);
   }, [open, filtro]);
 
@@ -151,6 +164,8 @@ export function FiltroEditor({
   });
 
   const errors = validateDraft(draft);
+  const initialDraft = filtro ? draftFromFiltro(filtro) : EMPTY_DRAFT;
+  const dirty = newCategory.trim() !== "" || JSON.stringify(draft) !== JSON.stringify(initialDraft);
   const patch = (next: Partial<FiltroDraft>) => setDraft((d) => ({ ...d, ...next }));
   const setBucket = (index: number, next: Partial<FiltroBucket>) =>
     patch({ buckets: draft.buckets.map((b, i) => (i === index ? { ...b, ...next } : b)) });
@@ -183,58 +198,85 @@ export function FiltroEditor({
     (key === FILTRO_OTHER ? "Otros" : key === FILTRO_UNKNOWN ? "Sin dato" : key);
 
   return (
-    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{filtro ? `Editar filtro «${filtro.name}»` : "Nuevo filtro"}</DialogTitle>
-          <DialogDescription>
-            Un filtro corta las alertas por un campo del esquema activo. Es un cambio inmediato y
-            auditado: no pasa por versiones de configuración.
-          </DialogDescription>
-        </DialogHeader>
-
-        <ol className="flex flex-wrap gap-1 text-[11px]" aria-label="Pasos del filtro">
-          {FILTRO_STEPS.map((label, index) => (
-            <li key={label}>
-              <button
-                type="button"
-                onClick={() =>
-                  index <= step || stepValid.slice(0, index).every(Boolean)
-                    ? setStep(index)
-                    : undefined
-                }
-                aria-current={index === step ? "step" : undefined}
-                className={`rounded-full px-2.5 py-1 ${
-                  index === step
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-text-secondary"
-                }`}
-              >
-                {index + 1}. {label}
-              </button>
-            </li>
-          ))}
-        </ol>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <label className="text-[12px]">
-            Nombre
-            <Input
+    <SideDrawer
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      size="lg"
+      bare
+      dirty={dirty}
+      title={filtro ? `Editar filtro «${filtro.name}»` : "Nuevo filtro"}
+      description="Un filtro corta las alertas por un campo del esquema activo. Es un cambio inmediato y auditado: no pasa por versiones de configuración."
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={GHOST_BUTTON}>
+            Cancelar
+          </button>
+          {step > 0 && (
+            <button
+              type="button"
+              onClick={() => setStep(step - 1)}
+              className="rounded-md border border-border px-3 py-2 text-[13px]"
+            >
+              Anterior
+            </button>
+          )}
+          {step < FILTRO_STEPS.length - 1 ? (
+            <button
+              type="button"
+              disabled={!stepValid[step]}
+              onClick={() => setStep(step + 1)}
+              className={PRIMARY_BUTTON}
+            >
+              Siguiente
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={errors.length > 0 || save.isPending}
+              onClick={() => save.mutate()}
+              className={PRIMARY_BUTTON}
+            >
+              {filtro ? "Guardar filtro" : "Crear filtro"}
+            </button>
+          )}
+        </>
+      }
+    >
+      <SectionTabs
+        label="Pasos del filtro"
+        items={FILTRO_STEPS.map((label, index) => ({
+          key: String(index),
+          label: `${index + 1}. ${label}`,
+        }))}
+        value={String(step)}
+        onValueChange={(key) => {
+          const index = Number(key);
+          if (index <= step || stepValid.slice(0, index).every(Boolean)) setStep(index);
+        }}
+        className="px-4"
+      />
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-4 py-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Nombre">
+            <input
               aria-label="Nombre del filtro"
               value={draft.name}
               maxLength={80}
               onChange={(e) => patch({ name: e.target.value })}
+              className={`w-full ${INPUT}`}
             />
-          </label>
-          <label className="text-[12px]">
-            Descripción
-            <Input
+          </Field>
+          <Field label="Descripción">
+            <input
               aria-label="Descripción del filtro"
               value={draft.description}
               maxLength={500}
               onChange={(e) => patch({ description: e.target.value })}
+              className={`w-full ${INPUT}`}
             />
-          </label>
+          </Field>
         </div>
 
         {step === 0 && (
@@ -249,7 +291,7 @@ export function FiltroEditor({
             )}
             <select
               aria-label="Campo del esquema"
-              className="h-9 w-full rounded-md border border-input bg-background px-2 text-[13px]"
+              className={`w-full ${INPUT}`}
               value={draft.fieldId}
               onChange={(e) =>
                 patch({ fieldId: e.target.value, kind: null, buckets: [], categories: [] })
@@ -275,7 +317,7 @@ export function FiltroEditor({
             )}
             {preview && (
               <div
-                className="rounded-md border border-border p-3"
+                className="rounded-lg border border-border p-3"
                 data-testid="filtro-field-sample"
               >
                 <p className="mb-2 text-[12px] text-text-secondary">
@@ -317,9 +359,7 @@ export function FiltroEditor({
                   type="button"
                   aria-pressed={draft.kind === kind}
                   onClick={() => chooseKind(kind)}
-                  className={`rounded-md border px-3 py-1.5 text-[12px] ${
-                    draft.kind === kind ? "border-primary bg-primary/10" : "border-input"
-                  }`}
+                  className={`rounded-md px-2.5 py-1 text-[12px] ${toggleClass(draft.kind === kind)}`}
                 >
                   {FILTRO_KIND_LABELS[kind]}
                 </button>
@@ -352,9 +392,7 @@ export function FiltroEditor({
                               : [...draft.categories, value],
                           })
                         }
-                        className={`rounded-full border px-2 py-0.5 text-[11px] ${
-                          on ? "border-primary bg-primary/10" : "border-input text-text-secondary"
-                        }`}
+                        className={`rounded-full px-3 py-1.5 text-[12px] font-medium ${toggleClass(on)}`}
                       >
                         {value}
                       </button>
@@ -362,16 +400,16 @@ export function FiltroEditor({
                   })}
                 </div>
                 <div className="flex gap-2">
-                  <Input
+                  <input
+                    className={`min-w-0 flex-1 ${INPUT}`}
                     aria-label="Nueva categoría"
                     placeholder="Agregar un valor"
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                   />
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
+                    className={SECONDARY_BUTTON}
                     onClick={() => {
                       const value = newCategory.trim();
                       if (value && !draft.categories.includes(value))
@@ -379,8 +417,8 @@ export function FiltroEditor({
                       setNewCategory("");
                     }}
                   >
-                    Agregar
-                  </Button>
+                    <Plus className="h-3.5 w-3.5" /> Agregar
+                  </button>
                 </div>
               </div>
             )}
@@ -398,30 +436,30 @@ export function FiltroEditor({
                     className="flex flex-wrap items-center gap-2"
                     data-testid="filtro-bucket-row"
                   >
-                    <Input
+                    <input
                       aria-label={`Clave del bucket ${index + 1}`}
-                      className="w-28"
+                      className={`w-28 ${INPUT}`}
                       value={bucket.key}
                       onChange={(e) => setBucket(index, { key: e.target.value })}
                     />
-                    <Input
+                    <input
                       aria-label={`Etiqueta del bucket ${index + 1}`}
-                      className="w-40"
+                      className={`w-40 ${INPUT}`}
                       value={bucket.label}
                       onChange={(e) => setBucket(index, { label: e.target.value })}
                     />
                     {draft.kind === "numeric_range" ? (
                       <>
-                        <Input
+                        <input
                           aria-label={`Mínimo del bucket ${index + 1}`}
-                          className="w-28"
+                          className={`w-28 ${INPUT}`}
                           inputMode="decimal"
                           value={bucket.min ?? ""}
                           onChange={(e) => setBucket(index, { min: numberOrNull(e.target.value) })}
                         />
-                        <Input
+                        <input
                           aria-label={`Máximo del bucket ${index + 1}`}
-                          className="w-28"
+                          className={`w-28 ${INPUT}`}
                           inputMode="decimal"
                           value={bucket.max ?? ""}
                           onChange={(e) => setBucket(index, { max: numberOrNull(e.target.value) })}
@@ -429,9 +467,9 @@ export function FiltroEditor({
                       </>
                     ) : (
                       <>
-                        <Input
+                        <input
                           aria-label={`Hora de inicio del bucket ${index + 1}`}
-                          className="w-20"
+                          className={`w-20 ${INPUT}`}
                           type="number"
                           min={0}
                           max={23}
@@ -440,9 +478,9 @@ export function FiltroEditor({
                             setBucket(index, { start_hour: numberOrNull(e.target.value) })
                           }
                         />
-                        <Input
+                        <input
                           aria-label={`Hora de fin del bucket ${index + 1}`}
-                          className="w-20"
+                          className={`w-20 ${INPUT}`}
                           type="number"
                           min={0}
                           max={24}
@@ -456,6 +494,7 @@ export function FiltroEditor({
                     <button
                       type="button"
                       aria-label={`Quitar bucket ${index + 1}`}
+                      className="rounded p-1.5 text-text-secondary hover:bg-danger/10 hover:text-danger"
                       onClick={() =>
                         patch({ buckets: draft.buckets.filter((_, i) => i !== index) })
                       }
@@ -465,10 +504,9 @@ export function FiltroEditor({
                   </div>
                 ))}
                 {draft.buckets.length < MAX_BUCKETS && (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
+                    className={SECONDARY_BUTTON}
                     onClick={() =>
                       patch({
                         buckets: [
@@ -478,8 +516,8 @@ export function FiltroEditor({
                       })
                     }
                   >
-                    <Plus className="h-3 w-3" /> Agregar bucket
-                  </Button>
+                    <Plus className="h-3.5 w-3.5" /> Agregar bucket
+                  </button>
                 )}
               </div>
             )}
@@ -495,7 +533,7 @@ export function FiltroEditor({
               <p className="text-[12px] text-danger">{errorText(previewQuery.error)}</p>
             )}
             {preview && preview.buckets.length > 0 && (
-              <div className="rounded-md border border-border p-3">
+              <div className="rounded-lg border border-border p-3">
                 <p className="mb-2 text-[12px] text-text-secondary">
                   Así caerían las {preview.alerts_examined} alertas más recientes:
                 </p>
@@ -529,10 +567,9 @@ export function FiltroEditor({
                 Desde la biblioteca de Segmentos
               </label>
               {draft.labelSource === "segments" && (
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
+                  className={SECONDARY_BUTTON}
                   disabled={!segmentsQuery.data}
                   onClick={() =>
                     patch({
@@ -544,7 +581,7 @@ export function FiltroEditor({
                   }
                 >
                   Tomar nombres de Segmentos
-                </Button>
+                </button>
               )}
             </div>
             <p className="text-[12px] text-text-secondary">
@@ -554,7 +591,8 @@ export function FiltroEditor({
             {labelKeys(draft).map((key) => (
               <label key={key} className="flex items-center gap-2 text-[12px]">
                 <span className="w-32 shrink-0 truncate font-mono">{key}</span>
-                <Input
+                <input
+                  className={`min-w-0 flex-1 ${INPUT}`}
                   aria-label={`Etiqueta de ${key}`}
                   value={draft.labels[key] ?? ""}
                   placeholder={bucketLabel(key)}
@@ -569,7 +607,7 @@ export function FiltroEditor({
         {step === 3 && (
           <section className="space-y-2" aria-label="Dónde se muestra">
             {SURFACES.map((surface) => (
-              <label key={surface} className="flex items-center gap-2 text-[13px]">
+              <label key={surface} className={CHOICE_CARD}>
                 <input
                   type="checkbox"
                   checked={draft.surfaces.includes(surface)}
@@ -593,7 +631,7 @@ export function FiltroEditor({
 
         {step === 4 && (
           <section className="space-y-3" aria-label="Activar">
-            <label className="flex items-center gap-2 text-[13px]">
+            <label className={CHOICE_CARD}>
               <input
                 type="checkbox"
                 checked={draft.active}
@@ -601,7 +639,7 @@ export function FiltroEditor({
               />
               Activo
             </label>
-            <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-[12px]">
+            <div className="flex gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-[12px]">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <p>
                 {filtro && changesBucketing(filtro, draft)
@@ -621,31 +659,7 @@ export function FiltroEditor({
             )}
           </section>
         )}
-
-        <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
-          {step > 0 && (
-            <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>
-              Anterior
-            </Button>
-          )}
-          {step < FILTRO_STEPS.length - 1 ? (
-            <Button type="button" disabled={!stepValid[step]} onClick={() => setStep(step + 1)}>
-              Siguiente
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              disabled={errors.length > 0 || save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {filtro ? "Guardar filtro" : "Crear filtro"}
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </SideDrawer>
   );
 }

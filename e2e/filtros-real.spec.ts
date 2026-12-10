@@ -87,29 +87,30 @@ test("UI real: crea un filtro de canal desde Configuración → Filtros", async 
 
   await open(page, "/configuracion?tab=filtros");
   await expect(page.getByTestId("filtros-manager")).toBeVisible();
-  await page.getByRole("button", { name: "Nuevo filtro" }).click();
-  await page.getByLabel("Nombre del filtro", { exact: true }).fill(filtroName);
-  await page.getByLabel("Campo del esquema", { exact: true }).selectOption(channel!.field_id);
-  await expect(page.getByTestId("filtro-field-sample")).toBeVisible();
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByRole("button", { name: "Categoría" }).click();
+  await page.getByRole("button", { name: "Nuevo filtro", exact: true }).click();
+  const drawer = page.getByTestId("side-drawer");
+  await drawer.getByLabel("Nombre del filtro", { exact: true }).fill(filtroName);
+  await drawer.getByLabel("Campo del esquema", { exact: true }).selectOption(channel!.field_id);
+  await expect(drawer.getByTestId("filtro-field-sample")).toBeVisible();
+  await drawer.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await drawer.getByRole("button", { name: "Categoría", exact: true }).click();
   // Deselect what the preview proposed and keep only the E2E code.
   // Unpressing shrinks the match, so take the first one until none is left.
-  const proposed = page
+  const proposed = drawer
     .locator('[aria-label="Tipo y buckets"] button[aria-pressed="true"]')
     .filter({ hasNotText: /^Categoría$/ });
   while (await proposed.count()) await proposed.first().click();
-  await page.getByLabel("Nueva categoría", { exact: true }).fill(channelCode);
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByLabel(`Etiqueta de ${channelCode}`).fill(channelLabel);
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByLabel("Dashboard", { exact: true }).check();
-  await page.getByLabel("Histórico de fraude", { exact: true }).check();
-  await page.getByLabel("En proceso", { exact: true }).check();
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await expect(page.getByText(/cuenta las alertas desde que se activa/)).toBeVisible();
-  await page.getByRole("button", { name: "Crear filtro" }).click();
+  await drawer.getByLabel("Nueva categoría", { exact: true }).fill(channelCode);
+  await drawer.getByRole("button", { name: "Agregar", exact: true }).click();
+  await drawer.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await drawer.getByLabel(`Etiqueta de ${channelCode}`, { exact: true }).fill(channelLabel);
+  await drawer.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await drawer.getByLabel("Dashboard", { exact: true }).check();
+  await drawer.getByLabel("Histórico de fraude", { exact: true }).check();
+  await drawer.getByLabel("En proceso", { exact: true }).check();
+  await drawer.getByRole("button", { name: "Siguiente", exact: true }).click();
+  await expect(drawer.getByText(/cuenta las alertas desde que se activa/)).toBeVisible();
+  await drawer.getByRole("button", { name: "Crear filtro", exact: true }).click();
   await expect(page.getByRole("cell", { name: filtroName, exact: true })).toBeVisible();
 
   const listed = await request.get(`${baseURL}/api/v0/filtros`, { headers: auth() });
