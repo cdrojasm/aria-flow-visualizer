@@ -120,10 +120,26 @@ describe("Asistente y optimizador: sub-pestañas y modelos globales", () => {
       "page",
     );
     expect(screen.getByTestId("agent-settings-section-optimizer")).toBeInTheDocument();
-    expect(screen.getByTestId("agent-settings-section-sampler")).toBeInTheDocument();
+    expect(screen.queryByTestId("agent-settings-section-sampler")).not.toBeInTheDocument();
     expect(screen.queryByTestId("agent-settings-section-assistant")).not.toBeInTheDocument();
     expect(await screen.findByTestId("llm-select-optimizer")).toHaveValue("rapido");
     expect(screen.queryByTestId("llm-select-assistant_chat")).not.toBeInTheDocument();
+
+    const optimizerSections = screen.getByRole("navigation", {
+      name: "Secciones del agente optimizador",
+    });
+    expect(within(optimizerSections).getByRole("button", { name: "General" })).toBeVisible();
+    expect(
+      within(optimizerSections).getByRole("button", { name: "Muestreo de datos" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Ver auditoría de ajustes del optimizador" }),
+    ).toHaveAttribute("href", "/auditoria?entity_type=assistant_optimizer_settings");
+    await user.click(within(optimizerSections).getByRole("button", { name: "Muestreo de datos" }));
+    expect(screen.getByTestId("agent-settings-section-sampler")).toBeInTheDocument();
+    expect(screen.queryByTestId("agent-settings-section-optimizer")).not.toBeInTheDocument();
+    await user.click(within(optimizerSections).getByRole("button", { name: "General" }));
+    expect(screen.getByTestId("agent-settings-section-optimizer")).toBeInTheDocument();
 
     await user.click(within(tabs).getByRole("button", { name: "Asistente ARIA" }));
     expect(screen.getByTestId("agent-settings-section-assistant")).toBeInTheDocument();

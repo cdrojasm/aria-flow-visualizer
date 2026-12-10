@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Loader2, RotateCcw, Save } from "lucide-react";
+import { ExternalLink, Loader2, RotateCcw, Save } from "lucide-react";
 import { Field, SwitchField } from "@/components/configuracion/shared/FormControls";
 import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { useRole } from "@/hooks/useRole";
 import {
   getAssistantOptimizerSettings,
-  listAssistantOptimizerSettingsChanges,
   updateAssistantOptimizerSettings,
   getMatureSamplerFields,
   getMatureSamplerSchemaConfiguration,
@@ -47,6 +46,12 @@ type SubTab = "optimizer" | "assistant";
 const SUB_TABS: { key: SubTab; label: string }[] = [
   { key: "optimizer", label: "Agente optimizador" },
   { key: "assistant", label: "Asistente ARIA" },
+];
+
+type OptimizerSubTab = "general" | "sampler";
+const OPTIMIZER_SUB_TABS: { key: OptimizerSubTab; label: string }[] = [
+  { key: "general", label: "General" },
+  { key: "sampler", label: "Muestreo de datos" },
 ];
 
 type SectionDefinition = {
@@ -411,10 +416,6 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
     queryKey: ["assistantOptimizerSettings"],
     queryFn: getAssistantOptimizerSettings,
   });
-  const changesQuery = useQuery({
-    queryKey: ["assistantOptimizerSettingsChanges"],
-    queryFn: () => listAssistantOptimizerSettingsChanges(10),
-  });
   const samplerFieldsQuery = useQuery({
     queryKey: ["matureSamplerFields"],
     queryFn: getMatureSamplerFields,
@@ -440,6 +441,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
   });
   const [draft, setDraft] = useState<AssistantOptimizerSettings | null>(null);
   const [subTab, setSubTab] = useState<SubTab>("optimizer");
+  const [optimizerSubTab, setOptimizerSubTab] = useState<OptimizerSubTab>("general");
   const [schemaMappingDraft, setSchemaMappingDraft] = useState<
     MatureSamplerSchemaConfiguration["mapping"] | null
   >(null);
@@ -551,7 +553,21 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
         value={subTab}
         onValueChange={setSubTab}
       />
-      {SECTIONS.filter((section) => section.tab === subTab).map((section) => (
+      {subTab === "optimizer" && (
+        <SectionTabs
+          label="Secciones del agente optimizador"
+          variant="pills"
+          items={OPTIMIZER_SUB_TABS}
+          value={optimizerSubTab}
+          onValueChange={setOptimizerSubTab}
+        />
+      )}
+      {SECTIONS.filter(
+        (section) =>
+          section.tab === subTab &&
+          (subTab !== "optimizer" ||
+            (optimizerSubTab === "sampler" ? section.id === "sampler" : section.id !== "sampler")),
+      ).map((section) => (
         <section
           key={section.id}
           data-testid={`agent-settings-section-${section.id}`}
@@ -898,25 +914,13 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
       ))}
 
       <section className="rounded-xl border border-border bg-card p-6">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary">
-          <History className="h-4 w-4" /> Historial de cambios
-        </div>
-        {changesQuery.data?.length ? (
-          <ul className="space-y-3">
-            {changesQuery.data.map((change) => (
-              <li
-                key={change.id}
-                className="border-t border-border pt-3 text-xs text-text-secondary"
-              >
-                <p className="font-medium text-text-primary">
-                  {change.changed_by} · {new Date(change.changed_at).toLocaleString("es-CO")}
-                </p>
-                <p className="mt-1">{change.changes.map((item) => item.path).join(", ")}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-text-secondary">Aún no hay cambios registrados.</p>
+        {subTab === "optimizer" && (
+          <a
+            href="/auditoria?entity_type=assistant_optimizer_settings"
+            className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+          >
+            <ExternalLink className="h-4 w-4" /> Ver auditoría de ajustes del optimizador
+          </a>
         )}
         <button
           type="button"

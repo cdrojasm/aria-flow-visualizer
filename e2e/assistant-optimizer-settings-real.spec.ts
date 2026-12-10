@@ -149,6 +149,19 @@ test("16.16 real: los modelos del asistente y del optimizador son globales y se 
 
     // Agente optimizador: solo el modelo del optimizador.
     await tabs.getByRole("button", { name: "Agente optimizador" }).click();
+    const optimizerSections = page.getByRole("navigation", {
+      name: "Secciones del agente optimizador",
+    });
+    await expect(optimizerSections.getByRole("button", { name: "General" })).toBeVisible();
+    await expect(
+      optimizerSections.getByRole("button", { name: "Muestreo de datos" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Ver auditoría de ajustes del optimizador" }),
+    ).toHaveAttribute("href", "/auditoria?entity_type=assistant_optimizer_settings");
+    await optimizerSections.getByRole("button", { name: "Muestreo de datos" }).click();
+    await expect(page.getByTestId("agent-settings-section-sampler")).toBeVisible();
+    await optimizerSections.getByRole("button", { name: "General" }).click();
     await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
     await page.getByTestId("llm-select-optimizer").selectOption(optimizerModel);
     await page
