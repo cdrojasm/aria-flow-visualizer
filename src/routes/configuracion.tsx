@@ -2545,7 +2545,6 @@ function ConfiguracionPage() {
             channelLabels={channelLabels}
             disabled={locked}
             versionLlmSelection={settings.llmSelection}
-            canSelectModels={isReleaseManager}
           />
         )}
 
