@@ -222,6 +222,7 @@ test("assistant launcher can be dragged away and remembers its place", async ({ 
 });
 
 test("biblioteca tables put search at 70% and general actions at 30%", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, "/biblioteca");
   // Runs as channel_manager: Biblioteca → Segmentos is admin-only (16.5), so
   // the layout is checked on a table this role does manage.
@@ -248,6 +249,18 @@ test("biblioteca tables put search at 70% and general actions at 30%", async ({ 
     await expect(page.getByRole("table").first()).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Buscar en la tabla" })).toBeVisible();
   }
+
+  await page.getByRole("button", { name: "Base de conocimiento", exact: true }).click();
+  await page.getByRole("button", { name: "Modus operandi", exact: true }).click();
+  const modusTable = page.getByRole("table").first();
+  await expect(modusTable).toBeVisible();
+  const nameHeader = modusTable.getByRole("columnheader", { name: "Nombre" });
+  const headerMaxWidth = await nameHeader.evaluate((header) =>
+    Number.parseFloat(getComputedStyle(header).maxWidth),
+  );
+  expect(headerMaxWidth).toBeLessThanOrEqual(220);
+  const firstName = modusTable.locator("tbody tr").first().locator("td").nth(1).locator("[title]");
+  if (await firstName.count()) await expect(firstName.first()).toHaveAttribute("title", /.+/);
 });
 
 test("cells with more than two actions collapse to icon-only buttons with tooltips", async ({
