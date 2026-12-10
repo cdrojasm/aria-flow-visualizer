@@ -3,7 +3,7 @@ import { useDraggablePosition } from "@/hooks/useDraggablePosition";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AgentActivity, type ActivityStep } from "./AgentActivity";
 import { ModusOperandiEditor } from "./ModusOperandiEditor";
-import { inferDraftKind } from "./draft-intent";
+import { asksForNewDraft, inferDraftKind, relevantDraftKinds } from "./draft-intent";
 import {
   Bot,
   GripVertical,
@@ -41,6 +41,7 @@ import {
   generateConfigurationDraft,
   generateResourceDraft,
   listAgentDraftActions,
+  listAgentSessionDrafts,
   getAgentSessionSummary,
   listAgentInsights,
   listAgentMessages,
@@ -90,6 +91,7 @@ type DraftRequest = {
   operation: "create" | "update" | "add_elements";
   targetId?: string;
   sourceMessageContent?: string;
+  basePackageId?: string;
 };
 
 function draftActionLabel(kind: string) {
@@ -258,6 +260,39 @@ export function AgentPanel({
     refetchInterval: awaiting.length > 0 ? 1_500 : 3_000,
   });
   const messages = messagesQuery.data;
+  // The drafts of the conversation live in the server, so a reload keeps them.
+  const draftsQuery = useQuery({
+    queryKey: ["agentDrafts", activeSessionId],
+    queryFn: () => listAgentSessionDrafts(activeSessionId),
+    enabled: open && Boolean(activeSessionId),
+  });
+  const refreshDrafts = () =>
+    queryClient.invalidateQueries({ queryKey: ["agentDrafts", activeSessionId] });
+  const restoredSession = useRef("");
+  useEffect(() => {
+    const drafts = draftsQuery.data;
+    if (!drafts || !messages || restoredSession.current === activeSessionId) return;
+    restoredSession.current = activeSessionId;
+    const found = drafts.find((entry) => entry.status === "pending");
+    if (!found) return;
+    const item = found.package.content.items?.[0];
+    if (found.kind === "feature" || found.kind === "configuration") {
+      const confirmed = Object.fromEntries(found.confirmed_item_ids.map((id) => [id, id]));
+      setMultiDraft({
+        kind: found.kind,
+        draft: { ...found.package, confirmed_items: confirmed },
+      } as unknown as MultiItemDraft);
+    } else {
+      setDraft(found.package);
+    }
+    setDraftKind(found.kind);
+    setOperation(item?.operation ?? "create");
+    setTargetId(item?.target_ref ?? "");
+    setDraftSourceId(
+      messages.find((message) => message.message_id === found.source_message_id)
+        ?.client_message_id ?? "",
+    );
+  }, [draftsQuery.data, messages, activeSessionId]);
   const unanswered = useMemo(() => {
     const answered = new Set((messages ?? []).map((message) => message.client_message_id));
     return awaiting.filter((id) => !answered.has(`${id}:assistant`));
@@ -318,6 +353,7 @@ export function AgentPanel({
     onSuccess: (result) => {
       setDraft(result);
       setNotice("");
+      void refreshDrafts();
     },
   });
   const watchlistQuery = useQuery({
@@ -357,6 +393,7 @@ export function AgentPanel({
       setLastUserMessage(null);
       setLastUserMessageSource("");
       setDraft(null);
+      setMultiDraft(null);
       await queryClient.invalidateQueries({ queryKey: ["agentSessions"] });
       setNotice("");
     },
@@ -385,7 +422,14 @@ export function AgentPanel({
       );
       // Default behaviour: a creation request produces its draft in the same step.
       const intended = inferDraftKind(variables.content);
-      if (intended && (draftActionsQuery.data ?? []).some((a) => a.action_id === intended))
+      // A follow-up about the open draft must not start a different one.
+      const aboutOpenDraft =
+        Boolean(draft) && intended === draftKind && !asksForNewDraft(variables.content);
+      if (
+        intended &&
+        !aboutOpenDraft &&
+        (draftActionsQuery.data ?? []).some((a) => a.action_id === intended)
+      )
         startDraft(intended, turn.user_message);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["agentMessages", activeSessionId] }),
@@ -409,8 +453,6 @@ export function AgentPanel({
     const id = retry?.id ?? newClientMessageId();
     setOkNotice("");
     setTurnStartedAt(Date.now());
-    setDraft(null);
-    setMultiDraft(null);
     setDraftDrawerOpen(false);
     setMultiDraftOpen(false);
     setConfirmOpen(false);
@@ -449,6 +491,7 @@ export function AgentPanel({
       operation: draftOperation,
       targetId: draftTargetId,
       sourceMessageContent,
+      basePackageId,
     }: DraftRequest): Promise<AgentLibraryDraft | MultiItemDraft> => {
       // Only watchlists accept "add_elements"; every other kind creates or updates.
       const baseOperation = draftOperation === "add_elements" ? "create" : draftOperation;
@@ -503,9 +546,11 @@ export function AgentPanel({
         clientMessageId,
         baseOperation,
         draftTargetId,
+        basePackageId,
       );
     },
     onSuccess: (result, variables) => {
+      void refreshDrafts();
       setDraftSourceId(variables.clientMessageId);
       if (variables.kind === "feature" || variables.kind === "configuration") {
         setMultiDraft(result as MultiItemDraft);
@@ -547,6 +592,21 @@ export function AgentPanel({
       operation,
       ...(operation === "update" && targetId ? { targetId } : {}),
       ...(draftKind === "watchlist_element" ? { sourceMessageContent: lastUserMessageSource } : {}),
+      ...(draft && draftKind === "modus_operandi" && !asksForNewDraft(lastUserMessage.content)
+        ? { basePackageId: draft.package_id }
+        : {}),
+    });
+  };
+  const updateOpenDraft = (message: AgentMessage) => {
+    const item = draft?.content.items?.[0];
+    if (!draft || !item) return;
+    setDraftStartedAt(Date.now());
+    draftMutation.mutate({
+      kind: "modus_operandi",
+      clientMessageId: message.client_message_id,
+      operation: item.operation,
+      ...(item.target_ref ? { targetId: item.target_ref } : {}),
+      basePackageId: draft.package_id,
     });
   };
   const confirmMutation = useMutation({
@@ -578,6 +638,7 @@ export function AgentPanel({
       setDraft(null);
       setDraftDrawerOpen(false);
       await Promise.all([
+        refreshDrafts(),
         queryClient.invalidateQueries({ queryKey: ["modusOperandiEntries"] }),
         queryClient.invalidateQueries({ queryKey: ["libraryModusOperandi"] }),
         queryClient.invalidateQueries({ queryKey: ["libraryTaxonomies"] }),
@@ -649,10 +710,24 @@ export function AgentPanel({
   const draftFollowsLastTurn = Boolean(lastTurnId) && draftSourceId === lastTurnId;
   const turnHasMulti = draftFollowsLastTurn && isMultiKind && Boolean(multiDraft);
   const turnHasSingle = draftFollowsLastTurn && !isMultiKind && Boolean(draft && draftItem);
-  const turnApplied = Boolean(lastTurnId) && appliedSourceId === lastTurnId;
-  const createButtons = (message: AgentMessage, tone: "user" | "assistant") => (
+  const approvedForTurn = (draftsQuery.data ?? []).some(
+    (entry) =>
+      entry.status === "approved" &&
+      entry.kind !== "feature" &&
+      entry.kind !== "configuration" &&
+      entry.source_message_id === lastUserMessage?.message_id,
+  );
+  const turnApplied =
+    Boolean(lastTurnId) && (appliedSourceId === lastTurnId || (approvedForTurn && !turnHasSingle));
+  // Only the drafts the turn is about; the open one is updated, not recreated.
+  const offeredActions = (message: AgentMessage, answer?: string) => {
+    const relevant = relevantDraftKinds(message.content, answer);
+    if (draft && !asksForNewDraft(message.content)) relevant.delete(draftKind);
+    return (draftActionsQuery.data ?? []).filter((action) => relevant.has(action.action_id));
+  };
+  const createButtons = (message: AgentMessage, tone: "user" | "assistant", answer?: string) => (
     <div className="mt-1 flex flex-wrap gap-1">
-      {(draftActionsQuery.data ?? []).map(({ action_id: kind }) => {
+      {offeredActions(message, answer).map(({ action_id: kind }) => {
         const label = draftActionLabel(kind);
         return (
           <button
@@ -781,6 +856,7 @@ export function AgentPanel({
                 setLastUserMessageSource("");
                 setPending([]);
                 setDraft(null);
+                setMultiDraft(null);
                 setNotice("");
               }}
               className="min-w-0 flex-1 rounded-md border border-border bg-card px-2 py-1 text-xs text-text-primary"
@@ -950,7 +1026,40 @@ export function AgentPanel({
                               Ver detalle y aprobar
                             </button>
                           ) : (
-                            createButtons(lastUserMessage, "assistant")
+                            <>
+                              {((draft && draftItem) || multiDraft) && (
+                                <div className="flex flex-wrap items-center gap-1">
+                                  <span className="text-[11px] text-text-secondary">
+                                    Borrador de {draftTitle(draftKind, draftItem?.draft)} pendiente
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      isMultiKind
+                                        ? setMultiDraftOpen(true)
+                                        : setDraftDrawerOpen(true)
+                                    }
+                                    aria-label="Ver detalle del borrador pendiente"
+                                    className="rounded border border-primary/30 px-2 py-0.5 text-[11px] text-primary hover:bg-primary/5"
+                                  >
+                                    Ver detalle
+                                  </button>
+                                  {draftKind === "modus_operandi" && draft && (
+                                    <button
+                                      type="button"
+                                      onClick={() => updateOpenDraft(lastUserMessage)}
+                                      disabled={draftMutation.isPending}
+                                      className="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold text-white disabled:opacity-50"
+                                    >
+                                      {draftMutation.isPending
+                                        ? "Preparando borrador…"
+                                        : "Actualizar borrador desde este mensaje"}
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                              {createButtons(lastUserMessage, "assistant", message.content)}
+                            </>
                           )}
                         </div>
                       )}
@@ -1057,7 +1166,7 @@ export function AgentPanel({
               {notice}
             </div>
           )}
-          {draft && (
+          {draft && draftFollowsLastTurn && (
             <div className="flex items-center gap-1.5 border-t border-border px-3 py-1.5">
               <label className="sr-only" htmlFor="draft-operation">
                 Operación del borrador
@@ -1195,7 +1304,10 @@ export function AgentPanel({
         value={multiDraft}
         open={multiDraftOpen && Boolean(multiDraft)}
         onOpenChange={setMultiDraftOpen}
-        onChange={setMultiDraft}
+        onChange={(next) => {
+          setMultiDraft(next);
+          void refreshDrafts();
+        }}
       />
       {confirmOpen && draftItem && (
         <div
