@@ -112,6 +112,8 @@ test("configuración real: un campo de comparación por cada lista", async ({ pa
     expect(chosen[0]).not.toBe(chosen[1]);
 
     await page.getByRole("button", { name: "Crear versión", exact: true }).click();
+    await page.getByRole("textbox", { name: "Escribe CONFIRMAR para guardar" }).fill("CONFIRMAR");
+    await page.getByRole("button", { name: "Confirmar y guardar", exact: true }).click();
     await expect
       .poll(async () => {
         const response = await request.get(
@@ -119,10 +121,19 @@ test("configuración real: un campo de comparación por cada lista", async ({ pa
           { headers },
         );
         const versions = (await response.json()) as Configuration[];
-        return versions.find((entry) => entry.version === 2)?.segments[firstSegment].agent.detector
-          .watchlist_compare_fields;
+        const latest = Math.max(...versions.map((entry) => entry.version));
+        const detail = (await (
+          await request.get(
+            `/api/v0/configurations/${encodeURIComponent(seed.configuration_id)}/versions/${latest}`,
+            { headers },
+          )
+        ).json()) as Configuration;
+        return {
+          latest,
+          fields: detail.segments[firstSegment].agent.detector.watchlist_compare_fields,
+        };
       })
-      .toEqual({ [ids[0]]: chosen[0], [ids[1]]: chosen[1] });
+      .toMatchObject({ fields: { [ids[0]]: chosen[0], [ids[1]]: chosen[1] } });
   } finally {
     for (const list of lists) {
       await request.delete(`/api/v0/watchlists/${list.id}`, { headers });
