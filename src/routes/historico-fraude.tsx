@@ -368,16 +368,7 @@ function HistoricoFraudePage() {
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
-            dimensions={[
-              "segment",
-              "channel",
-              "subchannel",
-              "amount_tier",
-              "status",
-              "resolution_method",
-            ]}
-            range={{ from: range.from, to: range.to }}
-            canReadObservedValues={permissions.includes("dashboard")}
+            dimensions={["segment", "status", "resolution_method"]}
           />
         </FilterBar>
 

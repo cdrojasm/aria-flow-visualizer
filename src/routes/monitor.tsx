@@ -136,14 +136,10 @@ function MonitorPage() {
     }
   };
   const [filters, setFilters] = useState<FilterSelection>({});
-  // Filtros (17.15): a filtro over the schema field with the `channel` role
-  // shows labelled channels; while none exists the raw-code select stays as
-  // a fallback. Technical metrics are not cut by filtro (no such dimension).
+  // Filtros (Configuración → Filtros), the only cuts over alert data (17.15,
+  // 19.14). Technical metrics are not cut by filtro (no such dimension).
   const [filtroSelection, setFiltroSelection] = useFiltroUrlState();
   const monitorFiltros = useSurfaceFiltros("monitor");
-  const hasChannelFiltro = (monitorFiltros.data ?? []).some((f) =>
-    (f.binding.roles ?? []).includes("channel"),
-  );
   const query = {
     ...toMetricsQuery({ from: range.from, to: range.to }, filters),
     filtros: filtroSelection,
@@ -298,13 +294,7 @@ function MonitorPage() {
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
-            dimensions={
-              hasChannelFiltro
-                ? ["segment", "subchannel", "amount_tier", "configuration_id"]
-                : ["segment", "channel", "subchannel", "amount_tier", "configuration_id"]
-            }
-            range={{ from: range.from, to: range.to }}
-            canReadObservedValues={Boolean(user?.permissions.includes("dashboard"))}
+            dimensions={["segment", "configuration_id"]}
           />
         </FilterBar>
 

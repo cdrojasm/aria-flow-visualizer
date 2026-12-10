@@ -1,21 +1,7 @@
-export const CANALES = ["Todos", "Tarjeta", "ATM", "Web", "Mobile App"] as const;
-export type Canal = (typeof CANALES)[number];
-
-export const SUBCANALES: Record<Exclude<Canal, "Todos">, readonly string[]> = {
-  Tarjeta: ["Contactless", "Chip", "Banda magnética", "Pago virtual (CNP)"],
-  ATM: ["Retiro", "Avance", "Consulta de saldo", "Transferencia"],
-  Web: ["Login", "Transferencia", "Pago PSE", "Pago de servicios"],
-  "Mobile App": ["Login", "Transferencia", "Pago QR", "Recarga"],
-};
-
-export function subcanalesFor(canal: Canal): readonly string[] {
-  return canal === "Todos" ? [] : SUBCANALES[canal];
-}
-
 // Segmento viene del catálogo de segmentos (Biblioteca → Segmentos, antes «Canales»;
 // channel_library_port.py) — dimensión independiente de canal/subcanal, no
 // depende de qué canal esté elegido. Ya no es un enum fijo de 2 valores: las
-// opciones de segmento las trae ChannelFilter desde el catálogo en vivo.
+// opciones de segmento salen del catálogo en vivo.
 export type Segmento = string;
 
 const SEGMENTO_BADGE_PALETTE = [

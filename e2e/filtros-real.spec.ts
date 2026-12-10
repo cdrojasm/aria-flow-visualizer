@@ -4,8 +4,8 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
    1. un manager crea un filtro sobre el campo con rol `channel` desde
       Configuración → Filtros (editor por pasos con vista previa);
    2. llega una alerta nueva con ese canal y el filtro la cuenta:
-      aparece en el Dashboard («Por filtro» y la barra) y en la columna del
-      Histórico con su etiqueta;
+      aparece en el Dashboard («Por filtro» y la barra), en la columna del
+      Histórico con su etiqueta y en la vista En proceso;
    3. el esquema no puede re-mapear ese campo mientras el filtro está activo
       (409 en español que nombra el filtro);
    4. limpieza: el filtro se desactiva (máximo 8 activos). */
@@ -106,6 +106,7 @@ test("UI real: crea un filtro de canal desde Configuración → Filtros", async 
   await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByLabel("Dashboard").check();
   await page.getByLabel("Histórico de fraude").check();
+  await page.getByLabel("En proceso").check();
   await page.getByRole("button", { name: "Siguiente" }).click();
   await expect(page.getByText(/cuenta las alertas desde que se activa/)).toBeVisible();
   await page.getByRole("button", { name: "Crear filtro" }).click();
@@ -166,6 +167,19 @@ test("API/UI real: una alerta nueva aparece en Dashboard e Histórico con la eti
   await expect(page.getByTestId(`filtro-${filtroId}`)).toContainText(channelLabel);
   await expect(page.getByRole("columnheader", { name: filtroName })).toBeVisible();
   await expect(page.getByRole("cell", { name: channelLabel }).first()).toBeVisible();
+
+  // En proceso: the bar and the column come from the same filtro, and the queue
+  // endpoints carry the bucket of each live alert.
+  await open(page, "/cola");
+  await expect(page.getByTestId(`filtro-${filtroId}`)).toContainText(filtroName);
+  await expect(page.getByRole("columnheader", { name: filtroName })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Canal" })).toHaveCount(0);
+  for (const path of ["analyst-queue", "analyst-queue/in-process"]) {
+    const queue = await request.get(`${baseURL}/api/v0/${path}`, { headers: auth() });
+    expect(queue.ok(), await queue.text()).toBeTruthy();
+    for (const item of (await queue.json()) as Array<{ filter_values: Record<string, string> }>)
+      expect(item.filter_values[filtroId]).toBeTruthy();
+  }
 
   await open(page, "/dashboard");
   const card = page.getByTestId(`filtro-distribution-${filtroId}`);

@@ -16,7 +16,12 @@ import {
   validateDraft,
 } from "@/components/configuracion/filtros/filtroEditorModel";
 import { fieldConsumers } from "@/components/configuracion/schema/schemaHelpers";
-import { filtroParamValues, parseFiltroParam, type Filtro } from "@/lib/api/filtros.functions";
+import {
+  FILTRO_SURFACE_LABELS,
+  filtroParamValues,
+  parseFiltroParam,
+  type Filtro,
+} from "@/lib/api/filtros.functions";
 import { metricsSearchParams } from "@/lib/api/metrics.functions";
 
 const api = vi.hoisted(() => ({
@@ -192,6 +197,10 @@ describe("FiltroBar", () => {
       "href",
       "/configuracion?tab=filtros",
     );
+  });
+
+  it("la vista En proceso es una de las superficies que puede configurar el manager", () => {
+    expect(FILTRO_SURFACE_LABELS.queue).toBe("En proceso");
   });
 
   it("las columnas de tabla muestran la etiqueta del bucket o un guion", () => {

@@ -293,6 +293,9 @@ export type AnalystQueueAlert = {
   agent_output: Record<string, unknown>;
   reservation: ResourceReservation | null;
   expiry: AlertExpiry | null;
+  // Segment code and bucket per filtro of the queue (Configuración → Filtros).
+  segment?: string | null;
+  filter_values?: Record<string, string>;
 };
 
 export type AlertStep = {
@@ -329,6 +332,9 @@ export type InProcessAlert = {
   expiry: AlertExpiry | null;
   // Workflow step running now; null before the workflow starts.
   current_step: string | null;
+  // Segment code and bucket per filtro of the queue (Configuración → Filtros).
+  segment?: string | null;
+  filter_values?: Record<string, string>;
 };
 
 export type AlertDetail = AnalystQueueAlert & {

@@ -631,9 +631,7 @@ function DashboardPage() {
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
-            dimensions={["segment", "channel", "subchannel", "amount_tier", "status"]}
-            range={{ from: range.from, to: range.to }}
-            canReadObservedValues
+            dimensions={["segment", "status"]}
           />
         </FilterBar>
 
