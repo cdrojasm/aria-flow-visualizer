@@ -7,6 +7,7 @@ import {
   type ToolPickerFields,
 } from "@/data/configs";
 import { getModels } from "@/lib/api/models.functions";
+import { getActiveAlertSchema } from "@/lib/api/alertSchema.functions";
 import { AgentToolsFields, Field, VectorStoreInstancePicker } from "./FormControls";
 
 /* ─── "Herramientas del agente" ──────────────────────────
@@ -29,21 +30,6 @@ import { AgentToolsFields, Field, VectorStoreInstancePicker } from "./FormContro
    XGBoost only decides in the Detector (`xgboostDecides`); everywhere
    else its output (score + SHAP) is separate evidence for the agent. */
 
-// TransactionHistoryEntry's fields (backend
-// host_service_transaction_history_port.py).
-const HISTORY_COLUMNS: { value: string; label: string }[] = [
-  { value: "event_time", label: "Fecha" },
-  { value: "event_type", label: "Tipo de evento" },
-  { value: "amount", label: "Monto" },
-  { value: "status", label: "Estado" },
-  { value: "channel", label: "Canal" },
-  { value: "counterparty", label: "Contraparte" },
-  { value: "account_id", label: "Cuenta" },
-  { value: "integration_point", label: "Punto de integración" },
-  { value: "alerts", label: "Alertas" },
-  { value: "event_id", label: "ID de evento" },
-];
-
 const inputClass =
   "w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background disabled:opacity-50";
 
@@ -63,7 +49,12 @@ export function AgentToolsSection<T extends ToolPickerFields>({
   disabled?: boolean;
 }) {
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: getModels });
+  const activeSchema = useQuery({ queryKey: ["alert-schema", "active"], queryFn: getActiveAlertSchema });
   const readyModels = (modelsQuery.data ?? []).filter((m) => m.status === "READY");
+  const historyColumns = (activeSchema.data?.fields ?? [])
+    .filter((field) => field.is_history)
+    .map((field) => ({ value: field.field, label: field.field_name.trim() || field.field }))
+    .filter((field, index, all) => field.value && all.findIndex((item) => item.value === field.value) === index);
 
   const patch = (next: Partial<ToolPickerFields>) => onChange({ ...value, ...next });
   const research = value.delegatedResearch;
@@ -274,9 +265,10 @@ export function AgentToolsSection<T extends ToolPickerFields>({
             </div>
             {history.enabled && (
               <>
-                <Field label="Columnas" hint="Sin columnas seleccionadas analiza todas.">
-                  <div className="flex flex-wrap gap-1.5">
-                    {HISTORY_COLUMNS.map((column) => {
+                <Field label="Columnas" hint="Sin columnas seleccionadas analiza todas las columnas del historial disponible.">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1.5">
+                    {historyColumns.map((column) => {
                       const selected = history.allowedColumns.includes(column.value);
                       return (
                         <button
@@ -301,6 +293,39 @@ export function AgentToolsSection<T extends ToolPickerFields>({
                         </button>
                       );
                     })}
+                    </div>
+                    {activeSchema.isSuccess && history.allowedColumns.some(
+                      (column) => !historyColumns.some((active) => active.value === column),
+                    ) && (
+                      <div>
+                        <p className="mb-1 text-[11px] text-warning" role="status">
+                          Columnas guardadas que ya no existen en el esquema activo. Quítalas para limpiar la configuración:
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {history.allowedColumns
+                            .filter((column) => !historyColumns.some((active) => active.value === column))
+                            .map((column) => (
+                              <button
+                                key={column}
+                                type="button"
+                                disabled={disabled}
+                                aria-pressed="true"
+                                onClick={() => patchHistory({
+                                  allowedColumns: history.allowedColumns.filter((saved) => saved !== column),
+                                })}
+                                className="rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-[12px] text-warning disabled:opacity-50"
+                              >
+                                {column} · quitar
+                              </button>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+                    {activeSchema.isError && (
+                      <p className="text-[11px] text-danger" role="alert">
+                        No se pudo cargar el esquema activo. Vuelve a intentarlo para editar las columnas disponibles.
+                      </p>
+                    )}
                   </div>
                 </Field>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
