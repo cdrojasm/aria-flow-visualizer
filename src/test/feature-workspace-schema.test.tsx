@@ -9,10 +9,29 @@ import type { FeatureConfiguration, Recipe } from "@/lib/api/feature-recipes.fun
 const api = vi.hoisted(() => ({
   previewFeatures: vi.fn(),
   getPreviewFeatures: vi.fn(),
+  getDatasets: vi.fn().mockResolvedValue([
+    { name: "ds-compatible", row_count: 25 },
+    { name: "ds-incompatible", row_count: 50 },
+  ]),
+  getDatasetSummary: vi.fn().mockImplementation(({ data }: { data: { name: string } }) =>
+    Promise.resolve({
+      available_fields: data.name === "ds-compatible" ? ["canal"] : ["no_coincide"],
+      total_rows: 25,
+    }),
+  ),
+  getAlertFieldMapping: vi
+    .fn()
+    .mockImplementation(({ data }: { data: { name: string } }) =>
+      Promise.resolve({ mappings: data.name === "ds-compatible" ? { channel: "canal" } : {} }),
+    ),
+  getDatasetRows: vi.fn().mockResolvedValue({ rows: [{ channel: "web" }], total: 25 }),
 }));
 
 vi.mock("@/lib/api/datasets.functions", () => ({
-  getDatasetRows: vi.fn().mockResolvedValue({ rows: [] }),
+  getDatasets: api.getDatasets,
+  getDatasetSummary: api.getDatasetSummary,
+  getAlertFieldMapping: api.getAlertFieldMapping,
+  getDatasetRows: api.getDatasetRows,
 }));
 vi.mock("@/lib/api/feature-recipes.functions", () => ({
   previewFeatures: api.previewFeatures,
@@ -163,6 +182,41 @@ beforeEach(() => {
 });
 
 describe("feature workspace — banner and menu", () => {
+  it("ofrece una muestra de hasta 20 filas solo desde datasets compatibles con el esquema", async () => {
+    const user = userEvent.setup();
+    const activeSchema = {
+      ...schema,
+      fields: schema.fields.map((item) =>
+        item.field === "channel" ? { ...item, is_mandatory: true } : item,
+      ),
+    };
+    render(<Harness initial={config([recipe({})])} schemaValue={activeSchema} />);
+    await user.click(screen.getByTestId("fe-menu-button"));
+    await user.click(screen.getByTestId("fe-menu-preview"));
+    await user.click(screen.getByRole("button", { name: "Buscar datasets compatibles" }));
+    const picker = await screen.findByRole("combobox", {
+      name: "Dataset compatible con el esquema",
+    });
+    expect(
+      within(picker)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["ds-compatible · 25 filas"]);
+    expect(screen.getByTestId("fe-compatible-schema-reason")).toHaveTextContent(
+      "campos obligatorios del esquema activo v7",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Usar muestra compatible (hasta 20 filas)" }),
+    );
+    expect(api.getDatasetRows).toHaveBeenCalledWith({
+      data: { name: "ds-compatible", limit: 20 },
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Muestras JSON")).toHaveValue(
+        '[\n  {\n    "channel": "web"\n  }\n]',
+      ),
+    );
+  });
   it("shows a neutral banner with the real versions", () => {
     render(<Harness initial={config([recipe({})], 2)} />);
     const banner = screen.getByTestId("fe-active-banner");

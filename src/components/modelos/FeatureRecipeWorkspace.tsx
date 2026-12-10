@@ -29,7 +29,13 @@ import {
   schemaFieldPath,
   type SchemaIndex,
 } from "./feature/schemaFields";
-import { getDatasetRows } from "@/lib/api/datasets.functions";
+import {
+  getAlertFieldMapping,
+  getDatasets,
+  getDatasetRows,
+  getDatasetSummary,
+} from "@/lib/api/datasets.functions";
+import { assessDatasetSchemaCompatibility } from "./wizard/trainingContract";
 import {
   type FeatureConfiguration,
   type FeatureOperationCapability,
@@ -154,7 +160,7 @@ const outputTypeLabels: Record<string, string> = {
 };
 const defaultMissingValue = (outputType: Recipe["output_type"]) =>
   outputType === "string" ? "Sin dato" : outputType === "boolean" ? false : 0;
-const friendlyFeatureError = (error: string) => {
+export const friendlyFeatureError = (error: string) => {
   const technical = error.replace(/^.*?\s->\s\d{3}:\s*/, "");
   let problem: { recipe_id?: string; recipe_name?: string; field?: string; message?: string } = {};
   try {
@@ -173,6 +179,44 @@ const friendlyFeatureError = (error: string) => {
         "Esta variable entrega un valor booleano, por lo que su valor alternativo debe ser Verdadero o Falso.",
       action:
         "En “Si falta o es inválido”, usa una constante booleana. El editor la propone automáticamente al seleccionar Booleano.",
+      technical: message,
+      recipeId: problem.recipe_id,
+      recipeName: problem.recipe_name,
+    };
+  }
+  const operationAdvice: [string, string, string][] = [
+    [
+      "Division by zero",
+      "La operación no puede dividir por cero",
+      "Revisa el divisor en el paso y usa una constante distinta de 0 o un campo que tenga valores distintos de cero en la muestra.",
+    ],
+    [
+      "log requires a positive value",
+      "El logaritmo necesita valores positivos",
+      "Cambia el campo de entrada o agrega una operación anterior que convierta los valores a positivos.",
+    ],
+    [
+      "expects an array",
+      "Esta operación necesita una lista",
+      "Selecciona el historial como origen o añade antes una operación que convierta el valor en lista.",
+    ],
+    [
+      "Unknown timezone",
+      "La zona horaria no es válida",
+      "Escribe una zona IANA, por ejemplo America/Bogota, en la configuración de fechas.",
+    ],
+    [
+      "Missing current entity",
+      "Falta el campo de identidad de la alerta",
+      "Selecciona el campo de identidad en la configuración del historial y vuelve a probar.",
+    ],
+  ];
+  const advice = operationAdvice.find(([needle]) => message.includes(needle));
+  if (advice) {
+    return {
+      title: advice[1],
+      explanation: "La prueba encontró un valor que esta operación no puede procesar.",
+      action: advice[2],
       technical: message,
       recipeId: problem.recipe_id,
       recipeName: problem.recipe_name,
@@ -648,6 +692,12 @@ export function FeatureRecipeWorkspace({
   const [sampleLoading, setSampleLoading] = useState(false);
   const [datasetSampleError, setDatasetSampleError] = useState("");
   const [sampleReload, setSampleReload] = useState(0);
+  const [compatibleDatasets, setCompatibleDatasets] = useState<
+    { name: string; rowCount: number }[]
+  >([]);
+  const [compatibleDatasetName, setCompatibleDatasetName] = useState("");
+  const [compatibleSearchBusy, setCompatibleSearchBusy] = useState(false);
+  const [compatibleSearchError, setCompatibleSearchError] = useState("");
   useEffect(() => {
     let active = true;
     setDatasetSample(null);
@@ -670,6 +720,73 @@ export function FeatureRecipeWorkspace({
     };
   }, [dataset, sampleReload]);
   const realRows = datasetSample?.dataset === dataset ? datasetSample.rows : [];
+  const findCompatibleDatasets = async () => {
+    if (!schema) {
+      setCompatibleSearchError("No hay un esquema activo para comprobar la compatibilidad.");
+      return;
+    }
+    setCompatibleSearchBusy(true);
+    setCompatibleSearchError("");
+    setCompatibleDatasets([]);
+    try {
+      const catalog = await getDatasets();
+      const checked = await Promise.all(
+        catalog.map(async (item) => {
+          try {
+            const [summary, fieldMapping] = await Promise.all([
+              getDatasetSummary({ data: { name: item.name } }),
+              getAlertFieldMapping({ data: { name: item.name } }),
+            ]);
+            if (!("available_fields" in summary)) return null;
+            const aliases: Record<string, string[]> = Object.create(null);
+            for (const [schemaField, datasetColumn] of Object.entries(
+              fieldMapping.mappings ?? {},
+            )) {
+              (aliases[datasetColumn] ??= []).push(schemaField);
+            }
+            const columns =
+              summary.available_fields ?? Object.keys(summary.field_distributions ?? {});
+            if (!assessDatasetSchemaCompatibility(columns, schema, aliases).compatible) return null;
+            return { name: item.name, rowCount: item.row_count };
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const compatible = checked.filter(
+        (item): item is { name: string; rowCount: number } => item !== null,
+      );
+      setCompatibleDatasets(compatible);
+      setCompatibleDatasetName(compatible[0]?.name ?? "");
+      if (!compatible.length) {
+        setCompatibleSearchError(
+          `No hay datasets que cubran los campos obligatorios del esquema activo v${schema.version}.`,
+        );
+      }
+    } catch (cause) {
+      setCompatibleSearchError(`No se pudo consultar el catálogo: ${(cause as Error).message}`);
+    } finally {
+      setCompatibleSearchBusy(false);
+    }
+  };
+  const useCompatibleSample = async () => {
+    if (!compatibleDatasetName || !schema) return;
+    setBusy(true);
+    setCompatibleSearchError("");
+    try {
+      const result = await getDatasetRows({
+        data: { name: compatibleDatasetName, limit: 20 },
+      });
+      setSamples(JSON.stringify(result.rows, null, 2));
+      setSource(`Dataset: ${compatibleDatasetName} · esquema v${schema.version} · hasta 20 filas`);
+    } catch (cause) {
+      setCompatibleSearchError(
+        `No se pudo cargar la muestra: ${(cause as Error).message}. Reintenta o elige otro dataset.`,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
   const alertPathPreview =
     recipe && recipe.source === "current" && recipe.path
       ? sampleValuesForPath(realRows.length ? realRows : rows, recipe.path)
@@ -1507,6 +1624,14 @@ export function FeatureRecipeWorkspace({
                     value={recipe.description}
                     onChange={(e) => update({ description: e.target.value })}
                   />
+                  <div
+                    data-testid="fe-recipe-guide"
+                    role="note"
+                    className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-secondary"
+                  >
+                    1. Elige el origen y el campo. 2. Añade transformaciones en orden. 3. Prueba con
+                    una muestra. Ajusta los pasos si el resultado no es el esperado.
+                  </div>
                   <div className="grid sm:grid-cols-3 gap-3">
                     <Field label="Origen">
                       <select
@@ -1709,7 +1834,11 @@ export function FeatureRecipeWorkspace({
                             </option>
                           ))}
                         </select>
-                        <p className="text-xs text-text-secondary">{operationHelp[s.operation]}</p>
+                        <p className="max-w-sm text-xs text-text-secondary" role="note">
+                          <span className="font-medium">Qué hace esta operación:</span>{" "}
+                          {operationHelp[s.operation] ?? "Transforma el valor que recibe."} Revisa
+                          los campos de abajo y prueba la variable con una muestra.
+                        </p>
                         {[-1, 1].map((d) => (
                           <button
                             key={d}
@@ -2509,6 +2638,60 @@ export function FeatureRecipeWorkspace({
       )}
       {tab === "preview" && (
         <>
+          <div className="rounded-lg border border-border bg-surface p-3 space-y-2">
+            <p className="text-sm font-medium">Muestra compatible con el esquema</p>
+            <p className="text-xs text-text-secondary">
+              Se comparan los nombres de columnas y sus mapeos con los campos obligatorios del
+              esquema activo. La búsqueda consulta resúmenes; al elegir un dataset se cargan solo
+              hasta 20 filas.
+            </p>
+            <button
+              type="button"
+              className={button}
+              disabled={!schema || compatibleSearchBusy || busy}
+              onClick={findCompatibleDatasets}
+            >
+              {compatibleSearchBusy ? "Buscando compatibilidad…" : "Buscar datasets compatibles"}
+            </button>
+            {compatibleSearchError && (
+              <p role="alert" className="text-sm text-danger">
+                {compatibleSearchError}
+              </p>
+            )}
+            {compatibleDatasets.length > 0 && (
+              <>
+                <Field label="Dataset compatible con el esquema">
+                  <select
+                    className={input}
+                    aria-label="Dataset compatible con el esquema"
+                    value={compatibleDatasetName}
+                    onChange={(event) => setCompatibleDatasetName(event.target.value)}
+                  >
+                    {compatibleDatasets.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.name} · {item.rowCount.toLocaleString()} filas
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <p
+                  role="status"
+                  data-testid="fe-compatible-schema-reason"
+                  className="text-xs text-success"
+                >
+                  Compatible con los campos obligatorios del esquema activo v{schema?.version}.
+                </p>
+                <button
+                  type="button"
+                  className={button}
+                  disabled={!compatibleDatasetName || busy}
+                  onClick={useCompatibleSample}
+                >
+                  Usar muestra compatible (hasta 20 filas)
+                </button>
+              </>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1">
               <button

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { defaultSegmentAgent, type SegmentAgentConfig } from "@/data/configs";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { SegmentProfilingSection } from "./SegmentProfilingSection";
 import { SegmentDeterministicSection } from "./SegmentDeterministicSection";
 import { SegmentStageJsonInspector } from "./SegmentStageJsonInspector";
 
-type AgentSubTab =
+export type AgentSubTab =
   | "deterministic"
   | "profiling"
   | "detector"
@@ -116,6 +116,8 @@ export function SegmentAgentSection({
   disabled,
   versionLlmSelection = {},
   segmentLabel,
+  selectedStage,
+  onStageChange,
 }: {
   value: SegmentAgentConfig;
   onChange: (patch: Partial<SegmentAgentConfig>) => void;
@@ -123,8 +125,12 @@ export function SegmentAgentSection({
   /** The configuration version's selection (general.llm_selection): what an empty segment choice inherits. */
   versionLlmSelection?: Record<string, string | null>;
   segmentLabel?: string;
+  selectedStage?: AgentSubTab;
+  onStageChange?: (stage: AgentSubTab) => void;
 }) {
-  const [subtab, setSubtab] = useState<AgentSubTab>("deterministic");
+  const [localSubtab, setLocalSubtab] = useState<AgentSubTab>("deterministic");
+  const subtab = selectedStage ?? localSubtab;
+  const changeSubtab = onStageChange ?? setLocalSubtab;
   // Saved configurations created before the deterministic/rubric release
   // do not have these keys. Normalize at the UI boundary so opening an old
   // version never crashes; its missing defaults will be persisted on save.
@@ -156,6 +162,27 @@ export function SegmentAgentSection({
                 : subtab === "analyst"
                   ? value.analyst
                   : value.executor;
+  const stageElements = [STAGE_ELEMENT[subtab], ...(STAGE_SUPPORT_ELEMENTS[subtab] ?? [])].filter(
+    (element): element is string => Boolean(element),
+  );
+  const modelControls: ReactNode = stageElements.length > 0 && (
+    <div className="mb-4 flex flex-wrap gap-2" data-testid="stage-models">
+      {stageElements.map((element) => (
+        <LlmElementSelect
+          inline
+          key={element}
+          element={element}
+          value={value.llmSelection?.[element]}
+          inherited={versionLlmSelection[element]}
+          scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
+          disabled={disabled}
+          onChange={(name) =>
+            onChange({ llmSelection: { ...(value.llmSelection ?? {}), [element]: name } })
+          }
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -165,7 +192,7 @@ export function SegmentAgentSection({
             <button
               key={t.key}
               type="button"
-              onClick={() => setSubtab(t.key)}
+              onClick={() => changeSubtab(t.key)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                 subtab === t.key
                   ? "bg-primary text-white"
@@ -190,42 +217,6 @@ export function SegmentAgentSection({
             <h2 className="text-[15px] font-semibold text-text-primary">{activeSubtab.label}</h2>
             <p className="mt-0.5 text-[12px] text-text-secondary">{activeSubtab.description}</p>
           </div>
-          {STAGE_ELEMENT[subtab] && (
-            <div className="space-y-1.5" data-testid="stage-models">
-              <LlmElementSelect
-                compact
-                element={STAGE_ELEMENT[subtab]!}
-                value={value.llmSelection?.[STAGE_ELEMENT[subtab]!]}
-                inherited={versionLlmSelection[STAGE_ELEMENT[subtab]!]}
-                scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
-                disabled={disabled}
-                onChange={(name) =>
-                  onChange({
-                    llmSelection: {
-                      ...(value.llmSelection ?? {}),
-                      [STAGE_ELEMENT[subtab]!]: name,
-                    },
-                  })
-                }
-              />
-              {(STAGE_SUPPORT_ELEMENTS[subtab] ?? []).map((element) => (
-                <LlmElementSelect
-                  compact
-                  key={element}
-                  element={element}
-                  value={value.llmSelection?.[element]}
-                  inherited={versionLlmSelection[element]}
-                  scope={`Solo para el segmento ${segmentLabel ?? ""}`.trim()}
-                  disabled={disabled}
-                  onChange={(name) =>
-                    onChange({
-                      llmSelection: { ...(value.llmSelection ?? {}), [element]: name },
-                    })
-                  }
-                />
-              ))}
-            </div>
-          )}
         </div>
         {activeSubtab.warningNote && (
           <Badge
@@ -268,6 +259,7 @@ export function SegmentAgentSection({
       {subtab === "detector" && (
         <SegmentDetectorSection
           value={detector}
+          modelControls={modelControls}
           onChange={(detector) => onChange({ detector })}
           extraVariables={enrichmentVariables}
           disabled={disabled}
@@ -285,6 +277,7 @@ export function SegmentAgentSection({
             })
           }
           extraVariables={enrichmentVariables}
+          modelControls={modelControls}
           disabled={disabled}
           showMaxThoughtIterations
         />
@@ -292,6 +285,7 @@ export function SegmentAgentSection({
       {subtab === "classification" && (
         <SegmentClassificationSection
           value={value.classification}
+          modelControls={modelControls}
           onChange={(classification) => onChange({ classification })}
           extraVariables={enrichmentVariables}
           disabled={disabled}
@@ -300,6 +294,7 @@ export function SegmentAgentSection({
       {subtab === "adversarial" && (
         <SegmentAdversarialSection
           value={value.adversarial}
+          modelControls={modelControls}
           onChange={(adversarial) => onChange({ adversarial })}
           extraVariables={enrichmentVariables}
           disabled={disabled}
@@ -308,6 +303,7 @@ export function SegmentAgentSection({
       {subtab === "analyst" && (
         <SegmentAnalystSection
           value={value.analyst ?? defaults.analyst}
+          modelControls={modelControls}
           onChange={(analyst) => onChange({ analyst })}
           extraVariables={enrichmentVariables}
           disabled={disabled}
@@ -316,6 +312,7 @@ export function SegmentAgentSection({
       {subtab === "executor" && (
         <SegmentExecutorSection
           value={value.executor}
+          modelControls={modelControls}
           onChange={(executor) => onChange({ executor })}
           extraVariables={enrichmentVariables}
           disabled={disabled}

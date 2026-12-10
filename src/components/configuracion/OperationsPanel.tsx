@@ -10,6 +10,7 @@ import { ResolutionMethodPicker } from "@/components/configuracion/shared/Resolu
 import type { SamplingIntervalUnit } from "@/data/configs";
 import { useRole } from "@/hooks/useRole";
 import { formatAlertAge } from "@/lib/alertAge";
+import { formatOperationsDateTime, formatOperationsTime } from "@/lib/operationsTime";
 import { EXPIRY_MAX_MINUTES, validateExpiryLimits } from "@/lib/expiryLimits";
 import { validateAmountTiers } from "@/lib/amountTiers";
 import {
@@ -185,7 +186,15 @@ function Section({
   );
 }
 
-export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
+export function OperationsPanel({
+  readOnly,
+  onBottomBarChange,
+  scheduledApplyAt,
+}: {
+  readOnly?: boolean;
+  onBottomBarChange?: (bottomBar: ReactNode | null) => void;
+  scheduledApplyAt?: string | null;
+}) {
   const queryClient = useQueryClient();
   const { user } = useRole();
   const settingsQuery = useQuery({
@@ -206,7 +215,12 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
     queryFn: () => listResolutionMethods({ data: { activeOnly: true } }),
   });
   const resolutionMethods = resolutionMethodsQuery.data ?? [];
+  const [operationNow, setOperationNow] = useState(() => new Date());
 
+  useEffect(() => {
+    const interval = window.setInterval(() => setOperationNow(new Date()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
   const [draft, setDraft] = useState<OperationalSettings | null>(null);
   useEffect(() => {
     if (settingsQuery.data && draft === null) setDraft(structuredClone(settingsQuery.data));
@@ -222,6 +236,12 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
       void queryClient.invalidateQueries({ queryKey: ["operationalSettingsHistory"] });
     },
   });
+  const {
+    error: saveError,
+    isError: saveIsError,
+    isPending: saveIsPending,
+    mutate: saveSettings,
+  } = saveMutation;
 
   // The dial applies on its own, from the SAVED settings: unsaved edits
   // elsewhere in the panel are never pushed by moving the gate.
@@ -240,29 +260,16 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
     },
   });
 
-  if (settingsQuery.isError) {
-    return (
-      <div className="rounded-xl border border-danger/40 bg-danger/5 p-6 text-[13px] text-danger">
-        No se pudo cargar la configuración de operación: {String(settingsQuery.error)}
-      </div>
-    );
-  }
-  if (!draft || !settingsQuery.data) {
-    return (
-      <div className="flex items-center gap-2 p-6 text-[13px] text-text-secondary">
-        <Loader2 className="h-4 w-4 animate-spin" /> Cargando operación…
-      </div>
-    );
-  }
-
   const saved = settingsQuery.data;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-  const tierErrors = validateAmountTiers(draft.amountTiers);
+  const dirty = !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved);
+  const tierErrors = draft ? validateAmountTiers(draft.amountTiers) : [];
   const sampleRateValid =
+    !!draft &&
     Number.isFinite(draft.reasoningEvaluationSampleRate) &&
     draft.reasoningEvaluationSampleRate >= 0 &&
     draft.reasoningEvaluationSampleRate <= 1;
   const maturationValid =
+    !!draft &&
     Number.isInteger(draft.maturingDays) &&
     draft.maturingDays >= 0 &&
     draft.maturingDays <= 365 &&
@@ -272,7 +279,7 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
     Number.isInteger(draft.stableMonths) &&
     draft.stableMonths >= 0 &&
     draft.stableMonths <= 120;
-  const expiryErrors = validateExpiryLimits(draft);
+  const expiryErrors = draft ? validateExpiryLimits(draft) : [];
   const canSave =
     dirty &&
     tierErrors.length === 0 &&
@@ -283,48 +290,100 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
     setDraft((prev) => (prev ? { ...prev, ...changes } : prev));
   const capacity = capacityQuery.data;
 
+  useEffect(() => {
+    if (!onBottomBarChange) return;
+    if (!draft || !saved) {
+      onBottomBarChange(null);
+      return;
+    }
+
+    onBottomBarChange(
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8">
+        <div className="min-w-0 text-[12px] text-text-secondary" role="status">
+          <p className="font-medium text-text-primary">
+            Hora de operación (Bogotá): {formatOperationsTime(operationNow)}
+          </p>
+          <p>
+            {scheduledApplyAt
+              ? `Próxima aplicación en ventana: ${formatOperationsDateTime(scheduledApplyAt)}`
+              : "No hay aplicación en ventana programada."}
+          </p>
+          <p>
+            {saveIsPending
+              ? "Guardando…"
+              : saveIsError
+                ? `No se pudo guardar${String(saveError).includes("422") ? ": el servidor rechazó los valores (revisa los rangos de monto)." : "."}`
+                : dirty && !canSave
+                  ? "Corrige los errores antes de guardar."
+                  : dirty
+                    ? "Cambios pendientes de aplicar inmediatamente."
+                    : "Sin cambios pendientes."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!dirty || !!readOnly || saveIsPending}
+            onClick={() => setDraft(structuredClone(saved))}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[12px] font-medium text-text-primary hover:bg-background disabled:opacity-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Descartar
+          </button>
+          <button
+            type="button"
+            disabled={!canSave || !!readOnly || saveIsPending}
+            onClick={() => saveSettings(draft)}
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[12px] font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+          >
+            {saveIsPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
+            )}
+            Guardar y aplicar
+          </button>
+        </div>
+      </div>,
+    );
+    return () => onBottomBarChange(null);
+  }, [
+    canSave,
+    dirty,
+    draft,
+    onBottomBarChange,
+    operationNow,
+    readOnly,
+    saveError,
+    saveIsError,
+    saveIsPending,
+    saved,
+    saveSettings,
+    scheduledApplyAt,
+  ]);
+
+  if (settingsQuery.isError) {
+    return (
+      <div className="rounded-xl border border-danger/40 bg-danger/5 p-6 text-[13px] text-danger">
+        No se pudo cargar la configuración de operación: {String(settingsQuery.error)}
+      </div>
+    );
+  }
+  if (!draft || !saved) {
+    return (
+      <div className="flex items-center gap-2 p-6 text-[13px] text-text-secondary">
+        <Loader2 className="h-4 w-4 animate-spin" /> Cargando operación…
+      </div>
+    );
+  }
+
   return (
     <fieldset disabled={readOnly || saveMutation.isPending} className="contents">
       <div className="space-y-6">
-        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-5 py-3">
+        <div className="rounded-xl border border-primary/30 bg-primary/5 px-5 py-3">
           <p className="text-[12px] text-text-primary">
             <span className="font-semibold">Se aplica de inmediato</span> a toda la operación, sin
             versión ni pruebas: no depende de la configuración seleccionada arriba.
           </p>
-          <div className="flex items-center gap-2">
-            {saveMutation.isError && (
-              <span className="text-[12px] text-danger">
-                No se pudo guardar
-                {String(saveMutation.error).includes("422")
-                  ? ": el servidor rechazó los valores (revisa los rangos de monto)."
-                  : "."}
-              </span>
-            )}
-            {dirty && !canSave && (
-              <span className="text-[12px] text-danger">Corrige los errores antes de guardar.</span>
-            )}
-            <button
-              type="button"
-              disabled={!dirty}
-              onClick={() => setDraft(structuredClone(saved))}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[12px] font-medium text-text-primary hover:bg-background disabled:opacity-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Descartar
-            </button>
-            <button
-              type="button"
-              disabled={!canSave}
-              onClick={() => saveMutation.mutate(draft)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[12px] font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-            >
-              {saveMutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
-              Guardar y aplicar
-            </button>
-          </div>
         </div>
 
         <Section
@@ -749,6 +808,31 @@ export function OperationsPanel({ readOnly }: { readOnly?: boolean }) {
             )}
           </div>
         </Section>
+        {!onBottomBarChange && (
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <button
+              type="button"
+              disabled={!dirty || !!readOnly || saveIsPending}
+              onClick={() => setDraft(structuredClone(saved))}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[12px] font-medium text-text-primary hover:bg-background disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Descartar
+            </button>
+            <button
+              type="button"
+              disabled={!canSave || !!readOnly || saveIsPending}
+              onClick={() => saveSettings(draft)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[12px] font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+            >
+              {saveIsPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              Guardar y aplicar
+            </button>
+          </div>
+        )}
       </div>
     </fieldset>
   );

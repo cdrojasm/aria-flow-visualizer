@@ -60,112 +60,116 @@ export function SegmentDocumentationSection({
         </div>
       </div>
 
-      <div className={`px-6 py-4 space-y-3 ${value.strategy !== "template" ? "opacity-60" : ""}`}>
-        <div>
-          <h3 className="text-[13px] font-semibold text-text-primary">Plantilla estática</h3>
-          <p className="text-[12px] text-text-secondary mt-0.5">
-            Texto con variables que se rellena directamente, sin pasar por un agente.
-          </p>
-        </div>
-        <Field label="Plantilla">
-          <PromptEditor
-            ref={templateRef}
-            value={value.template}
-            onChange={(template) => onChange({ ...value, template })}
-            onBlur={(template) =>
-              onChange({
-                ...value,
-                templateVars: variablesInPrompt(template).filter((variable) =>
-                  pool.includes(variable),
-                ),
-              })
-            }
-            rows={5}
-            disabled={disabled || value.strategy !== "template"}
-            placeholder="Ej: Alerta clasificada como {taxonomia_asignada}, resultado final: {resultado_final}."
-          />
-          <div className="mt-2">
-            <p className="text-[11px] font-medium text-text-secondary mb-1.5">
-              Variables disponibles
+      {value.strategy === "template" && (
+        <div className="px-6 py-4 space-y-3">
+          <div>
+            <h3 className="text-[13px] font-semibold text-text-primary">Plantilla estática</h3>
+            <p className="text-[12px] text-text-secondary mt-0.5">
+              Texto con variables que se rellena directamente, sin pasar por un agente.
             </p>
-            <VariablePicker
-              value={value.templateVars}
-              onChange={(templateVars) => onChange({ ...value, templateVars })}
-              pool={pool}
-              prompt={value.template}
-              onInsert={(v) => {
-                const { next, cursor } = spliceToken(
-                  value.template,
-                  templateRef.current?.getSelection() ?? null,
-                  `{${v}}`,
-                );
-                onChange({ ...value, template: next, templateVars: [...value.templateVars, v] });
-                templateRef.current?.focusAt(cursor);
-              }}
-            />
           </div>
-        </Field>
-      </div>
-
-      <div className={`px-6 py-4 space-y-3 ${value.strategy !== "agent" ? "opacity-60" : ""}`}>
-        <div>
-          <h3 className="text-[13px] font-semibold text-text-primary">Agente de documentación</h3>
-          <p className="text-[12px] text-text-secondary mt-0.5">
-            El agente redacta la documentación final a partir de este prompt.
-          </p>
-        </div>
-        <Field label="Prompt">
-          <MagicPromptButton
-            step="Documentación final de la alerta"
-            prompt={value.agentPrompt}
-            variables={pool}
-            disabled={disabled || value.strategy !== "agent"}
-            onGenerated={(agentPrompt, agentPromptVars) =>
-              onChange({ ...value, agentPrompt, agentPromptVars })
-            }
-          />
-          <PromptEditor
-            ref={agentPromptRef}
-            value={value.agentPrompt}
-            onChange={(agentPrompt) => onChange({ ...value, agentPrompt })}
-            onBlur={(agentPrompt) =>
-              onChange({
-                ...value,
-                agentPromptVars: variablesInPrompt(agentPrompt).filter((variable) =>
-                  pool.includes(variable),
-                ),
-              })
-            }
-            rows={5}
-            disabled={disabled || value.strategy !== "agent"}
-            placeholder="Ej: Redacta un resumen de la alerta usando {cot_cadena_de_razonamiento} y {taxonomia_asignada}."
-          />
-          <div className="mt-2">
-            <p className="text-[11px] font-medium text-text-secondary mb-1.5">
-              Variables disponibles
-            </p>
-            <VariablePicker
-              value={value.agentPromptVars}
-              onChange={(agentPromptVars) => onChange({ ...value, agentPromptVars })}
-              pool={pool}
-              prompt={value.agentPrompt}
-              onInsert={(v) => {
-                const { next, cursor } = spliceToken(
-                  value.agentPrompt,
-                  agentPromptRef.current?.getSelection() ?? null,
-                  `{${v}}`,
-                );
+          <Field label="Plantilla">
+            <PromptEditor
+              ref={templateRef}
+              value={value.template}
+              onChange={(template) => onChange({ ...value, template })}
+              onBlur={(template) =>
                 onChange({
                   ...value,
-                  agentPrompt: next,
-                  agentPromptVars: [...value.agentPromptVars, v],
-                });
-                agentPromptRef.current?.focusAt(cursor);
-              }}
+                  templateVars: variablesInPrompt(template).filter((variable) =>
+                    pool.includes(variable),
+                  ),
+                })
+              }
+              rows={5}
+              disabled={disabled || value.strategy !== "template"}
+              placeholder="Ej: Alerta clasificada como {taxonomia_asignada}, resultado final: {resultado_final}."
             />
+            <div className="mt-2">
+              <p className="text-[11px] font-medium text-text-secondary mb-1.5">
+                Variables disponibles
+              </p>
+              <VariablePicker
+                value={value.templateVars}
+                onChange={(templateVars) => onChange({ ...value, templateVars })}
+                pool={pool}
+                prompt={value.template}
+                onInsert={(v) => {
+                  const { next, cursor } = spliceToken(
+                    value.template,
+                    templateRef.current?.getSelection() ?? null,
+                    `{${v}}`,
+                  );
+                  onChange({ ...value, template: next, templateVars: [...value.templateVars, v] });
+                  templateRef.current?.focusAt(cursor);
+                }}
+              />
+            </div>
+          </Field>
+        </div>
+      )}
+
+      {value.strategy === "agent" && (
+        <div className="px-6 py-4 space-y-3">
+          <div>
+            <h3 className="text-[13px] font-semibold text-text-primary">Agente de documentación</h3>
+            <p className="text-[12px] text-text-secondary mt-0.5">
+              El agente redacta la documentación final a partir de este prompt.
+            </p>
           </div>
-        </Field>
-      </div>
+          <Field label="Prompt">
+            <MagicPromptButton
+              step="Documentación final de la alerta"
+              prompt={value.agentPrompt}
+              variables={pool}
+              disabled={disabled || value.strategy !== "agent"}
+              onGenerated={(agentPrompt, agentPromptVars) =>
+                onChange({ ...value, agentPrompt, agentPromptVars })
+              }
+            />
+            <PromptEditor
+              ref={agentPromptRef}
+              value={value.agentPrompt}
+              onChange={(agentPrompt) => onChange({ ...value, agentPrompt })}
+              onBlur={(agentPrompt) =>
+                onChange({
+                  ...value,
+                  agentPromptVars: variablesInPrompt(agentPrompt).filter((variable) =>
+                    pool.includes(variable),
+                  ),
+                })
+              }
+              rows={5}
+              disabled={disabled || value.strategy !== "agent"}
+              placeholder="Ej: Redacta un resumen de la alerta usando {cot_cadena_de_razonamiento} y {taxonomia_asignada}."
+            />
+            <div className="mt-2">
+              <p className="text-[11px] font-medium text-text-secondary mb-1.5">
+                Variables disponibles
+              </p>
+              <VariablePicker
+                value={value.agentPromptVars}
+                onChange={(agentPromptVars) => onChange({ ...value, agentPromptVars })}
+                pool={pool}
+                prompt={value.agentPrompt}
+                onInsert={(v) => {
+                  const { next, cursor } = spliceToken(
+                    value.agentPrompt,
+                    agentPromptRef.current?.getSelection() ?? null,
+                    `{${v}}`,
+                  );
+                  onChange({
+                    ...value,
+                    agentPrompt: next,
+                    agentPromptVars: [...value.agentPromptVars, v],
+                  });
+                  agentPromptRef.current?.focusAt(cursor);
+                }}
+              />
+            </div>
+          </Field>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,5 +1,24 @@
+import { CopyButton } from "./CopyButton";
+
+const LONG_STRING_THRESHOLD = 120;
+
 function JsonPrimitive({ value }: { value: string | number | boolean }) {
-  if (typeof value === "string") return <span className="text-primary">&quot;{value}&quot;</span>;
+  if (typeof value === "string") {
+    if (value.length > LONG_STRING_THRESHOLD) {
+      return (
+        <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+          <span
+            title={value}
+            className="inline-block max-w-[32rem] truncate align-bottom text-primary"
+          >
+            &quot;{value}&quot;
+          </span>
+          <CopyButton text={value} label="Copiar valor completo" />
+        </span>
+      );
+    }
+    return <span className="text-primary">&quot;{value}&quot;</span>;
+  }
   return <span className="text-warning">{String(value)}</span>;
 }
 

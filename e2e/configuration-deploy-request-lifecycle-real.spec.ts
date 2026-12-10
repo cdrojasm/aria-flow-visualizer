@@ -109,6 +109,22 @@ test.describe("E01b real: rechazar y retirar solicitudes de despliegue", () => {
       const row = panel.getByTestId("deploy-request-row").filter({ hasText: title });
       await expect(row).toBeVisible();
 
+      await row.getByRole("button", { name: "Ver detalle" }).click();
+      const detail = page.getByTestId("side-drawer");
+      await expect(detail.getByText("Detalle del despliegue")).toBeVisible();
+      await expect(detail).toContainText(`${env.configurationId}:v${env.version}`);
+      await expect(detail).toContainText("Configuración activa al solicitar");
+      await expect(detail).toContainText("Segmentos afectados");
+      await expect(detail).toContainText(env.channelEmail!);
+      await expect(detail).toContainText(`Solicitud E2E ${title}`);
+      await expect(detail).toContainText("Diferencias contra la configuración activa");
+      await expect(
+        detail
+          .getByRole("columnheader", { name: "Activo" })
+          .or(detail.getByText("No hay diferencias registradas.")),
+      ).toBeVisible();
+      await detail.getByRole("button", { name: "Cerrar panel" }).click();
+
       await row.getByRole("button", { name: "Rechazar" }).click();
       const dialog = page.getByRole("dialog", { name: "Rechazar solicitud" });
       await expect(dialog.getByRole("button", { name: "Confirmar rechazo" })).toBeDisabled();

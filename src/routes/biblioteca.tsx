@@ -17,11 +17,7 @@ import {
 import { Fragment, useEffect, useState } from "react";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
-import {
-  Field,
-  TagInput,
-  VariablePicker,
-} from "@/components/configuracion/shared/FormControls";
+import { Field, TagInput, VariablePicker } from "@/components/configuracion/shared/FormControls";
 import { TAG_CATEGORY_LABELS, type TagCategory } from "@/data/configs";
 import { FieldError } from "@/components/ui/field-error";
 import { fieldErrorFor } from "@/lib/api/fieldErrors";
@@ -103,8 +99,7 @@ export const Route = createFileRoute("/biblioteca")({
       { title: "ARIA - Agente prevención de Fraude" },
       {
         name: "description",
-        content:
-          "Biblioteca global de taxonomías, modus operandi, flags y casos similares.",
+        content: "Biblioteca global de taxonomías, modus operandi, flags y casos similares.",
       },
     ],
   }),
@@ -141,14 +136,9 @@ const FLAG_TYPE_LABELS: Record<FlagTypeValue, string> = {
 // admin CRUD moved) because they're global reference data, same footing
 // as the taxonomy/MO/flag/similar-case catalogs above, not a per-segment
 // setting.
-const EVENT_CATALOG_OPTIONS: TagCategory[] = [
-  "integration_point",
-  "triggered_rule",
-  "event_type",
-];
+const EVENT_CATALOG_OPTIONS: TagCategory[] = ["integration_point", "triggered_rule", "event_type"];
 
-type BibliotecaTab =
-  "conocimiento" | "eventos" | "segmentos" | "listas" | "datasets" | "schema";
+type BibliotecaTab = "conocimiento" | "eventos" | "segmentos" | "listas" | "datasets" | "schema";
 
 // "Canales" was renamed "Segmentos" (only the visible name: the API keeps
 // /library/channels). Old persisted/linked keys still open the new tab.
@@ -205,7 +195,8 @@ function AlertSchemaLibraryView({ schema }: { schema: AlertSchemaVersion | null 
       <div className="px-6 py-4 border-b border-border">
         <h2 className="text-[14px] font-semibold text-text-primary">Esquema de alerta</h2>
         <p className="text-[12px] text-text-secondary mt-1">
-          Catálogo de solo lectura de la versión activa para consultar campos de entrada y etiquetas.
+          Catálogo de solo lectura de la versión activa para consultar campos de entrada y
+          etiquetas.
         </p>
       </div>
       <div className="px-6 py-4">
@@ -217,12 +208,17 @@ function AlertSchemaLibraryView({ schema }: { schema: AlertSchemaVersion | null 
         ) : (
           <div className="border border-border rounded-lg divide-y divide-border">
             {fields.map((field) => (
-              <div key={field.id} className="grid grid-cols-[minmax(0,1fr)_120px_minmax(0,2fr)] gap-3 px-4 py-3 text-[12px]">
+              <div
+                key={field.id}
+                className="grid grid-cols-[minmax(0,1fr)_120px_minmax(0,2fr)] gap-3 px-4 py-3 text-[12px]"
+              >
                 <div>
                   <p className="font-medium text-text-primary">{field.field_name || field.field}</p>
                   <p className="font-mono text-[11px] text-text-secondary">{field.field}</p>
                 </div>
-                <span className="text-text-secondary">{field.is_label ? "Etiqueta" : "Entrada"}</span>
+                <span className="text-text-secondary">
+                  {field.is_label ? "Etiqueta" : "Entrada"}
+                </span>
                 <p className="text-text-secondary">{field.description || "Sin descripción."}</p>
               </div>
             ))}
@@ -262,10 +258,8 @@ function BibliotecaPage() {
   const currentUserName = user?.name ?? "";
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<BibliotecaTab>("conocimiento");
-  const [activeKnowledgeTab, setActiveKnowledgeTab] =
-    useState<KnowledgeTab>("vector-store");
-  const [activeEventCatalog, setActiveEventCatalog] =
-    useState<TagCategory>("integration_point");
+  const [activeKnowledgeTab, setActiveKnowledgeTab] = useState<KnowledgeTab>("vector-store");
+  const [activeEventCatalog, setActiveEventCatalog] = useState<TagCategory>("integration_point");
   // Guards the persist effect below so it never fires on the initial
   // (pre-restore) render and clobbers what's in storage before the restore
   // effect's setState calls above take effect - same flag pattern as
@@ -297,9 +291,7 @@ function BibliotecaPage() {
         const parsed = JSON.parse(raw) as Partial<PersistedBibliotecaTabs>;
         const restored = resolveBibliotecaTab(parsed.activeTab);
         if (restored) setActiveTab(restored);
-        if (
-          KNOWLEDGE_TABS.some((tab) => tab.key === parsed.activeKnowledgeTab)
-        ) {
+        if (KNOWLEDGE_TABS.some((tab) => tab.key === parsed.activeKnowledgeTab)) {
           setActiveKnowledgeTab(parsed.activeKnowledgeTab as KnowledgeTab);
         }
       }
@@ -321,10 +313,7 @@ function BibliotecaPage() {
         activeTab,
         activeKnowledgeTab,
       };
-      localStorage.setItem(
-        BIBLIOTECA_TABS_STORAGE_KEY,
-        JSON.stringify(toPersist),
-      );
+      localStorage.setItem(BIBLIOTECA_TABS_STORAGE_KEY, JSON.stringify(toPersist));
     } catch {
       // localStorage no disponible - la preferencia solo dura la sesión actual.
     }
@@ -336,8 +325,7 @@ function BibliotecaPage() {
   });
   const modusOperandiQuery = useQuery({
     queryKey: ["libraryModusOperandi"],
-    queryFn: () =>
-      listModusOperandiLibraryEntries({ data: { activeOnly: false } }),
+    queryFn: () => listModusOperandiLibraryEntries({ data: { activeOnly: false } }),
   });
   const flagsQuery = useQuery({
     queryKey: ["libraryFlags"],
@@ -345,8 +333,7 @@ function BibliotecaPage() {
   });
   const similarCasesQuery = useQuery({
     queryKey: ["librarySimilarCases"],
-    queryFn: () =>
-      listSimilarCaseLibraryEntries({ data: { activeOnly: false } }),
+    queryFn: () => listSimilarCaseLibraryEntries({ data: { activeOnly: false } }),
   });
 
   const taxonomies = taxonomiesQuery.data ?? [];
@@ -354,9 +341,7 @@ function BibliotecaPage() {
   const flags = flagsQuery.data ?? [];
   const similarCases = similarCasesQuery.data ?? [];
   const visibleFlags = flags.filter((flag) =>
-    activeKnowledgeTab === "yellow-flags"
-      ? flag.flag_type === "yellow"
-      : flag.flag_type === "red",
+    activeKnowledgeTab === "yellow-flags" ? flag.flag_type === "yellow" : flag.flag_type === "red",
   );
 
   const invalidateAll = () => {
@@ -376,44 +361,28 @@ function BibliotecaPage() {
   const removeVectorStoreDocument = useRemoveVectorStoreDocument();
   const buildVectorStoreGeneration = useBuildVectorStoreGeneration();
   const [isBuilding, setIsBuilding] = useState(false);
-  const [selectedVectorStoreId, setSelectedVectorStoreId] =
-    useState<string>("");
+  const [selectedVectorStoreId, setSelectedVectorStoreId] = useState<string>("");
   const [newVersionName, setNewVersionName] = useState("");
   const [newVersionError, setNewVersionError] = useState<string | undefined>();
   const [newVersionDescription, setNewVersionDescription] = useState("");
   const [documentTypeFilter, setDocumentTypeFilter] = useState("all");
   const [documentSearch, setDocumentSearch] = useState("");
-  const [expandedTaxonomies, setExpandedTaxonomies] = useState<Set<string>>(
-    new Set(),
-  );
-  const [expandedModusOperandi, setExpandedModusOperandi] = useState<
-    Set<string>
-  >(new Set());
+  const [expandedTaxonomies, setExpandedTaxonomies] = useState<Set<string>>(new Set());
+  const [expandedModusOperandi, setExpandedModusOperandi] = useState<Set<string>>(new Set());
   const [pendingDocumentAddition, setPendingDocumentAddition] = useState<{
     instanceId: string;
-    assetType:
-      | "taxonomy"
-      | "modus_operandi"
-      | "yellow_flag"
-      | "red_flag"
-      | "similar_case";
+    assetType: "taxonomy" | "modus_operandi" | "yellow_flag" | "red_flag" | "similar_case";
     assetId: string;
     impact: Awaited<ReturnType<typeof previewVectorStoreDocument>>;
   } | null>(null);
-  const [isPreviewingDocumentAddition, setIsPreviewingDocumentAddition] =
-    useState(false);
+  const [isPreviewingDocumentAddition, setIsPreviewingDocumentAddition] = useState(false);
   const [isAddingDocument, setIsAddingDocument] = useState(false);
-  const [documentAdditionError, setDocumentAdditionError] = useState<
-    string | null
-  >(null);
+  const [documentAdditionError, setDocumentAdditionError] = useState<string | null>(null);
 
   const selectedVectorStore =
-    vectorStoreVersions.find(
-      (version) => version.id === selectedVectorStoreId,
-    ) ?? vectorStoreVersions[0];
-  const vectorStoreRelationsQuery = useVectorStoreDocuments(
-    selectedVectorStore?.id,
-  );
+    vectorStoreVersions.find((version) => version.id === selectedVectorStoreId) ??
+    vectorStoreVersions[0];
+  const vectorStoreRelationsQuery = useVectorStoreDocuments(selectedVectorStore?.id);
   const vectorStoreRelations = vectorStoreRelationsQuery.data ?? [];
   const vectorStoreDocuments = [
     ...taxonomies.map((entry) => ({
@@ -467,8 +436,7 @@ function BibliotecaPage() {
   const relationForDocument = (key: string) => {
     const [assetType, assetId] = key.split(":", 2);
     return vectorStoreRelations.find(
-      (relation) =>
-        relation.asset_type === assetType && relation.asset_id === assetId,
+      (relation) => relation.asset_type === assetType && relation.asset_id === assetId,
     );
   };
   const filteredVectorStoreDocuments = vectorStoreDocuments.filter(
@@ -496,7 +464,9 @@ function BibliotecaPage() {
       if (parent) instanceTaxonomyIds.add(parent.taxonomy_library_id);
     });
   vectorStoreRelations
-    .filter((relation) => relation.asset_type === "red_flag" || relation.asset_type === "yellow_flag")
+    .filter(
+      (relation) => relation.asset_type === "red_flag" || relation.asset_type === "yellow_flag",
+    )
     .forEach((relation) => {
       const flag = flags.find((item) => item.id === relation.asset_id);
       flag?.modus_operandi_library_ids.forEach((modusOperandiId) => {
@@ -518,27 +488,16 @@ function BibliotecaPage() {
     });
   const openDocumentAdditionConfirmation = async (
     instanceId: string,
-    assetType:
-      | "taxonomy"
-      | "modus_operandi"
-      | "yellow_flag"
-      | "red_flag"
-      | "similar_case",
+    assetType: "taxonomy" | "modus_operandi" | "yellow_flag" | "red_flag" | "similar_case",
     assetId: string,
   ) => {
     setIsPreviewingDocumentAddition(true);
     setDocumentAdditionError(null);
     try {
-      const impact = await previewVectorStoreDocument(
-        instanceId,
-        assetType,
-        assetId,
-      );
+      const impact = await previewVectorStoreDocument(instanceId, assetType, assetId);
       setPendingDocumentAddition({ instanceId, assetType, assetId, impact });
     } catch (error) {
-      setDocumentAdditionError(
-        apiErrorMessage(error, "No fue posible calcular el impacto."),
-      );
+      setDocumentAdditionError(apiErrorMessage(error, "No fue posible calcular el impacto."));
     } finally {
       setIsPreviewingDocumentAddition(false);
     }
@@ -555,16 +514,12 @@ function BibliotecaPage() {
       );
       setPendingDocumentAddition(null);
     } catch (error) {
-      setDocumentAdditionError(
-        apiErrorMessage(error, "No fue posible agregar los documentos."),
-      );
+      setDocumentAdditionError(apiErrorMessage(error, "No fue posible agregar los documentos."));
     } finally {
       setIsAddingDocument(false);
     }
   };
-  const pendingImpactDocuments = (
-    pendingDocumentAddition?.impact.will_add ?? []
-  ).map((item) => {
+  const pendingImpactDocuments = (pendingDocumentAddition?.impact.will_add ?? []).map((item) => {
     const document = vectorStoreDocuments.find(
       (candidate) => candidate.key === `${item.asset_type}:${item.asset_id}`,
     );
@@ -587,14 +542,11 @@ function BibliotecaPage() {
     enabled: canManageSegments,
   });
   const channels = channelsQuery.data ?? [];
-  const invalidateChannels = () =>
-    queryClient.invalidateQueries({ queryKey: CHANNEL_LIBRARY_KEY });
+  const invalidateChannels = () => queryClient.invalidateQueries({ queryKey: CHANNEL_LIBRARY_KEY });
 
-  const [editingChannel, setEditingChannel] =
-    useState<Partial<ChannelLibraryEntry> | null>(null);
+  const [editingChannel, setEditingChannel] = useState<Partial<ChannelLibraryEntry> | null>(null);
   const [showChannelForm, setShowChannelForm] = useState(false);
-  const [deletingChannel, setDeletingChannel] =
-    useState<ChannelLibraryEntry | null>(null);
+  const [deletingChannel, setDeletingChannel] = useState<ChannelLibraryEntry | null>(null);
   const saveChannelMutation = useMutation({
     onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<ChannelLibraryEntry>) =>
@@ -622,8 +574,7 @@ function BibliotecaPage() {
   });
   const deleteChannelMutation = useMutation({
     onError: (error) => toastApiError(error),
-    mutationFn: (entryId: string) =>
-      deleteChannelLibraryEntry({ data: { entryId } }),
+    mutationFn: (entryId: string) => deleteChannelLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
       invalidateChannels();
       setDeletingChannel(null);
@@ -639,12 +590,9 @@ function BibliotecaPage() {
   });
 
   // --- Taxonomies -----------------------------------------------------------
-  const [editingTax, setEditingTax] =
-    useState<Partial<TaxonomyLibraryEntry> | null>(null);
+  const [editingTax, setEditingTax] = useState<Partial<TaxonomyLibraryEntry> | null>(null);
   const [showTaxForm, setShowTaxForm] = useState(false);
-  const [deletingTax, setDeletingTax] = useState<TaxonomyLibraryEntry | null>(
-    null,
-  );
+  const [deletingTax, setDeletingTax] = useState<TaxonomyLibraryEntry | null>(null);
   const saveTaxMutation = useMutation({
     onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<TaxonomyLibraryEntry>) =>
@@ -676,8 +624,7 @@ function BibliotecaPage() {
   });
   const deleteTaxMutation = useMutation({
     onError: (error) => toastApiError(error),
-    mutationFn: (entryId: string) =>
-      deleteTaxonomyLibraryEntry({ data: { entryId } }),
+    mutationFn: (entryId: string) => deleteTaxonomyLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
       invalidateAll();
       setDeletingTax(null);
@@ -693,13 +640,10 @@ function BibliotecaPage() {
   });
 
   // --- Modus operandi ---------------------------------------------------------
-  const [editingMO, setEditingMO] =
-    useState<Partial<ModusOperandiLibraryEntry> | null>(null);
+  const [editingMO, setEditingMO] = useState<Partial<ModusOperandiLibraryEntry> | null>(null);
   const [showMOForm, setShowMOForm] = useState(false);
-  const [deletingMO, setDeletingMO] =
-    useState<ModusOperandiLibraryEntry | null>(null);
-  const [playbookMO, setPlaybookMO] =
-    useState<ModusOperandiLibraryEntry | null>(null);
+  const [deletingMO, setDeletingMO] = useState<ModusOperandiLibraryEntry | null>(null);
+  const [playbookMO, setPlaybookMO] = useState<ModusOperandiLibraryEntry | null>(null);
   const saveMOMutation = useMutation({
     onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<ModusOperandiLibraryEntry>) =>
@@ -717,8 +661,7 @@ function BibliotecaPage() {
             data: {
               title: draft.title ?? "",
               narrative: draft.narrative ?? "",
-              taxonomyLibraryId:
-                draft.taxonomy_library_id ?? taxonomies[0]?.id ?? "",
+              taxonomyLibraryId: draft.taxonomy_library_id ?? taxonomies[0]?.id ?? "",
               evolvedVariables: draft.evolved_variables ?? [],
             },
           }),
@@ -730,8 +673,7 @@ function BibliotecaPage() {
   });
   const deleteMOMutation = useMutation({
     onError: (error) => toastApiError(error),
-    mutationFn: (entryId: string) =>
-      deleteModusOperandiLibraryEntry({ data: { entryId } }),
+    mutationFn: (entryId: string) => deleteModusOperandiLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
       invalidateAll();
       setDeletingMO(null);
@@ -747,12 +689,9 @@ function BibliotecaPage() {
   });
 
   // --- Flags ------------------------------------------------------------------
-  const [editingFlag, setEditingFlag] =
-    useState<Partial<FlagLibraryEntry> | null>(null);
+  const [editingFlag, setEditingFlag] = useState<Partial<FlagLibraryEntry> | null>(null);
   const [showFlagForm, setShowFlagForm] = useState(false);
-  const [deletingFlag, setDeletingFlag] = useState<FlagLibraryEntry | null>(
-    null,
-  );
+  const [deletingFlag, setDeletingFlag] = useState<FlagLibraryEntry | null>(null);
   const saveFlagMutation = useMutation({
     onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<FlagLibraryEntry>) =>
@@ -784,8 +723,7 @@ function BibliotecaPage() {
   });
   const deleteFlagMutation = useMutation({
     onError: (error) => toastApiError(error),
-    mutationFn: (entryId: string) =>
-      deleteFlagLibraryEntry({ data: { entryId } }),
+    mutationFn: (entryId: string) => deleteFlagLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
       invalidateAll();
       setDeletingFlag(null);
@@ -801,8 +739,7 @@ function BibliotecaPage() {
   });
 
   // --- Similar cases ------------------------------------------------------------
-  const [editingCase, setEditingCase] =
-    useState<Partial<SimilarCaseLibraryEntry> | null>(null);
+  const [editingCase, setEditingCase] = useState<Partial<SimilarCaseLibraryEntry> | null>(null);
   const [showCaseForm, setShowCaseForm] = useState(false);
   const [formBaseline, setFormBaseline] = useState<string | null>(null);
   useEffect(() => {
@@ -821,8 +758,7 @@ function BibliotecaPage() {
     // Capture only when a drawer opens/closes; draft edits must remain dirty.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showChannelForm, showTaxForm, showMOForm, showFlagForm, showCaseForm]);
-  const [deletingCase, setDeletingCase] =
-    useState<SimilarCaseLibraryEntry | null>(null);
+  const [deletingCase, setDeletingCase] = useState<SimilarCaseLibraryEntry | null>(null);
   const saveCaseMutation = useMutation({
     onError: (error) => toastApiError(error),
     mutationFn: (draft: Partial<SimilarCaseLibraryEntry>) =>
@@ -838,12 +774,9 @@ function BibliotecaPage() {
         : createSimilarCaseLibraryEntry({
             data: {
               text: draft.text ?? "",
-              modusOperandiLibraryId:
-                draft.modus_operandi_library_id ?? modusOperandi[0]?.id ?? "",
+              modusOperandiLibraryId: draft.modus_operandi_library_id ?? modusOperandi[0]?.id ?? "",
               taxonomyLibraryId:
-                draft.taxonomy_library_id ??
-                modusOperandi[0]?.taxonomy_library_id ??
-                "",
+                draft.taxonomy_library_id ?? modusOperandi[0]?.taxonomy_library_id ?? "",
             },
           }),
     onSuccess: () => {
@@ -854,8 +787,7 @@ function BibliotecaPage() {
   });
   const deleteCaseMutation = useMutation({
     onError: (error) => toastApiError(error),
-    mutationFn: (entryId: string) =>
-      deleteSimilarCaseLibraryEntry({ data: { entryId } }),
+    mutationFn: (entryId: string) => deleteSimilarCaseLibraryEntry({ data: { entryId } }),
     onSuccess: () => {
       invalidateAll();
       setDeletingCase(null);
@@ -877,14 +809,11 @@ function BibliotecaPage() {
     <DashboardLayout>
       <div className="px-8 py-3 max-w-[1280px] space-y-4">
         <header>
-          <h1 className="text-[20px] font-semibold text-text-primary">
-            Biblioteca
-          </h1>
+          <h1 className="text-[20px] font-semibold text-text-primary">Biblioteca</h1>
           <p className="text-[13px] text-text-secondary mt-1">
-            Catálogo global de taxonomías, modus operandi, flags, casos
-            similares y catálogos de eventos. Las configuraciones por segmento
-            importan (copian) desde aquí para construir su propio conocimiento —
-            editar una entrada aquí no afecta configuraciones ya construidas.
+            Catálogo global de taxonomías, modus operandi, flags, casos similares y catálogos de
+            eventos. Las configuraciones por segmento importan (copian) desde aquí para construir su
+            propio conocimiento — editar una entrada aquí no afecta configuraciones ya construidas.
           </p>
         </header>
 
@@ -1055,7 +984,10 @@ function BibliotecaPage() {
                 />
               </Field>
               {!editingChannel.id && (
-                <p data-testid="segment-starts-inactive" className="text-[12px] text-text-secondary">
+                <p
+                  data-testid="segment-starts-inactive"
+                  className="text-[12px] text-text-secondary"
+                >
                   El segmento se crea <strong>inactivo</strong>: no aparece en los filtros ni en las
                   configuraciones hasta que lo actives desde la tabla.
                 </p>
@@ -1108,9 +1040,8 @@ function BibliotecaPage() {
                     Instancias de Vector store
                   </h2>
                   <p className="text-[12px] text-text-secondary mt-0.5">
-                    Cada versión es una instancia auditable. Agregar o retirar
-                    un documento sólo modifica su relación con esta instancia;
-                    no genera embeddings.
+                    Cada versión es una instancia auditable. Agregar o retirar un documento sólo
+                    modifica su relación con esta instancia; no genera embeddings.
                   </p>
                 </div>
                 <div className="grid grid-cols-[260px_minmax(0,1fr)] min-h-[460px]">
@@ -1147,9 +1078,7 @@ function BibliotecaPage() {
                       <FieldError message={newVersionError} />
                       <input
                         value={newVersionDescription}
-                        onChange={(e) =>
-                          setNewVersionDescription(e.target.value)
-                        }
+                        onChange={(e) => setNewVersionDescription(e.target.value)}
                         placeholder="Descripción"
                         className="w-full h-8 rounded-md border border-border px-2 text-[12px]"
                       />
@@ -1190,12 +1119,10 @@ function BibliotecaPage() {
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h3 className="text-[16px] font-semibold text-text-primary">
-                            v{selectedVectorStore.version} ·{" "}
-                            {selectedVectorStore.name}
+                            v{selectedVectorStore.version} · {selectedVectorStore.name}
                           </h3>
                           <p className="mt-1 text-[12px] text-text-secondary">
-                            {selectedVectorStore.description ||
-                              "Sin descripción."}
+                            {selectedVectorStore.description || "Sin descripción."}
                           </p>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -1207,7 +1134,8 @@ function BibliotecaPage() {
                               title={`Última generación construida: ${selectedVectorStore.latestGeneration}`}
                               className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2.5 py-1 text-[11px] text-success"
                             >
-                              <Check className="h-3 w-3" /> Construida (gen. {selectedVectorStore.latestGeneration})
+                              <Check className="h-3 w-3" /> Construida (gen.{" "}
+                              {selectedVectorStore.latestGeneration})
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
@@ -1239,23 +1167,16 @@ function BibliotecaPage() {
                       </div>
                       <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg bg-surface p-3 text-[11px] text-text-secondary">
                         <span>
-                          Creado:{" "}
-                          {new Date(
-                            selectedVectorStore.createdAt,
-                          ).toLocaleString()}
+                          Creado: {new Date(selectedVectorStore.createdAt).toLocaleString()}
                         </span>
                         <span>Creado por: {selectedVectorStore.createdBy}</span>
                         <span>
                           Editado:{" "}
                           {selectedVectorStore.updatedAt
-                            ? new Date(
-                                selectedVectorStore.updatedAt,
-                              ).toLocaleString()
+                            ? new Date(selectedVectorStore.updatedAt).toLocaleString()
                             : "—"}
                         </span>
-                        <span>
-                          Editado por: {selectedVectorStore.updatedBy ?? "—"}
-                        </span>
+                        <span>Editado por: {selectedVectorStore.updatedBy ?? "—"}</span>
                         <span className="col-span-2 font-mono">
                           ID interno: {selectedVectorStore.id}
                         </span>
@@ -1273,18 +1194,17 @@ function BibliotecaPage() {
                             Agregar documento
                           </h4>
                           <p className="text-[11px] text-text-secondary">
-                          Filtra por tipo y usa texto o una expresión regular para buscar por nombre.
-                        </p>
-                        <p className="text-[11px] text-text-secondary">
-                          Los documentos ya incluidos no se muestran.
+                            Filtra por tipo y usa texto o una expresión regular para buscar por
+                            nombre.
+                          </p>
+                          <p className="text-[11px] text-text-secondary">
+                            Los documentos ya incluidos no se muestran.
                           </p>
                         </div>
                         <div className="flex gap-2">
                           <select
                             value={documentTypeFilter}
-                            onChange={(e) =>
-                              setDocumentTypeFilter(e.target.value)
-                            }
+                            onChange={(e) => setDocumentTypeFilter(e.target.value)}
                             className="h-9 rounded-md border border-border bg-background px-2 text-[12px]"
                           >
                             <option value="all">Todos los tipos</option>
@@ -1306,18 +1226,14 @@ function BibliotecaPage() {
                           />
                         </div>
                         {documentAdditionError && !pendingDocumentAddition && (
-                          <p className="text-[11px] text-danger">
-                            {documentAdditionError}
-                          </p>
+                          <p className="text-[11px] text-danger">{documentAdditionError}</p>
                         )}
                         <div className="max-h-64 overflow-auto rounded-md border border-border">
                           <table className="w-full text-left text-[12px]">
                             <thead className="sticky top-0 bg-card text-[10px] uppercase tracking-wider text-text-secondary">
                               <tr>
                                 <th className="px-3 py-2 font-medium">Tipo</th>
-                                <th className="px-3 py-2 font-medium">
-                                  Documento
-                                </th>
+                                <th className="px-3 py-2 font-medium">Documento</th>
                                 <th className="w-14 px-3 py-2">
                                   <span className="sr-only">Agregar</span>
                                 </th>
@@ -1334,9 +1250,7 @@ function BibliotecaPage() {
                                     <td className="px-3 py-2 text-[10px] uppercase text-text-secondary">
                                       {document.type}
                                     </td>
-                                    <td className="px-3 py-2 text-text-primary">
-                                      {document.name}
-                                    </td>
+                                    <td className="px-3 py-2 text-text-primary">{document.name}</td>
                                     <td className="px-3 py-2 text-right">
                                       <button
                                         type="button"
@@ -1358,10 +1272,7 @@ function BibliotecaPage() {
                                             aria-hidden="true"
                                           />
                                         ) : (
-                                          <Plus
-                                            className="h-3.5 w-3.5"
-                                            aria-hidden="true"
-                                          />
+                                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                                         )}
                                       </button>
                                     </td>
@@ -1396,8 +1307,8 @@ function BibliotecaPage() {
                             Documentos de esta instancia
                           </h4>
                           <p className="text-[11px] text-text-secondary">
-                            Árbol de pertenencia: taxonomía → modus operandi →
-                            detalles y documentos asociados.
+                            Árbol de pertenencia: taxonomía → modus operandi → detalles y documentos
+                            asociados.
                           </p>
                         </div>
                         <div className="max-h-[34rem] overflow-auto rounded-lg border border-border">
@@ -1407,16 +1318,12 @@ function BibliotecaPage() {
                             </caption>
                             <thead className="sticky top-0 z-10 bg-card text-[10px] uppercase tracking-wider text-text-secondary">
                               <tr>
-                                <th className="px-3 py-2 font-medium">
-                                  Jerarquía
-                                </th>
+                                <th className="px-3 py-2 font-medium">Jerarquía</th>
                                 <th className="px-3 py-2 font-medium">Tipo</th>
                                 <th className="px-3 py-2 font-medium">
                                   Detalle / documentos anidados
                                 </th>
-                                <th className="px-3 py-2 font-medium">
-                                  Versión
-                                </th>
+                                <th className="px-3 py-2 font-medium">Versión</th>
                                 <th className="w-14 px-3 py-2">
                                   <span className="sr-only">Acciones</span>
                                 </th>
@@ -1424,67 +1331,78 @@ function BibliotecaPage() {
                             </thead>
                             <tbody className="divide-y divide-border">
                               {instanceTaxonomiesPage.pageItems.map((taxonomy) => {
-                                  const taxonomyRelation = relationForDocument(`taxonomy:${taxonomy.id}`);
-                                  const relation = taxonomyRelation ?? { relation_id: "", asset_type: "taxonomy" as const, asset_id: taxonomy.id, asset_version: 0 };
-                                  const documentName = taxonomy.name;
-                                  const expanded = expandedTaxonomies.has(taxonomy.id);
-                                  const modusOperandiChildren = modusOperandi.filter((item) => item.taxonomy_library_id === taxonomy.id && (
-                                    relationForDocument(`modus_operandi:${item.id}`) ||
-                                    flags.some((flag) => flag.modus_operandi_library_ids.includes(item.id) && relationForDocument(`${flag.flag_type}_flag:${flag.id}`)) ||
-                                    similarCases.some((similarCase) => similarCase.modus_operandi_library_id === item.id && relationForDocument(`similar_case:${similarCase.id}`))
-                                  ));
-                                  return (
-                                    <Fragment key={relation.relation_id}>
-                                      <tr
-                                        key={relation.relation_id}
-                                        className="align-top hover:bg-surface"
-                                      >
-                                        <td className="px-3 py-2">
-                                          <div
-                                            className="flex items-center gap-1"
-                                            style={{
-                                              paddingLeft:
-                                                relation.asset_type ===
-                                                "taxonomy"
-                                                  ? 0
-                                                  : relation.asset_type ===
-                                                      "modus_operandi"
-                                                    ? 20
-                                                    : 40,
-                                            }}
+                                const taxonomyRelation = relationForDocument(
+                                  `taxonomy:${taxonomy.id}`,
+                                );
+                                const relation = taxonomyRelation ?? {
+                                  relation_id: "",
+                                  asset_type: "taxonomy" as const,
+                                  asset_id: taxonomy.id,
+                                  asset_version: 0,
+                                };
+                                const documentName = taxonomy.name;
+                                const expanded = expandedTaxonomies.has(taxonomy.id);
+                                const modusOperandiChildren = modusOperandi.filter(
+                                  (item) =>
+                                    item.taxonomy_library_id === taxonomy.id &&
+                                    (relationForDocument(`modus_operandi:${item.id}`) ||
+                                      flags.some(
+                                        (flag) =>
+                                          flag.modus_operandi_library_ids.includes(item.id) &&
+                                          relationForDocument(`${flag.flag_type}_flag:${flag.id}`),
+                                      ) ||
+                                      similarCases.some(
+                                        (similarCase) =>
+                                          similarCase.modus_operandi_library_id === item.id &&
+                                          relationForDocument(`similar_case:${similarCase.id}`),
+                                      )),
+                                );
+                                return (
+                                  <Fragment key={relation.relation_id}>
+                                    <tr
+                                      key={relation.relation_id}
+                                      className="align-top hover:bg-surface"
+                                    >
+                                      <td className="px-3 py-2">
+                                        <div
+                                          className="flex items-center gap-1"
+                                          style={{
+                                            paddingLeft:
+                                              relation.asset_type === "taxonomy"
+                                                ? 0
+                                                : relation.asset_type === "modus_operandi"
+                                                  ? 20
+                                                  : 40,
+                                          }}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              toggleExpanded(setExpandedTaxonomies, taxonomy.id)
+                                            }
+                                            aria-expanded={expanded}
+                                            aria-label={`${expanded ? "Contraer" : "Expandir"} ${documentName}`}
+                                            className="rounded p-1 hover:bg-primary-light"
                                           >
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                  toggleExpanded(
-                                                    setExpandedTaxonomies,
-                                                    taxonomy.id,
-                                                  )
-                                                }
-                                                aria-expanded={expanded}
-                                                aria-label={`${expanded ? "Contraer" : "Expandir"} ${documentName}`}
-                                                className="rounded p-1 hover:bg-primary-light"
-                                              >
-                                                <ChevronRight
-                                                  className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-90" : ""}`}
-                                                />
-                                              </button>
-                                            <span className="font-medium text-text-primary">
-                                              {documentName}
-                                            </span>
-                                          </div>
-                                        </td>
-                                        <td className="px-3 py-2 text-text-secondary">
-                                          Taxonomía
-                                        </td>
-                                        <td className="px-3 py-2 text-text-secondary">
-                                          {taxonomy.description || "Sin descripción."}
-                                        </td>
-                                        <td className="px-3 py-2 font-mono text-text-secondary">
-                                          v{relation.asset_version}
-                                        </td>
-                                        <td className="px-3 py-2 text-right">
-                                          {taxonomyRelation && <button
+                                            <ChevronRight
+                                              className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-90" : ""}`}
+                                            />
+                                          </button>
+                                          <span className="font-medium text-text-primary">
+                                            {documentName}
+                                          </span>
+                                        </div>
+                                      </td>
+                                      <td className="px-3 py-2 text-text-secondary">Taxonomía</td>
+                                      <td className="px-3 py-2 text-text-secondary">
+                                        {taxonomy.description || "Sin descripción."}
+                                      </td>
+                                      <td className="px-3 py-2 font-mono text-text-secondary">
+                                        v{relation.asset_version}
+                                      </td>
+                                      <td className="px-3 py-2 text-right">
+                                        {taxonomyRelation && (
+                                          <button
                                             type="button"
                                             aria-label={`Quitar ${documentName} de la instancia`}
                                             title="Quitar de la instancia"
@@ -1496,42 +1414,141 @@ function BibliotecaPage() {
                                             }
                                             className="rounded p-1.5 text-danger hover:bg-danger/10"
                                           >
-                                            <Trash2
-                                              className="h-3.5 w-3.5"
-                                              aria-hidden="true"
-                                            />
-                                          </button>}
-                                        </td>
-                                      </tr>
-                                      {expanded && modusOperandiChildren.map((child) => {
-                                          const childExpanded = expandedModusOperandi.has(child.id);
-                                          const childDocuments = [
-                                            ...flags.filter((item) => item.modus_operandi_library_ids.includes(child.id) && relationForDocument(`${item.flag_type}_flag:${item.id}`)).map((item) => ({ key: `${item.flag_type}_flag:${item.id}`, label: item.name, type: `${item.flag_type === "red" ? "Red" : "Yellow"} flag` })),
-                                            ...similarCases.filter((item) => item.modus_operandi_library_id === child.id && relationForDocument(`similar_case:${item.id}`)).map((item) => ({ key: `similar_case:${item.id}`, label: item.text, type: "Caso similar" })),
-                                          ];
-                                          return <Fragment key={`mo:${child.id}`}><tr className="bg-surface/50">
-                                            <td className="px-3 py-2">
-                                              <div className="flex items-center gap-1 pl-5">
-                                                <button type="button" onClick={() => toggleExpanded(setExpandedModusOperandi, child.id)} aria-expanded={childExpanded} aria-label={`${childExpanded ? "Contraer" : "Expandir"} ${child.title}`} className="rounded p-1 hover:bg-primary-light"><ChevronRight className={`h-3.5 w-3.5 text-text-secondary transition-transform ${childExpanded ? "rotate-90" : ""}`} /></button>
-                                                <span className="font-medium text-text-primary">
-                                                  {child.title}
-                                                </span>
-                                              </div>
-                                            </td>
-                                            <td className="px-3 py-2 text-text-secondary">
-                                              Modus operandi
-                                            </td>
-                                            <td className="px-3 py-2 text-text-secondary">
-                                              {child.narrative}
-                                            </td>
-                                            <td className="px-3 py-2 text-text-secondary">Abre para ver detalles y documentos.</td>
-                                            <td className="px-3 py-2 text-right">{relationForDocument(`modus_operandi:${child.id}`) && <button type="button" aria-label={`Quitar ${child.title} de la instancia`} title="Quitar de la instancia" onClick={() => removeVectorStoreDocument(selectedVectorStore.id, relationForDocument(`modus_operandi:${child.id}`)!.relation_id)} className="rounded p-1.5 text-danger hover:bg-danger/10"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button>}</td>
-                                          </tr>{childExpanded && <tr className="bg-surface/50"><td colSpan={5} className="px-10 py-3"><p className="mb-2 text-[11px] font-medium text-text-primary">Detalles del modus operandi</p><p className="mb-3 text-text-secondary">{child.narrative || "Sin descripción."}</p><div className="flex flex-wrap gap-2">{childDocuments.length ? childDocuments.map((item) => <span key={item.key} className="rounded-full border border-border bg-card px-2 py-1 text-[11px] text-text-secondary"><span className="mr-1 uppercase text-[9px]">{item.type}</span>{item.label}</span>) : <span className="text-[11px] text-text-secondary">Sin red flags, yellow flags ni casos similares incluidos.</span>}</div></td></tr>}</Fragment>;
-                                        })}
-                                    </Fragment>
-                                  );
-                                },
-                              )}
+                                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                          </button>
+                                        )}
+                                      </td>
+                                    </tr>
+                                    {expanded &&
+                                      modusOperandiChildren.map((child) => {
+                                        const childExpanded = expandedModusOperandi.has(child.id);
+                                        const childDocuments = [
+                                          ...flags
+                                            .filter(
+                                              (item) =>
+                                                item.modus_operandi_library_ids.includes(
+                                                  child.id,
+                                                ) &&
+                                                relationForDocument(
+                                                  `${item.flag_type}_flag:${item.id}`,
+                                                ),
+                                            )
+                                            .map((item) => ({
+                                              key: `${item.flag_type}_flag:${item.id}`,
+                                              label: item.name,
+                                              type: `${item.flag_type === "red" ? "Red" : "Yellow"} flag`,
+                                            })),
+                                          ...similarCases
+                                            .filter(
+                                              (item) =>
+                                                item.modus_operandi_library_id === child.id &&
+                                                relationForDocument(`similar_case:${item.id}`),
+                                            )
+                                            .map((item) => ({
+                                              key: `similar_case:${item.id}`,
+                                              label: item.text,
+                                              type: "Caso similar",
+                                            })),
+                                        ];
+                                        return (
+                                          <Fragment key={`mo:${child.id}`}>
+                                            <tr className="bg-surface/50">
+                                              <td className="px-3 py-2">
+                                                <div className="flex items-center gap-1 pl-5">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      toggleExpanded(
+                                                        setExpandedModusOperandi,
+                                                        child.id,
+                                                      )
+                                                    }
+                                                    aria-expanded={childExpanded}
+                                                    aria-label={`${childExpanded ? "Contraer" : "Expandir"} ${child.title}`}
+                                                    className="rounded p-1 hover:bg-primary-light"
+                                                  >
+                                                    <ChevronRight
+                                                      className={`h-3.5 w-3.5 text-text-secondary transition-transform ${childExpanded ? "rotate-90" : ""}`}
+                                                    />
+                                                  </button>
+                                                  <span className="font-medium text-text-primary">
+                                                    {child.title}
+                                                  </span>
+                                                </div>
+                                              </td>
+                                              <td className="px-3 py-2 text-text-secondary">
+                                                Modus operandi
+                                              </td>
+                                              <td className="px-3 py-2 text-text-secondary">
+                                                {child.narrative}
+                                              </td>
+                                              <td className="px-3 py-2 text-text-secondary">
+                                                Abre para ver detalles y documentos.
+                                              </td>
+                                              <td className="px-3 py-2 text-right">
+                                                {relationForDocument(
+                                                  `modus_operandi:${child.id}`,
+                                                ) && (
+                                                  <button
+                                                    type="button"
+                                                    aria-label={`Quitar ${child.title} de la instancia`}
+                                                    title="Quitar de la instancia"
+                                                    onClick={() =>
+                                                      removeVectorStoreDocument(
+                                                        selectedVectorStore.id,
+                                                        relationForDocument(
+                                                          `modus_operandi:${child.id}`,
+                                                        )!.relation_id,
+                                                      )
+                                                    }
+                                                    className="rounded p-1.5 text-danger hover:bg-danger/10"
+                                                  >
+                                                    <Trash2
+                                                      className="h-3.5 w-3.5"
+                                                      aria-hidden="true"
+                                                    />
+                                                  </button>
+                                                )}
+                                              </td>
+                                            </tr>
+                                            {childExpanded && (
+                                              <tr className="bg-surface/50">
+                                                <td colSpan={5} className="px-10 py-3">
+                                                  <p className="mb-2 text-[11px] font-medium text-text-primary">
+                                                    Detalles del modus operandi
+                                                  </p>
+                                                  <p className="mb-3 text-text-secondary">
+                                                    {child.narrative || "Sin descripción."}
+                                                  </p>
+                                                  <div className="flex flex-wrap gap-2">
+                                                    {childDocuments.length ? (
+                                                      childDocuments.map((item) => (
+                                                        <span
+                                                          key={item.key}
+                                                          className="rounded-full border border-border bg-card px-2 py-1 text-[11px] text-text-secondary"
+                                                        >
+                                                          <span className="mr-1 uppercase text-[9px]">
+                                                            {item.type}
+                                                          </span>
+                                                          {item.label}
+                                                        </span>
+                                                      ))
+                                                    ) : (
+                                                      <span className="text-[11px] text-text-secondary">
+                                                        Sin red flags, yellow flags ni casos
+                                                        similares incluidos.
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                </td>
+                                              </tr>
+                                            )}
+                                          </Fragment>
+                                        );
+                                      })}
+                                  </Fragment>
+                                );
+                              })}
                               {vectorStoreRelations.length === 0 && (
                                 <tr>
                                   <td
@@ -1589,6 +1606,7 @@ function BibliotecaPage() {
                     key: "name",
                     label: "Nombre",
                     minWidth: 160,
+                    maxWidth: 240,
                     sortValue: (t) => t.name,
                     searchValue: (t) => t.name,
                     render: (t) => (
@@ -1601,6 +1619,7 @@ function BibliotecaPage() {
                     key: "description",
                     label: "Descripción",
                     minWidth: 220,
+                    maxWidth: 360,
                     searchValue: (t) => t.description,
                     render: (t) => (
                       <TruncText maxWidth={360} className="text-text-secondary">
@@ -1685,6 +1704,7 @@ function BibliotecaPage() {
                     key: "title",
                     label: "Nombre",
                     minWidth: 160,
+                    maxWidth: 220,
                     sortValue: (m) => m.title,
                     searchValue: (m) => m.title,
                     render: (m) => (
@@ -1697,6 +1717,7 @@ function BibliotecaPage() {
                     key: "narrative",
                     label: "Descripción",
                     minWidth: 220,
+                    maxWidth: 280,
                     searchValue: (m) => m.narrative,
                     render: (m) => (
                       <TruncText maxWidth={320} className="text-text-secondary">
@@ -1708,6 +1729,7 @@ function BibliotecaPage() {
                     key: "taxonomy",
                     label: "Taxonomía",
                     minWidth: 150,
+                    maxWidth: 160,
                     sortValue: (m) =>
                       taxonomies.find((t) => t.id === m.taxonomy_library_id)?.name ?? "",
                     searchValue: (m) =>
@@ -1725,6 +1747,7 @@ function BibliotecaPage() {
                     key: "playbook",
                     label: "Playbook",
                     minWidth: 180,
+                    maxWidth: 240,
                     render: (m) =>
                       m.playbook ? (
                         <PlaybookPath path={apiPlaybookPath(m.playbook)} />
@@ -1815,6 +1838,7 @@ function BibliotecaPage() {
                     key: "name",
                     label: "Nombre",
                     minWidth: 200,
+                    maxWidth: 240,
                     sortValue: (f) => f.name,
                     searchValue: (f) => f.name,
                     render: (f) => (
@@ -1834,6 +1858,7 @@ function BibliotecaPage() {
                     key: "description",
                     label: "Descripción",
                     minWidth: 220,
+                    maxWidth: 320,
                     searchValue: (f) => f.description,
                     render: (f) => (
                       <TruncText maxWidth={320} className="text-text-secondary">
@@ -1845,6 +1870,7 @@ function BibliotecaPage() {
                     key: "modus_operandi",
                     label: "Modus operandi asociados",
                     minWidth: 200,
+                    maxWidth: 320,
                     searchValue: (f) =>
                       f.modus_operandi_library_ids
                         .map((mid) => modusOperandi.find((m) => m.id === mid)?.title ?? "")
@@ -1854,7 +1880,10 @@ function BibliotecaPage() {
                         (mid) => modusOperandi.find((m) => m.id === mid)?.title ?? "MO eliminado",
                       );
                       return (
-                        <div className="flex gap-1 max-w-[320px] overflow-hidden" title={titles.join(", ")}>
+                        <div
+                          className="flex max-w-[320px] flex-wrap gap-1"
+                          title={titles.join(", ")}
+                        >
                           {titles.slice(0, 2).map((title, i) => (
                             <span
                               key={`${title}-${i}`}
@@ -1948,6 +1977,7 @@ function BibliotecaPage() {
                     key: "text",
                     label: "Caso",
                     minWidth: 260,
+                    maxWidth: 420,
                     sortValue: (c) => c.text,
                     searchValue: (c) => c.text,
                     render: (c) => (
@@ -1960,6 +1990,7 @@ function BibliotecaPage() {
                     key: "modus_operandi",
                     label: "Modus operandi",
                     minWidth: 160,
+                    maxWidth: 240,
                     sortValue: (c) =>
                       modusOperandi.find((m) => m.id === c.modus_operandi_library_id)?.title ?? "",
                     searchValue: (c) =>
@@ -1975,6 +2006,7 @@ function BibliotecaPage() {
                     key: "taxonomy",
                     label: "Taxonomía",
                     minWidth: 150,
+                    maxWidth: 180,
                     sortValue: (c) =>
                       taxonomies.find((t) => t.id === c.taxonomy_library_id)?.name ?? "",
                     render: (c) => (
@@ -2071,48 +2103,42 @@ function BibliotecaPage() {
             }
           >
             <div className="space-y-4">
-                <Field label="Nombre" error={fieldErrorFor(saveTaxMutation.error, "name", "code")}>
-                  <input
-                    value={editingTax.name ?? ""}
-                    onChange={(e) =>
-                      setEditingTax({ ...editingTax, name: e.target.value })
-                    }
-                    className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
-                    placeholder="Fraude con tarjeta"
-                  />
-                </Field>
-                <Field label="Descripción">
-                  <textarea
-                    value={editingTax.description ?? ""}
-                    onChange={(e) =>
-                      setEditingTax({
-                        ...editingTax,
-                        description: e.target.value,
-                      })
-                    }
-                    rows={3}
-                    className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
-                  />
-                </Field>
-                <Field label="Variables">
-                  <VariablePicker
-                    value={editingTax.variables ?? []}
-                    onChange={(variables) =>
-                      setEditingTax({ ...editingTax, variables })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="Ejemplos (opcional)"
-                  hint="Presiona Enter o coma para agregar cada uno."
-                >
-                  <TagInput
-                    value={editingTax.examples ?? []}
-                    onChange={(examples) =>
-                      setEditingTax({ ...editingTax, examples })
-                    }
-                  />
-                </Field>
+              <Field label="Nombre" error={fieldErrorFor(saveTaxMutation.error, "name", "code")}>
+                <input
+                  value={editingTax.name ?? ""}
+                  onChange={(e) => setEditingTax({ ...editingTax, name: e.target.value })}
+                  className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
+                  placeholder="Fraude con tarjeta"
+                />
+              </Field>
+              <Field label="Descripción">
+                <textarea
+                  value={editingTax.description ?? ""}
+                  onChange={(e) =>
+                    setEditingTax({
+                      ...editingTax,
+                      description: e.target.value,
+                    })
+                  }
+                  rows={3}
+                  className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
+                />
+              </Field>
+              <Field label="Variables">
+                <VariablePicker
+                  value={editingTax.variables ?? []}
+                  onChange={(variables) => setEditingTax({ ...editingTax, variables })}
+                />
+              </Field>
+              <Field
+                label="Ejemplos (opcional)"
+                hint="Presiona Enter o coma para agregar cada uno."
+              >
+                <TagInput
+                  value={editingTax.examples ?? []}
+                  onChange={(examples) => setEditingTax({ ...editingTax, examples })}
+                />
+              </Field>
             </div>
           </SideDrawer>
         )}
@@ -2156,68 +2182,63 @@ function BibliotecaPage() {
             }
           >
             <div className="space-y-4">
-                <Field
-                  label="Nombre del caso"
-                  hint="Este nombre se utiliza para encontrar el modus operandi en las búsquedas."
+              <Field
+                label="Nombre del caso"
+                hint="Este nombre se utiliza para encontrar el modus operandi en las búsquedas."
                 error={fieldErrorFor(saveMOMutation.error, "title")}
+              >
+                <input
+                  value={editingMO.title ?? ""}
+                  onChange={(e) => setEditingMO({ ...editingMO, title: e.target.value })}
+                  className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
+                />
+              </Field>
+              <Field
+                label="Descripción del caso"
+                hint="Esta descripción se utiliza como contenido de búsqueda del activo."
+              >
+                <textarea
+                  value={editingMO.narrative ?? ""}
+                  onChange={(e) => setEditingMO({ ...editingMO, narrative: e.target.value })}
+                  rows={4}
+                  className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
+                />
+              </Field>
+              <Field label="Taxonomía">
+                <select
+                  value={editingMO.taxonomy_library_id ?? ""}
+                  onChange={(e) =>
+                    setEditingMO({
+                      ...editingMO,
+                      taxonomy_library_id: e.target.value,
+                    })
+                  }
+                  disabled={!!editingMO.id}
+                  className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
                 >
-                  <input
-                    value={editingMO.title ?? ""}
-                    onChange={(e) =>
-                      setEditingMO({ ...editingMO, title: e.target.value })
-                    }
-                    className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
-                  />
-                </Field>
-                <Field
-                  label="Descripción del caso"
-                  hint="Esta descripción se utiliza como contenido de búsqueda del activo."
-                >
-                  <textarea
-                    value={editingMO.narrative ?? ""}
-                    onChange={(e) =>
-                      setEditingMO({ ...editingMO, narrative: e.target.value })
-                    }
-                    rows={4}
-                    className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
-                  />
-                </Field>
-                <Field label="Taxonomía">
-                  <select
-                    value={editingMO.taxonomy_library_id ?? ""}
-                    onChange={(e) =>
-                      setEditingMO({
-                        ...editingMO,
-                        taxonomy_library_id: e.target.value,
-                      })
-                    }
-                    disabled={!!editingMO.id}
-                    className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
-                  >
-                    <option value="" disabled>
-                      Selecciona una taxonomía
+                  <option value="" disabled>
+                    Selecciona una taxonomía
+                  </option>
+                  {taxonomies.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
                     </option>
-                    {taxonomies.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                  {editingMO.id && (
-                    <p className="mt-1 text-[11px] text-text-secondary">
-                      La taxonomía padre es inmutable; crea una copia para
-                      cambiarla.
-                    </p>
-                  )}
-                </Field>
-                <Field label="Variables evolucionadas">
-                  <VariablePicker
-                    value={editingMO.evolved_variables ?? []}
-                    onChange={(evolved_variables) =>
-                      setEditingMO({ ...editingMO, evolved_variables })
-                    }
-                  />
-                </Field>
+                  ))}
+                </select>
+                {editingMO.id && (
+                  <p className="mt-1 text-[11px] text-text-secondary">
+                    La taxonomía padre es inmutable; crea una copia para cambiarla.
+                  </p>
+                )}
+              </Field>
+              <Field label="Variables evolucionadas">
+                <VariablePicker
+                  value={editingMO.evolved_variables ?? []}
+                  onChange={(evolved_variables) =>
+                    setEditingMO({ ...editingMO, evolved_variables })
+                  }
+                />
+              </Field>
             </div>
           </SideDrawer>
         )}
@@ -2248,99 +2269,95 @@ function BibliotecaPage() {
             }
           >
             <div className="space-y-4">
-                <Field label="Tipo">
-                  <div className="flex items-center gap-1 rounded-lg border border-border p-1 w-fit">
-                    {(["red", "yellow"] as FlagTypeValue[]).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() =>
-                          setEditingFlag({ ...editingFlag, flag_type: t })
-                        }
-                        className={`px-3 py-1.5 rounded-md text-[12px] font-medium transition-colors ${editingFlag.flag_type === t ? FLAG_TYPE_STYLES[t] + " border" : "text-text-secondary hover:text-text-primary"}`}
-                      >
-                        {FLAG_TYPE_LABELS[t]}
-                      </button>
-                    ))}
-                  </div>
-                </Field>
-                <Field
-                  label="Nombre"
-                  hint="El nombre se usa para buscar esta flag en la base de conocimiento."
+              <Field label="Tipo">
+                <div className="flex items-center gap-1 rounded-lg border border-border p-1 w-fit">
+                  {(["red", "yellow"] as FlagTypeValue[]).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setEditingFlag({ ...editingFlag, flag_type: t })}
+                      className={`px-3 py-1.5 rounded-md text-[12px] font-medium transition-colors ${editingFlag.flag_type === t ? FLAG_TYPE_STYLES[t] + " border" : "text-text-secondary hover:text-text-primary"}`}
+                    >
+                      {FLAG_TYPE_LABELS[t]}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+              <Field
+                label="Nombre"
+                hint="El nombre se usa para buscar esta flag en la base de conocimiento."
                 error={fieldErrorFor(saveFlagMutation.error, "name")}
-                >
-                  <input
-                    value={editingFlag.name ?? ""}
-                    onChange={(e) =>
-                      setEditingFlag({ ...editingFlag, name: e.target.value })
-                    }
-                    className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
-                  />
-                </Field>
-                <Field
-                  label="Descripción del comportamiento"
-                  hint="La descripción se utiliza para búsquedas por texto y semánticas."
-                >
-                  <textarea
-                    value={editingFlag.description ?? ""}
-                    onChange={(e) =>
-                      setEditingFlag({
-                        ...editingFlag,
-                        description: e.target.value,
-                      })
-                    }
-                    rows={3}
-                    className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
-                  />
-                </Field>
-                <Field label="Variables evolucionadas">
-                  <VariablePicker
-                    value={editingFlag.evolved_variables ?? []}
-                    onChange={(evolved_variables) =>
-                      setEditingFlag({ ...editingFlag, evolved_variables })
-                    }
-                  />
-                </Field>
-                <Field label="Modus operandi asociados">
-                  {editingFlag.id && (
-                    <p className="mb-1 text-[11px] text-text-secondary">
-                      Las asociaciones son inmutables para preservar las
-                      instancias; crea una copia para variarlas.
+              >
+                <input
+                  value={editingFlag.name ?? ""}
+                  onChange={(e) => setEditingFlag({ ...editingFlag, name: e.target.value })}
+                  className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
+                />
+              </Field>
+              <Field
+                label="Descripción del comportamiento"
+                hint="La descripción se utiliza para búsquedas por texto y semánticas."
+              >
+                <textarea
+                  value={editingFlag.description ?? ""}
+                  onChange={(e) =>
+                    setEditingFlag({
+                      ...editingFlag,
+                      description: e.target.value,
+                    })
+                  }
+                  rows={3}
+                  className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
+                />
+              </Field>
+              <Field label="Variables evolucionadas">
+                <VariablePicker
+                  value={editingFlag.evolved_variables ?? []}
+                  onChange={(evolved_variables) =>
+                    setEditingFlag({ ...editingFlag, evolved_variables })
+                  }
+                />
+              </Field>
+              <Field label="Modus operandi asociados">
+                {editingFlag.id && (
+                  <p className="mb-1 text-[11px] text-text-secondary">
+                    Las asociaciones son inmutables para preservar las instancias; crea una copia
+                    para variarlas.
+                  </p>
+                )}
+                <div className="max-h-40 overflow-y-auto rounded-md border border-border divide-y divide-border">
+                  {modusOperandi.length === 0 && (
+                    <p className="px-3 py-4 text-[12px] text-text-secondary text-center">
+                      Sin modus operandi disponibles.
                     </p>
                   )}
-                  <div className="max-h-40 overflow-y-auto rounded-md border border-border divide-y divide-border">
-                    {modusOperandi.length === 0 && (
-                      <p className="px-3 py-4 text-[12px] text-text-secondary text-center">
-                        Sin modus operandi disponibles.
-                      </p>
-                    )}
-                    {modusOperandi.map((m) => {
-                      const ids = editingFlag.modus_operandi_library_ids ?? [];
-                      const checked = ids.includes(m.id);
-                      return (
-                        <label
-                          key={m.id}
-                          className="flex items-center gap-2 px-3 py-2 text-[13px] text-text-primary cursor-pointer hover:bg-surface"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={!!editingFlag.id}
-                            onChange={() =>
-                              setEditingFlag({
-                                ...editingFlag,
-                                modus_operandi_library_ids: checked
-                                  ? ids.filter((id) => id !== m.id)
-                                  : [...ids, m.id],
-                              })
-                            }
-                          />
-                          {m.title}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </Field>
+                  {modusOperandi.map((m) => {
+                    const ids = editingFlag.modus_operandi_library_ids ?? [];
+                    const checked = ids.includes(m.id);
+                    return (
+                      <label
+                        key={m.id}
+                        className="flex items-center gap-2 px-3 py-2 text-[13px] text-text-primary cursor-pointer hover:bg-surface"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={!!editingFlag.id}
+                          onChange={() =>
+                            setEditingFlag({
+                              ...editingFlag,
+                              modus_operandi_library_ids: checked
+                                ? ids.filter((id) => id !== m.id)
+                                : [...ids, m.id],
+                            })
+                          }
+                        />
+                        {m.title}
+                      </label>
+                    );
+                  })}
+                </div>
+              </Field>
             </div>
           </SideDrawer>
         )}
@@ -2370,72 +2387,66 @@ function BibliotecaPage() {
             }
           >
             <div className="space-y-4">
-                <Field label="Taxonomía">
-                  <select
-                    value={editingCase.taxonomy_library_id ?? ""}
-                    onChange={(e) => {
-                      const taxonomy_library_id = e.target.value;
-                      const firstMO =
-                        modusOperandiForTaxonomy(taxonomy_library_id)[0];
-                      setEditingCase({
-                        ...editingCase,
-                        taxonomy_library_id,
-                        modus_operandi_library_id: firstMO?.id ?? "",
-                      });
-                    }}
-                    disabled={!!editingCase.id}
-                    className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
-                  >
-                    {taxonomies.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Modus operandi">
-                  <select
-                    value={editingCase.modus_operandi_library_id ?? ""}
-                    onChange={(e) =>
-                      setEditingCase({
-                        ...editingCase,
-                        modus_operandi_library_id: e.target.value,
-                      })
-                    }
-                    disabled={!!editingCase.id}
-                    className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
-                  >
-                    <option value="" disabled>
-                      Selecciona un modus operandi
-                    </option>
-                    {modusOperandiForTaxonomy(
-                      editingCase.taxonomy_library_id,
-                    ).map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.title}
-                      </option>
-                    ))}
-                  </select>
-                  {editingCase.id && (
-                    <p className="mt-1 text-[11px] text-text-secondary">
-                      Los padres del caso son inmutables; crea una copia para
-                      cambiar la relación.
-                    </p>
-                  )}
-                </Field>
-                <Field
-                  label="Descripción del caso"
-                  hint="Este texto es el nombre y contenido con el que se buscará el caso similar."
+              <Field label="Taxonomía">
+                <select
+                  value={editingCase.taxonomy_library_id ?? ""}
+                  onChange={(e) => {
+                    const taxonomy_library_id = e.target.value;
+                    const firstMO = modusOperandiForTaxonomy(taxonomy_library_id)[0];
+                    setEditingCase({
+                      ...editingCase,
+                      taxonomy_library_id,
+                      modus_operandi_library_id: firstMO?.id ?? "",
+                    });
+                  }}
+                  disabled={!!editingCase.id}
+                  className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
                 >
-                  <textarea
-                    value={editingCase.text ?? ""}
-                    onChange={(e) =>
-                      setEditingCase({ ...editingCase, text: e.target.value })
-                    }
-                    rows={4}
-                    className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
-                  />
-                </Field>
+                  {taxonomies.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Modus operandi">
+                <select
+                  value={editingCase.modus_operandi_library_id ?? ""}
+                  onChange={(e) =>
+                    setEditingCase({
+                      ...editingCase,
+                      modus_operandi_library_id: e.target.value,
+                    })
+                  }
+                  disabled={!!editingCase.id}
+                  className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background"
+                >
+                  <option value="" disabled>
+                    Selecciona un modus operandi
+                  </option>
+                  {modusOperandiForTaxonomy(editingCase.taxonomy_library_id).map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.title}
+                    </option>
+                  ))}
+                </select>
+                {editingCase.id && (
+                  <p className="mt-1 text-[11px] text-text-secondary">
+                    Los padres del caso son inmutables; crea una copia para cambiar la relación.
+                  </p>
+                )}
+              </Field>
+              <Field
+                label="Descripción del caso"
+                hint="Este texto es el nombre y contenido con el que se buscará el caso similar."
+              >
+                <textarea
+                  value={editingCase.text ?? ""}
+                  onChange={(e) => setEditingCase({ ...editingCase, text: e.target.value })}
+                  rows={4}
+                  className="w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary resize-none"
+                />
+              </Field>
             </div>
           </SideDrawer>
         )}
@@ -2446,9 +2457,7 @@ function BibliotecaPage() {
           itemName={`segmento "${deletingChannel?.name ?? ""}"`}
           consequence="Su código interno es la llave de segments[code]; las configuraciones que lo usan quedan con un segmento huérfano."
           pending={deleteChannelMutation.isPending}
-          onConfirm={() =>
-            deletingChannel && deleteChannelMutation.mutate(deletingChannel.id)
-          }
+          onConfirm={() => deletingChannel && deleteChannelMutation.mutate(deletingChannel.id)}
         />
         <ConfirmDeleteDialog
           open={!!deletingTax}
@@ -2456,9 +2465,7 @@ function BibliotecaPage() {
           itemName={`taxonomía "${deletingTax?.name ?? ""}"`}
           consequence="Los modus operandi que la referencian por taxonomy_id quedan colgando."
           pending={deleteTaxMutation.isPending}
-          onConfirm={() =>
-            deletingTax && deleteTaxMutation.mutate(deletingTax.id)
-          }
+          onConfirm={() => deletingTax && deleteTaxMutation.mutate(deletingTax.id)}
         />
         <ConfirmDeleteDialog
           open={!!deletingMO}
@@ -2474,9 +2481,7 @@ function BibliotecaPage() {
           itemName={`flag "${deletingFlag?.name ?? ""}"`}
           consequence="Se eliminará de la biblioteca global de forma permanente."
           pending={deleteFlagMutation.isPending}
-          onConfirm={() =>
-            deletingFlag && deleteFlagMutation.mutate(deletingFlag.id)
-          }
+          onConfirm={() => deletingFlag && deleteFlagMutation.mutate(deletingFlag.id)}
         />
         <ConfirmDeleteDialog
           open={!!deletingCase}
@@ -2484,9 +2489,7 @@ function BibliotecaPage() {
           itemName="caso similar"
           consequence="Se eliminará de la biblioteca global de forma permanente."
           pending={deleteCaseMutation.isPending}
-          onConfirm={() =>
-            deletingCase && deleteCaseMutation.mutate(deletingCase.id)
-          }
+          onConfirm={() => deletingCase && deleteCaseMutation.mutate(deletingCase.id)}
         />
       </div>
     </DashboardLayout>
@@ -2506,8 +2509,7 @@ function EventCatalogSection({ category }: { category: TagCategory }) {
     queryFn: () => listTags({ data: { category, activeOnly: false } }),
   });
   const tags = tagsQuery.data ?? [];
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["tags", category] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["tags", category] });
 
   const [newValue, setNewValue] = useState("");
   const [showForm, setShowForm] = useState(false);

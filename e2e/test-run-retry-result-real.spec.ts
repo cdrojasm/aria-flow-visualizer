@@ -22,6 +22,7 @@ const channelManagerPassword = process.env.E2E_CHANNEL_MANAGER_PASSWORD;
 const workflowTimeoutMs = Number(process.env.E2E_WORKFLOW_TIMEOUT ?? "540") * 1000;
 // Above the API's default TEST_RUN_MAX_UNSAMPLED_ROWS (1000).
 const BIG_DATASET_ROWS = 1_005;
+const LONG_VALUE = `e2e-long-${"x".repeat(520)}`;
 const FIXTURE = resolve(process.cwd(), "e2e/fixtures/muestra_total_aria_head5.csv");
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -50,7 +51,14 @@ function bigDataset(): Buffer {
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .filter((line) => line.trim());
-  const body = Array.from({ length: BIG_DATASET_ROWS }, (_, i) => rows[i % rows.length]);
+  const columns = header.split(",");
+  const longValueIndex = columns.indexOf("deviceid");
+  const firstRow = rows[0].split(",");
+  firstRow[longValueIndex] = LONG_VALUE;
+  const longValueRow = firstRow.join(",");
+  const body = Array.from({ length: BIG_DATASET_ROWS }, (_, i) =>
+    i === 0 ? longValueRow : rows[i % rows.length],
+  );
   return Buffer.from(`${header}\n${body.join("\n")}\n`, "utf8");
 }
 
@@ -198,4 +206,23 @@ test("el run muestreado termina COMPLETED, muestra su resultado y «Repetir» re
   await expect(page.getByTestId("test-run-result")).toHaveText(
     `${finished.result} · ${finished.failed}/1 fallidos`,
   );
+  const detailTabs = page.getByRole("tablist");
+  await expect(detailTabs.getByRole("tab", { name: "Avance de casos" })).toBeVisible();
+  const hasClassificationMetrics = Boolean(
+    finished.analyst_agreement_metrics || finished.ground_truth_metrics,
+  );
+  const classificationTab = detailTabs.getByRole("tab", { name: "Resultados de clasificación" });
+  await expect(classificationTab).toHaveCount(hasClassificationMetrics ? 1 : 0);
+  if (hasClassificationMetrics) {
+    await classificationTab.click();
+    await expect(page.getByRole("tabpanel", { name: "Resultados de clasificación" })).toBeVisible();
+  }
+  await detailTabs.getByRole("tab", { name: "Avance de casos" }).click();
+  const cases = page.getByRole("tabpanel", { name: "Avance de casos" }).getByRole("table");
+  const firstCase = cases.getByRole("row").nth(1);
+  await expect(firstCase).toBeVisible();
+  await firstCase.click();
+  await page.getByRole("tab", { name: "JSON completo" }).click();
+  await expect(page.getByTitle(LONG_VALUE)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar valor completo" })).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { Switch } from "@/components/ui/switch";
 import { type AdversarialConfig } from "@/data/configs";
@@ -27,12 +27,14 @@ export function SegmentAdversarialSection({
   extraVariables,
   disabled,
   showMaxThoughtIterations,
+  modelControls,
 }: {
   value: AdversarialConfig & { maxThoughtIterations?: number };
   onChange: (value: AdversarialConfig & { maxThoughtIterations?: number }) => void;
   extraVariables: string[];
   disabled?: boolean;
   showMaxThoughtIterations?: boolean;
+  modelControls?: ReactNode;
 }) {
   const promptRef = useRef<PromptEditorHandle>(null);
   const { variables } = useVariableCatalog();
@@ -56,6 +58,7 @@ export function SegmentAdversarialSection({
           </p>
         </div>
         <div className="p-6 space-y-5">
+          {modelControls}
           <Field label="Prompt">
             <MagicPromptButton
               step="Revisión adversarial"

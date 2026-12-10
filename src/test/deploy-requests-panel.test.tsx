@@ -59,6 +59,7 @@ function renderPanel(onApprove = vi.fn()) {
       isStale={() => false}
       approving={false}
       onApprove={onApprove}
+      canViewDetails
     />,
   );
   return onApprove;
@@ -97,6 +98,41 @@ describe("DeployRequestsPanel", () => {
     expect(onApprove).toHaveBeenCalledWith("c");
     fireEvent.click(screen.getByRole("button", { name: /Contraer/ }));
     expect(screen.queryByTestId("deploy-request-row")).toBeNull();
+  });
+
+  it("opens a deploy detail with version, segments, author, reason and active comparison", async () => {
+    const request = make("detail", {
+      title: "Actualiza detector",
+      target_version: 4,
+      current_configuration_id: "cfg-live",
+      current_version: 3,
+      message: "Se validó el detector para tarjetas.",
+      requested_by: "Carla",
+      changes: [
+        { path: "segments.tarjetas.agent.detector.prompt", previous: "Antes", proposed: "Ahora" },
+      ],
+    });
+    render(
+      <DeployRequestsPanel
+        requests={[request]}
+        isLoading={false}
+        isError={false}
+        error={null}
+        isStale={() => false}
+        approving={false}
+        onApprove={vi.fn()}
+        canViewDetails
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ver detalle" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("cfg:v4")).toBeInTheDocument();
+    expect(within(dialog).getByText("tarjetas")).toBeInTheDocument();
+    expect(within(dialog).getByText("Carla")).toBeInTheDocument();
+    expect(within(dialog).getByText("Se validó el detector para tarjetas.")).toBeInTheDocument();
+    expect(within(dialog).getByText("cfg-live:v3")).toBeInTheDocument();
+    expect(within(dialog).getByText("Antes")).toBeInTheDocument();
+    expect(within(dialog).getByText("Ahora")).toBeInTheDocument();
   });
 });
 

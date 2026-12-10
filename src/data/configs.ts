@@ -611,7 +611,7 @@ export type SamplingIntervalUnit = "minutes" | "hours" | "days";
 export type TestCleanupPolicy = "manual" | "oldest" | "failed-first";
 export type ListMembershipMode = "belongs" | "not_belongs";
 // Picks from the resolution-method catalog (see
-// ResolutionMethodCatalogManager) - resolutionTag stays denormalized
+// ResolutionMethodsPanel) - resolutionTag stays denormalized
 // alongside the picked entry's id.
 export type ShortageBehavior = { resolutionTag: ResolutionTag; resolutionMethodId?: string | null };
 export type AnalystCapacity = {

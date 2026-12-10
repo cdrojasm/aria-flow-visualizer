@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { type ClassificationConfig } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
@@ -7,6 +7,7 @@ import { Field, VariablePicker } from "./shared/FormControls";
 import { MagicPromptButton, enabledToolNames } from "./shared/MagicPromptButton";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
+import { OutputLabelsInput } from "./shared/OutputLabelsInput";
 
 /* ─── Classification agent (Phase 4) ────────────────────
    Which tools (vector-store retrieval + built-ins) the classification
@@ -18,6 +19,7 @@ export function SegmentClassificationSection({
   onChange,
   extraVariables,
   disabled,
+  modelControls,
 }: {
   value: ClassificationConfig;
   onChange: (value: ClassificationConfig) => void;
@@ -25,6 +27,7 @@ export function SegmentClassificationSection({
   // (Perfilamiento tab) - citable here too, see SegmentAgentSection.tsx.
   extraVariables: string[];
   disabled?: boolean;
+  modelControls?: ReactNode;
 }) {
   const promptRef = useRef<PromptEditorHandle>(null);
   const { variables } = useVariableCatalog();
@@ -49,6 +52,7 @@ export function SegmentClassificationSection({
           </p>
         </div>
         <div className="p-6">
+          {modelControls}
           <Field label="Prompt">
             <MagicPromptButton
               step="Clasificación de la alerta"
@@ -102,20 +106,11 @@ export function SegmentClassificationSection({
               label="Etiquetas de salida"
               hint="Valores válidos que debe devolver el prompt, separados por coma."
             >
-              <input
-                value={value.outputLabels.join(", ")}
+              <OutputLabelsInput
+                labels={value.outputLabels}
                 disabled={disabled}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    outputLabels: e.target.value
-                      .split(",")
-                      .map((label) => label.trim())
-                      .filter(Boolean),
-                  })
-                }
+                onChange={(outputLabels) => onChange({ ...value, outputLabels })}
                 placeholder="risk, risk-suspected, no-risk"
-                className="w-full h-9 rounded-md border border-border px-3 text-[13px]"
               />
               {value.outputLabels.length === 0 && (
                 <p className="mt-2 text-[12px] text-danger">

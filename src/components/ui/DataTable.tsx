@@ -23,6 +23,8 @@ export type DataTableColumn<T> = {
   // Minimum column width in px; the table scrolls horizontally inside its own
   // container instead of squeezing columns below this.
   minWidth?: number;
+  // Optional hard width ceiling for catalogs with descriptive columns.
+  maxWidth?: number;
   align?: "right";
   render: (row: T) => ReactNode;
   // Present => the header is clickable and sorts by this value.
@@ -177,8 +179,19 @@ function applyColumnOrder<C extends { key: string }>(columns: C[], order: string
   return [...columns].sort((a, b) => rank(a.key) - rank(b.key));
 }
 
-function widthStyle(width: number | undefined, minWidth: number | undefined) {
-  return width ? { minWidth: width, width, maxWidth: width } : { minWidth };
+function widthStyle(
+  width: number | undefined,
+  minWidth: number | undefined,
+  maxWidth: number | undefined,
+) {
+  const boundedWidth = width
+    ? Math.min(Math.max(width, minWidth ?? MIN_COLUMN_WIDTH), maxWidth ?? Number.POSITIVE_INFINITY)
+    : maxWidth;
+  return {
+    minWidth: minWidth ?? (width ? MIN_COLUMN_WIDTH : undefined),
+    width: boundedWidth,
+    maxWidth,
+  };
 }
 
 const HEAD_CELL =
@@ -428,7 +441,7 @@ export function DataTable<T>({
                   <th
                     key={col.key}
                     data-col-key={col.key}
-                    style={widthStyle(widths[col.key], col.minWidth)}
+                    style={widthStyle(widths[col.key], col.minWidth, col.maxWidth)}
                     className={`${HEAD_CELL} relative ${headPad} ${col.align === "right" ? "text-right" : "text-left"} ${reorder?.from === col.key ? "opacity-50" : ""} ${reorder?.over === col.key && reorder.from !== col.key ? "shadow-[inset_2px_0_0_var(--color-primary)]" : ""}`}
                     aria-sort={
                       active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined
@@ -533,7 +546,7 @@ export function DataTable<T>({
                     {visibleColumns.map((col) => (
                       <td
                         key={col.key}
-                        style={widthStyle(widths[col.key], col.minWidth)}
+                        style={widthStyle(widths[col.key], col.minWidth, col.maxWidth)}
                         className={`border-t border-border ${cellPad} align-middle ${widths[col.key] ? "overflow-hidden text-ellipsis" : ""} ${col.align === "right" ? "text-right" : ""}`}
                       >
                         {col.render(row)}

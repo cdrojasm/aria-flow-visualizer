@@ -2,7 +2,7 @@ import { SectionTabs } from "@/components/ui/section-tabs";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, useEffect, useRef, KeyboardEvent } from "react";
+import { useState, useEffect, useRef, KeyboardEvent, type ReactNode } from "react";
 import {
   Plus,
   Pencil,
@@ -482,6 +482,7 @@ function ConfiguracionPage() {
   const [scheduledDeploys, setScheduledDeploys] = useState<
     Record<string, { version: number; hour: string }>
   >({});
+  const [operationsBottomBar, setOperationsBottomBar] = useState<ReactNode>(null);
   const [deployRequestTarget, setDeployRequestTarget] = useState<{
     configId: string;
     version: number;
@@ -1614,7 +1615,9 @@ function ConfiguracionPage() {
   return (
     <DashboardLayout
       bottomBar={
-        schemaTab ? undefined : (
+        schemaTab ? undefined : activeTab === "ops" ? (
+          operationsBottomBar
+        ) : (
           <div
             className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8 ${activeTab === "optimizador" ? "hidden" : ""}`}
           >
@@ -2179,6 +2182,7 @@ function ConfiguracionPage() {
                 approving={approveDeployRequestMutation.isPending}
                 onApprove={(id) => void approveDeployRequest(id)}
                 canApprove={isDeployApprover}
+                canViewDetails={isDeployApprover}
                 canReject={isDeployApprover}
                 canWithdraw={(request) => Boolean(request.requested_by_me) || isManager}
                 closing={closeDeployRequestMutation.isPending}
@@ -2465,7 +2469,13 @@ function ConfiguracionPage() {
 
         {/* Not versioned: reads/writes the OperationalSettings singleton and
             applies immediately, so it's outside the version lock above. */}
-        {activeTab === "ops" && <OperationsPanel readOnly={apiDown} />}
+        {activeTab === "ops" && (
+          <OperationsPanel
+            readOnly={apiDown}
+            onBottomBarChange={setOperationsBottomBar}
+            scheduledApplyAt={scheduledDeploys[selectedConfig.id]?.hour ?? null}
+          />
+        )}
 
         {activeTab === "agentSettings" && <AgentSettingsPanel readOnly={apiDown} />}
         {activeTab === "resolutionMethods" && <ResolutionMethodsPanel readOnly={apiDown} />}

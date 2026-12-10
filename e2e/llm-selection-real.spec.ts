@@ -51,7 +51,7 @@ async function waitForOperation(api: APIRequestContext, headers: Json, operation
 }
 
 function oneRowDataset(): Buffer {
-  const [header, firstRow] = readFileSync(FIXTURE, "utf8").replace(/^﻿/, "").split(/\r?\n/);
+  const [header, firstRow] = readFileSync(FIXTURE, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/);
   return Buffer.from(`${header}\n${firstRow}\n`, "utf8");
 }
 
@@ -165,8 +165,39 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   expect(segmentCount).toBeGreaterThan(0);
   for (let index = 0; index < segmentCount; index += 1) {
     await segmentButtons.nth(index).click();
-    await page.getByRole("button", { name: "Detector", exact: true }).click();
+    await page.getByTestId("pipeline-stage-deterministic").click();
+    await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
+    await expect(page.getByTestId("llm-select-optimizer")).toHaveCount(0);
+    const deterministic = page.getByTestId("pipeline-stage-deterministic");
+    await deterministic.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("pipeline-stage-profiling")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    await page.getByTestId("pipeline-stage-detector").click();
+    await expect(page.getByTestId("llm-select-detector")).toBeVisible();
     await expect(page.getByTestId("llm-select-detector")).toHaveValue("");
+    if (index === 0) {
+      const labels = page.getByPlaceholder("detected, not-detected");
+      await labels.fill("fraud-detected, not-fraud ");
+      await expect(labels).toHaveValue("fraud-detected, not-fraud ");
+      await labels.press("Tab");
+      await expect(labels).toHaveValue("fraud-detected, not-fraud");
+      const prompt = page.getByPlaceholder(/Ej: Evalúa si la alerta/);
+      const [labelsBox, modelBox, promptBox] = await Promise.all([
+        labels.boundingBox(),
+        page.getByTestId("llm-select-detector").boundingBox(),
+        prompt.boundingBox(),
+      ]);
+      expect(modelBox!.y).toBeGreaterThan(labelsBox!.y);
+      expect(modelBox!.y + modelBox!.height).toBeLessThan(promptBox!.y);
+      const watchlist = page.getByRole("switch", { name: "Listas negras y blancas" });
+      if (!(await watchlist.isChecked())) await watchlist.click();
+      await expect(watchlist).toBeChecked();
+      await watchlist.click();
+      await expect(watchlist).not.toBeChecked();
+    }
     await page.getByTestId("llm-select-detector").selectOption("GPT-5 mini");
     // History research and report are also chosen in the segment, in the stage
     // they affect: here only the first segment gets them (the rest inherit).
@@ -174,7 +205,7 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
     if (index === 0) {
       await expect(page.getByTestId("llm-select-history_research")).toHaveValue("");
       await page.getByTestId("llm-select-history_research").selectOption("GPT-5 mini");
-      await page.getByRole("button", { name: "Ejecutor", exact: true }).click();
+      await page.getByTestId("pipeline-stage-executor").click();
       await expect(page.getByTestId("llm-select-report")).toHaveValue("");
       await page.getByTestId("llm-select-report").selectOption("GPT-5 mini");
     } else {
@@ -187,8 +218,22 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
   await expect(page.getByTestId("llm-select-optimizer")).toHaveCount(0);
   // 16.15: the profiling model sits beside the prompt mode, not in the header.
-  await page.getByRole("button", { name: "Perfilamiento", exact: true }).click();
+  await page.getByTestId("pipeline-stage-profiling").click();
   await expect(page.getByTestId("llm-select-profiling")).toHaveCount(0);
+  await page.getByTestId("pipeline-stage-classification").click();
+  const classificationPrompt = page.getByPlaceholder(/Ej: Clasifica la alerta/);
+  const promptMetrics = await classificationPrompt.evaluate((textarea) => {
+    const pre = textarea.parentElement?.querySelector("pre");
+    const token = pre?.querySelector("span");
+    return {
+      tokenWeight: token ? getComputedStyle(token).fontWeight : null,
+      textWeight: pre ? getComputedStyle(pre).fontWeight : null,
+      textareaGutter: getComputedStyle(textarea).scrollbarGutter,
+      preGutter: pre ? getComputedStyle(pre).scrollbarGutter : null,
+    };
+  });
+  expect(promptMetrics.tokenWeight).toBe(promptMetrics.textWeight);
+  expect(promptMetrics.textareaGutter).toBe(promptMetrics.preGutter);
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   // The judge is the segment's too (first segment only; the others inherit).
   const evaluationSegments = page.getByTestId("evaluation-segment-picker").getByRole("button");
@@ -259,16 +304,16 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   await page.reload();
   await openConfiguration(page, configName);
   await page.getByRole("button", { name: "Agente", exact: true }).click();
-  await page.getByRole("button", { name: "Detector", exact: true }).click();
+  await page.getByTestId("pipeline-stage-detector").click();
   await expect(page.getByTestId("llm-select-detector")).toHaveValue("GPT-5 mini");
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   await page.getByTestId("evaluation-segment-picker").getByRole("button").nth(0).click();
   await expect(page.getByTestId("llm-select-judge")).toHaveValue("GPT-5.2");
   await page.getByRole("button", { name: "Agente", exact: true }).click();
   await page.getByTestId("agent-segment-picker").getByRole("button").nth(0).click();
-  await page.getByRole("button", { name: "Detector", exact: true }).click();
+  await page.getByTestId("pipeline-stage-detector").click();
   await expect(page.getByTestId("llm-select-history_research")).toHaveValue("GPT-5 mini");
-  await page.getByRole("button", { name: "Ejecutor", exact: true }).click();
+  await page.getByTestId("pipeline-stage-executor").click();
   await expect(page.getByTestId("llm-select-report")).toHaveValue("GPT-5 mini");
   const managerPage = await page.context().newPage();
   await authenticatePage(managerPage, managerToken);

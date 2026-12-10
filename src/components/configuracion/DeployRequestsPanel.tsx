@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardList,
+  Eye,
   Search,
   Undo2,
   XCircle,
@@ -14,6 +15,7 @@ import type {
   ConfigurationDeployRequest,
   ConfigurationDeployRequestStatus,
 } from "@/lib/api/configurations.functions";
+import { SideDrawer } from "@/components/ui/side-drawer";
 
 type SortKey = "requested_at" | "requested_by" | "status";
 type SortDir = "asc" | "desc";
@@ -40,6 +42,11 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 ];
 
 const MAX_REASON_LENGTH = 2000;
+
+function formatDetailValue(value: unknown) {
+  if (value === null || value === undefined) return "—";
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
 
 type ReasonDialog = { mode: "reject" | "withdraw"; request: ConfigurationDeployRequest };
 
@@ -102,6 +109,7 @@ type Props = {
   canApprove?: boolean;
   canReject?: boolean;
   canWithdraw?: (request: ConfigurationDeployRequest) => boolean;
+  canViewDetails?: boolean;
   closing?: boolean;
   onReject?: (id: string, reason: string) => Promise<void>;
   onWithdraw?: (id: string, reason: string | null) => Promise<void>;
@@ -123,6 +131,7 @@ export function DeployRequestsPanel({
   canApprove = true,
   canReject = false,
   canWithdraw = () => false,
+  canViewDetails = false,
   closing = false,
   onReject,
   onWithdraw,
@@ -131,6 +140,7 @@ export function DeployRequestsPanel({
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [dialog, setDialog] = useState<ReasonDialog | null>(null);
+  const [detailRequest, setDetailRequest] = useState<ConfigurationDeployRequest | null>(null);
   const [reason, setReason] = useState("");
   const [dialogError, setDialogError] = useState<string | null>(null);
 
@@ -395,6 +405,15 @@ export function DeployRequestsPanel({
                                   )}
                                 </div>
                               )}
+                              {canViewDetails && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailRequest(request)}
+                                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-[12px] text-text-secondary hover:bg-surface"
+                                >
+                                  <Eye className="h-3.5 w-3.5" /> Ver detalle
+                                </button>
+                              )}
                             </td>
                           </tr>
                         );
@@ -469,6 +488,97 @@ export function DeployRequestsPanel({
           </div>
         </div>
       )}
+
+      <SideDrawer
+        open={detailRequest !== null}
+        onOpenChange={(next) => {
+          if (!next) setDetailRequest(null);
+        }}
+        title="Detalle del despliegue"
+        description={detailRequest?.title}
+        size="xl"
+      >
+        {detailRequest && (
+          <div className="space-y-5 overflow-y-auto p-6 text-[13px]">
+            <dl className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <dt className="text-text-secondary">Configuración solicitada</dt>
+                <dd className="font-medium text-text-primary">
+                  {detailRequest.target_configuration_id}:v{detailRequest.target_version}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-text-secondary">Configuración activa al solicitar</dt>
+                <dd className="font-medium text-text-primary">
+                  {detailRequest.current_configuration_id
+                    ? `${detailRequest.current_configuration_id}:v${detailRequest.current_version}`
+                    : "Sin configuración activa"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-text-secondary">Autor</dt>
+                <dd className="font-medium text-text-primary">{detailRequest.requested_by}</dd>
+              </div>
+              <div>
+                <dt className="text-text-secondary">Segmentos afectados</dt>
+                <dd className="font-medium text-text-primary">
+                  {Array.from(
+                    new Set(
+                      detailRequest.changes.flatMap((change) => {
+                        const match = change.path.match(/^segments\.([^.]+)/);
+                        return match ? [match[1]] : [];
+                      }),
+                    ),
+                  ).join(", ") || "Cambios generales"}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-text-secondary">Motivo</dt>
+                <dd className="whitespace-pre-wrap text-text-primary">{detailRequest.message}</dd>
+              </div>
+            </dl>
+            <section>
+              <h3 className="mb-2 font-semibold text-text-primary">
+                Diferencias contra la configuración activa
+              </h3>
+              {detailRequest.changes.length === 0 ? (
+                <p className="text-text-secondary">No hay diferencias registradas.</p>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-border">
+                  <table className="w-full text-left text-[12px]">
+                    <thead className="bg-surface text-text-secondary">
+                      <tr>
+                        <th className="px-3 py-2">Campo</th>
+                        <th className="px-3 py-2">Activo</th>
+                        <th className="px-3 py-2">Propuesto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detailRequest.changes.map((change) => (
+                        <tr key={change.path} className="border-t border-border align-top">
+                          <td className="max-w-64 break-words px-3 py-2 font-medium">
+                            {change.path}
+                          </td>
+                          <td className="max-w-64 break-words px-3 py-2 text-text-secondary">
+                            <pre className="whitespace-pre-wrap">
+                              {formatDetailValue(change.previous)}
+                            </pre>
+                          </td>
+                          <td className="max-w-64 break-words px-3 py-2 text-text-primary">
+                            <pre className="whitespace-pre-wrap">
+                              {formatDetailValue(change.proposed)}
+                            </pre>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </SideDrawer>
     </section>
   );
 }
