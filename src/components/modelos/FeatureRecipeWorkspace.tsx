@@ -154,7 +154,7 @@ const outputTypeLabels: Record<string, string> = {
 };
 const defaultMissingValue = (outputType: Recipe["output_type"]) =>
   outputType === "string" ? "Sin dato" : outputType === "boolean" ? false : 0;
-const friendlyFeatureError = (error: string) => {
+export const friendlyFeatureError = (error: string) => {
   const technical = error.replace(/^.*?\s->\s\d{3}:\s*/, "");
   let problem: { recipe_id?: string; recipe_name?: string; field?: string; message?: string } = {};
   try {
@@ -173,6 +173,44 @@ const friendlyFeatureError = (error: string) => {
         "Esta variable entrega un valor booleano, por lo que su valor alternativo debe ser Verdadero o Falso.",
       action:
         "En “Si falta o es inválido”, usa una constante booleana. El editor la propone automáticamente al seleccionar Booleano.",
+      technical: message,
+      recipeId: problem.recipe_id,
+      recipeName: problem.recipe_name,
+    };
+  }
+  const operationAdvice: [string, string, string][] = [
+    [
+      "Division by zero",
+      "La operación no puede dividir por cero",
+      "Revisa el divisor en el paso y usa una constante distinta de 0 o un campo que tenga valores distintos de cero en la muestra.",
+    ],
+    [
+      "log requires a positive value",
+      "El logaritmo necesita valores positivos",
+      "Cambia el campo de entrada o agrega una operación anterior que convierta los valores a positivos.",
+    ],
+    [
+      "expects an array",
+      "Esta operación necesita una lista",
+      "Selecciona el historial como origen o añade antes una operación que convierta el valor en lista.",
+    ],
+    [
+      "Unknown timezone",
+      "La zona horaria no es válida",
+      "Escribe una zona IANA, por ejemplo America/Bogota, en la configuración de fechas.",
+    ],
+    [
+      "Missing current entity",
+      "Falta el campo de identidad de la alerta",
+      "Selecciona el campo de identidad en la configuración del historial y vuelve a probar.",
+    ],
+  ];
+  const advice = operationAdvice.find(([needle]) => message.includes(needle));
+  if (advice) {
+    return {
+      title: advice[1],
+      explanation: "La prueba encontró un valor que esta operación no puede procesar.",
+      action: advice[2],
       technical: message,
       recipeId: problem.recipe_id,
       recipeName: problem.recipe_name,
@@ -1507,6 +1545,14 @@ export function FeatureRecipeWorkspace({
                     value={recipe.description}
                     onChange={(e) => update({ description: e.target.value })}
                   />
+                  <div
+                    data-testid="fe-recipe-guide"
+                    role="note"
+                    className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-secondary"
+                  >
+                    1. Elige el origen y el campo. 2. Añade transformaciones en orden. 3. Prueba con
+                    una muestra. Ajusta los pasos si el resultado no es el esperado.
+                  </div>
                   <div className="grid sm:grid-cols-3 gap-3">
                     <Field label="Origen">
                       <select
@@ -1709,7 +1755,11 @@ export function FeatureRecipeWorkspace({
                             </option>
                           ))}
                         </select>
-                        <p className="text-xs text-text-secondary">{operationHelp[s.operation]}</p>
+                        <p className="max-w-sm text-xs text-text-secondary" role="note">
+                          <span className="font-medium">Qué hace esta operación:</span>{" "}
+                          {operationHelp[s.operation] ?? "Transforma el valor que recibe."} Revisa
+                          los campos de abajo y prueba la variable con una muestra.
+                        </p>
                         {[-1, 1].map((d) => (
                           <button
                             key={d}
