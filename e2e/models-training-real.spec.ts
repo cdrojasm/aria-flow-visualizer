@@ -443,6 +443,20 @@ test("E05 API/UI real: entrena, activa y prueba un modelo con su contrato versio
 
   // Paso Variables: la generación es una revisión, no crea nada por sí sola.
   await expect(page.getByTestId("fe-active-banner")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Buscar datasets compatibles" }).click();
+  const compatibleDataset = page.getByLabel("Dataset compatible con el esquema");
+  await expect(compatibleDataset.locator("option", { hasText: datasetName! })).toBeAttached();
+  await expect(page.getByTestId("fe-compatible-schema-reason")).toContainText(
+    `esquema v${activeSchema!.version}`,
+  );
+  const sampleRequest = page.waitForRequest(
+    (request) =>
+      request.url().includes(`/datasets/${encodeURIComponent(datasetName!)}/rows`) &&
+      request.method() === "GET",
+  );
+  await page.getByRole("button", { name: "Usar muestra compatible (hasta 20 filas)" }).click();
+  const sampleUrl = new URL((await sampleRequest).url());
+  expect(sampleUrl.searchParams.get("limit")).toBe("20");
   await page.getByTestId("fe-generate").click();
   const review = page.getByTestId("fe-generate-review");
   await expect(review).toBeVisible();
