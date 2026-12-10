@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { ANALYST_PROMPT_VARIABLES, type AnalystConfig } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
@@ -23,11 +23,13 @@ export function SegmentAnalystSection({
   onChange,
   extraVariables,
   disabled,
+  modelControls,
 }: {
   value: AnalystConfig;
   onChange: (value: AnalystConfig) => void;
   extraVariables: string[];
   disabled?: boolean;
+  modelControls?: ReactNode;
 }) {
   const promptRef = useRef<PromptEditorHandle>(null);
   const { variables } = useVariableCatalog();
@@ -66,6 +68,7 @@ export function SegmentAnalystSection({
           </p>
         </div>
         <div className="p-6">
+          {modelControls}
           <Field label="Prompt">
             <PromptEditor
               ref={promptRef}

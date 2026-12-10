@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { type ClassificationConfig } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
@@ -18,6 +18,7 @@ export function SegmentClassificationSection({
   onChange,
   extraVariables,
   disabled,
+  modelControls,
 }: {
   value: ClassificationConfig;
   onChange: (value: ClassificationConfig) => void;
@@ -25,6 +26,7 @@ export function SegmentClassificationSection({
   // (Perfilamiento tab) - citable here too, see SegmentAgentSection.tsx.
   extraVariables: string[];
   disabled?: boolean;
+  modelControls?: ReactNode;
 }) {
   const promptRef = useRef<PromptEditorHandle>(null);
   const { variables } = useVariableCatalog();
@@ -49,6 +51,7 @@ export function SegmentClassificationSection({
           </p>
         </div>
         <div className="p-6">
+          {modelControls}
           <Field label="Prompt">
             <PromptEditor
               ref={promptRef}

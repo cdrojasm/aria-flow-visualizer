@@ -83,7 +83,14 @@ describe("model of language next to each stage", () => {
     await user.click(screen.getByRole("button", { name: "Detector" }));
     const select = await screen.findByTestId("llm-select-detector");
     expect(select).toHaveDisplayValue("Heredar de la versión: preciso (gpt-big)");
-    expect(screen.getAllByText(/Solo para el segmento Canales digitales/)).toHaveLength(2);
+    expect(screen.getByTestId("llm-element-detector")).toHaveAttribute(
+      "title",
+      "Solo para el segmento Canales digitales",
+    );
+    const labels = screen.getByPlaceholderText("detected, not-detected");
+    const prompt = screen.getByPlaceholderText(/Evalúa si la alerta/);
+    expect(labels.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(select.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.selectOptions(select, "rapido");
     expect(state().digital).toEqual({ detector: "rapido" });
     expect(state().tarjetas).toEqual({});

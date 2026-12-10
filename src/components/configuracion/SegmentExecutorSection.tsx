@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import type { ExecutorConfig, VoicebotCategoryPrompt } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
@@ -24,11 +24,13 @@ export function SegmentExecutorSection({
   onChange,
   extraVariables,
   disabled,
+  modelControls,
 }: {
   value: ExecutorConfig;
   onChange: (value: ExecutorConfig) => void;
   extraVariables: string[];
   disabled?: boolean;
+  modelControls?: ReactNode;
 }) {
   const aricPromptRef = useRef<PromptEditorHandle>(null);
   const escalationPromptRef = useRef<PromptEditorHandle>(null);
@@ -78,6 +80,7 @@ export function SegmentExecutorSection({
           </p>
         </div>
         <div className="p-6">
+          {modelControls}
           <Field label="Prompt">
             <PromptEditor
               ref={aricPromptRef}

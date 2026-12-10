@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { type DetectorConfig } from "@/data/configs";
 import { useVariableCatalog } from "@/hooks/useVariableCatalog";
@@ -20,11 +20,13 @@ export function SegmentDetectorSection({
   onChange,
   extraVariables,
   disabled,
+  modelControls,
 }: {
   value: DetectorConfig;
   onChange: (value: DetectorConfig) => void;
   extraVariables: string[];
   disabled?: boolean;
+  modelControls?: ReactNode;
 }) {
   const promptRef = useRef<PromptEditorHandle>(null);
   const { variables } = useVariableCatalog();
@@ -72,6 +74,7 @@ export function SegmentDetectorSection({
               </p>
             )}
           </Field>
+          {modelControls}
           <div className="mt-5">
             <Field label="Prompt">
               <PromptEditor
