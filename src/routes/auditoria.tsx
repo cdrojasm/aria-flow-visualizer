@@ -47,6 +47,13 @@ const isoDay = (offsetDays: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+const showValue = (value: unknown) =>
+  value === null || value === undefined || value === ""
+    ? "—"
+    : typeof value === "object"
+      ? JSON.stringify(value)
+      : String(value);
+
 const columns: DataTableColumn<ApiAuditLogEntry>[] = [
   {
     key: "fecha",
@@ -91,6 +98,26 @@ const columns: DataTableColumn<ApiAuditLogEntry>[] = [
     minWidth: 180,
     sortValue: (r) => r.entidad_id ?? "",
     render: (r) => <span className="font-mono text-[11px]">{r.entidad_id ?? "—"}</span>,
+  },
+  {
+    key: "cambios",
+    label: "Cambios",
+    minWidth: 200,
+    render: (r) =>
+      r.cambios?.length ? (
+        <ul className="max-w-[360px] space-y-0.5">
+          {r.cambios.map((change) => {
+            const text = `${change.campo}: ${showValue(change.antes)} → ${showValue(change.despues)}`;
+            return (
+              <li key={change.campo} className="truncate" title={text}>
+                {text}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        "—"
+      ),
   },
   {
     key: "resultado",

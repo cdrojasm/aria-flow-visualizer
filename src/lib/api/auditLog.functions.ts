@@ -3,6 +3,8 @@ import { apiFetch } from "./client";
 // One row of GET /audit-logs (manager only). Field names are the stored
 // Spanish ones; HTTP entries carry the route template, not the record id.
 export type ApiAuditLogEntry = {
+  /** Readable before/after, only for changes that record it. */
+  cambios?: { campo: string; antes: unknown; despues: unknown }[] | null;
   log_id: string;
   fecha: string;
   actor_type: string;
