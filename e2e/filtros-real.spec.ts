@@ -88,29 +88,29 @@ test("UI real: crea un filtro de canal desde Configuración → Filtros", async 
   await open(page, "/configuracion?tab=filtros");
   await expect(page.getByTestId("filtros-manager")).toBeVisible();
   await page.getByRole("button", { name: "Nuevo filtro" }).click();
-  await page.getByLabel("Nombre del filtro").fill(filtroName);
-  await page.getByLabel("Campo del esquema").selectOption(channel!.field_id);
+  await page.getByLabel("Nombre del filtro", { exact: true }).fill(filtroName);
+  await page.getByLabel("Campo del esquema", { exact: true }).selectOption(channel!.field_id);
   await expect(page.getByTestId("filtro-field-sample")).toBeVisible();
   await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByRole("button", { name: "Categoría" }).click();
   // Deselect what the preview proposed and keep only the E2E code.
-  for (const chip of await page
+  // Unpressing shrinks the match, so take the first one until none is left.
+  const proposed = page
     .locator('[aria-label="Tipo y buckets"] button[aria-pressed="true"]')
-    .all()) {
-    if ((await chip.textContent()) !== "Categoría") await chip.click();
-  }
-  await page.getByLabel("Nueva categoría").fill(channelCode);
+    .filter({ hasNotText: /^Categoría$/ });
+  while (await proposed.count()) await proposed.first().click();
+  await page.getByLabel("Nueva categoría", { exact: true }).fill(channelCode);
   await page.getByRole("button", { name: "Agregar", exact: true }).click();
   await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByLabel(`Etiqueta de ${channelCode}`).fill(channelLabel);
   await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByLabel("Dashboard").check();
-  await page.getByLabel("Histórico de fraude").check();
-  await page.getByLabel("En proceso").check();
+  await page.getByLabel("Dashboard", { exact: true }).check();
+  await page.getByLabel("Histórico de fraude", { exact: true }).check();
+  await page.getByLabel("En proceso", { exact: true }).check();
   await page.getByRole("button", { name: "Siguiente" }).click();
   await expect(page.getByText(/cuenta las alertas desde que se activa/)).toBeVisible();
   await page.getByRole("button", { name: "Crear filtro" }).click();
-  await expect(page.getByRole("cell", { name: new RegExp(filtroName) })).toBeVisible();
+  await expect(page.getByRole("cell", { name: filtroName, exact: true })).toBeVisible();
 
   const listed = await request.get(`${baseURL}/api/v0/filtros`, { headers: auth() });
   const created = (

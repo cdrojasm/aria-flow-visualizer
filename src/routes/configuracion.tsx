@@ -437,6 +437,8 @@ function ConfiguracionPage() {
   // A persisted segment-specific tab must not be visible to a role that only
   // has access to general configuration.
   useEffect(() => {
+    // Permissions are unknown until the user loads; a deep link must survive that.
+    if (!user) return;
     if (
       !isChannelManager &&
       (activeTab === "segmentoAgente" ||
@@ -457,7 +459,7 @@ function ConfiguracionPage() {
     if (!canManageSchema && activeTab === "schema") setActiveTab("general");
     if (!canManageFiltros && activeTab === "filtros")
       setActiveTab(isChannelManager ? "segmento" : "general");
-  }, [activeTab, isChannelManager, canManageSchema, canManageFiltros]);
+  }, [user, activeTab, isChannelManager, canManageSchema, canManageFiltros]);
 
   const [localConfigs, setLocalConfigs] = useState<
     { id: string; name: string; description: string }[]
