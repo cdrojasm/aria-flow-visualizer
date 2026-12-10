@@ -124,7 +124,9 @@ export type ApiDelegatedResearchSettings = {
 export type ApiToolPickerFields = {
   watchlist_enabled: boolean;
   watchlist_ids: string[];
-  watchlist_compare_field: string | null;
+  watchlist_compare_fields: Record<string, string>;
+  // Former single field (applied to every list); only read, never sent.
+  watchlist_compare_field?: string | null;
   calculator_enabled: boolean;
   use_xgboost_model: boolean;
   xgboost_model_id: string | null;

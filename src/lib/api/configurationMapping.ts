@@ -103,7 +103,7 @@ function toolsToApi(t: ToolPickerFields): ApiToolPickerFields {
   return {
     watchlist_enabled: t.watchlistEnabled,
     watchlist_ids: t.watchlistIds,
-    watchlist_compare_field: t.watchlistCompareField,
+    watchlist_compare_fields: t.watchlistCompareFields,
     calculator_enabled: t.calculatorEnabled,
     use_xgboost_model: t.useXgboostModel,
     xgboost_model_id: t.xgboostModelId,
@@ -114,11 +114,22 @@ function toolsToApi(t: ToolPickerFields): ApiToolPickerFields {
   };
 }
 
+// A payload with the former single field applies it to every selected list.
+function compareFieldsFromApi(
+  t: Partial<ApiToolPickerFields>,
+  d: ToolPickerFields,
+): Record<string, string> {
+  if (t.watchlist_compare_fields) return t.watchlist_compare_fields;
+  const legacy = t.watchlist_compare_field;
+  if (!legacy) return d.watchlistCompareFields;
+  return Object.fromEntries((t.watchlist_ids ?? []).map((id) => [id, legacy]));
+}
+
 function toolsFromApi(t: Partial<ApiToolPickerFields>, d: ToolPickerFields): ToolPickerFields {
   return {
     watchlistEnabled: t.watchlist_enabled ?? d.watchlistEnabled,
     watchlistIds: t.watchlist_ids ?? d.watchlistIds,
-    watchlistCompareField: t.watchlist_compare_field ?? d.watchlistCompareField,
+    watchlistCompareFields: compareFieldsFromApi(t, d),
     calculatorEnabled: t.calculator_enabled ?? d.calculatorEnabled,
     useXgboostModel: t.use_xgboost_model ?? d.useXgboostModel,
     xgboostModelId: t.xgboost_model_id ?? d.xgboostModelId,

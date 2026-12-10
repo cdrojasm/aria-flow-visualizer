@@ -529,13 +529,14 @@ export function VectorStoreInstancePicker({
   );
 }
 
-/* ─── Watchlist tool: enable switch + list picker + compare field ──
+/* ─── Watchlist tool: enable switch + list picker + compare fields ──
    Blacklist/whitelist, split out of the old flat "built-in tools" pill
    group into their own tool (item 2: "agrega un activador con switch, y
    luego de activar, permite agregar al usuario las listas disponibles").
    Selected lists show whether their nature makes them watch for
    membership (blacklist) or its absence (whitelist) - derived from each
-   Watchlist's own list_type, not a separate field. */
+   Watchlist's own list_type, not a separate field. Each selected list has
+   its own compare field. */
 
 const WATCHLIST_NATURE_LABEL: Record<WatchlistType, string> = {
   blacklist: "Vigila pertenencia",
@@ -550,18 +551,17 @@ function WatchlistToolField({
   enabled,
   onEnabledChange,
   watchlistIds,
-  onWatchlistIdsChange,
-  compareField,
-  onCompareFieldChange,
+  compareFields,
+  onSelectionChange,
   pool,
   disabled,
 }: {
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
   watchlistIds: string[];
-  onWatchlistIdsChange: (ids: string[]) => void;
-  compareField: string | null;
-  onCompareFieldChange: (field: string | null) => void;
+  compareFields: Record<string, string>;
+  // One patch for both: separate updates would merge against a stale value.
+  onSelectionChange: (ids: string[], compareFields: Record<string, string>) => void;
   pool: string[];
   disabled?: boolean;
 }) {
@@ -571,10 +571,17 @@ function WatchlistToolField({
   });
   const watchlists = watchlistsQuery.data ?? [];
   const selected = watchlists.filter((w) => watchlistIds.includes(w.id));
+  const withoutField = (id: string) => {
+    const { [id]: _removed, ...rest } = compareFields;
+    return rest;
+  };
   const toggle = (id: string) =>
-    onWatchlistIdsChange(
-      watchlistIds.includes(id) ? watchlistIds.filter((i) => i !== id) : [...watchlistIds, id],
-    );
+    watchlistIds.includes(id)
+      ? onSelectionChange(
+          watchlistIds.filter((i) => i !== id),
+          withoutField(id),
+        )
+      : onSelectionChange([...watchlistIds, id], compareFields);
 
   return (
     <div className="space-y-3">
@@ -617,39 +624,50 @@ function WatchlistToolField({
                 </p>
               )}
             </div>
-            {selected.length > 0 && (
-              <div className="mt-2 space-y-1">
+          </Field>
+          {selected.length > 0 && (
+            <Field
+              label="Campo de comparación"
+              hint="Por cada lista, el campo de la alerta cuyo valor se busca en ella."
+            >
+              <div className="space-y-2">
                 {selected.map((w) => (
-                  <div key={w.id} className="flex items-center gap-2 text-[11px]">
+                  <div key={w.id} className="flex flex-wrap items-center gap-2 text-[11px]">
                     <span className="text-text-secondary">{w.name}</span>
                     <span
                       className={`px-1.5 py-0.5 rounded border font-medium ${WATCHLIST_NATURE_STYLE[w.list_type]}`}
                     >
                       {WATCHLIST_NATURE_LABEL[w.list_type]}
                     </span>
+                    <select
+                      aria-label={`Campo de comparación de ${w.name}`}
+                      value={compareFields[w.id] ?? ""}
+                      onChange={(e) =>
+                        onSelectionChange(
+                          watchlistIds,
+                          e.target.value
+                            ? { ...compareFields, [w.id]: e.target.value }
+                            : withoutField(w.id),
+                        )
+                      }
+                      disabled={disabled}
+                      className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background disabled:opacity-50"
+                    >
+                      <option value="">Sin campo asignado</option>
+                      {pool.map((variable) => (
+                        <option key={variable} value={variable}>
+                          {variable}
+                        </option>
+                      ))}
+                    </select>
+                    {!compareFields[w.id] && (
+                      <span className="text-warning">Sin campo, esta lista no se consulta.</span>
+                    )}
                   </div>
                 ))}
               </div>
-            )}
-          </Field>
-          <Field
-            label="Campo de comparación"
-            hint="Campo de la alerta cuyo valor se busca en las listas seleccionadas."
-          >
-            <select
-              value={compareField ?? ""}
-              onChange={(e) => onCompareFieldChange(e.target.value || null)}
-              disabled={disabled}
-              className="w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary bg-background disabled:opacity-50"
-            >
-              <option value="">Sin campo asignado</option>
-              {pool.map((variable) => (
-                <option key={variable} value={variable}>
-                  {variable}
-                </option>
-              ))}
-            </select>
-          </Field>
+            </Field>
+          )}
         </>
       )}
     </div>
@@ -680,13 +698,14 @@ export function AgentToolsFields({
           onEnabledChange={(watchlistEnabled) =>
             onChange({
               watchlistEnabled,
-              ...(!watchlistEnabled ? { watchlistIds: [], watchlistCompareField: null } : {}),
+              ...(!watchlistEnabled ? { watchlistIds: [], watchlistCompareFields: {} } : {}),
             })
           }
           watchlistIds={value.watchlistIds}
-          onWatchlistIdsChange={(watchlistIds) => onChange({ watchlistIds })}
-          compareField={value.watchlistCompareField}
-          onCompareFieldChange={(watchlistCompareField) => onChange({ watchlistCompareField })}
+          compareFields={value.watchlistCompareFields}
+          onSelectionChange={(watchlistIds, watchlistCompareFields) =>
+            onChange({ watchlistIds, watchlistCompareFields })
+          }
           pool={pool}
           disabled={disabled}
         />
