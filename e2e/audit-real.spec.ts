@@ -41,6 +41,14 @@ test("Auditoría real: el manager ve y filtra las trazas; otros roles no la ven 
   await page.getByLabel("Tipo de objeto").fill("http_endpoint");
   await expect(page.getByText("Petición HTTP").first()).toBeVisible();
 
+  await page.goto(
+    "/auditoria?entity_type=http_endpoint&entity_id=deep-link-id&action=read&actor=deep-link-actor",
+  );
+  await expect(page.getByLabel("Tipo de objeto")).toHaveValue("http_endpoint");
+  await expect(page.getByLabel("Alerta o identificador")).toHaveValue("deep-link-id");
+  await expect(page.getByLabel("Acción")).toHaveValue("read");
+  await expect(page.getByLabel("Usuario")).toHaveValue("deep-link-actor");
+
   const otherEmail = process.env.E2E_FRAUD_ANALYST_EMAIL;
   const otherPassword = process.env.E2E_FRAUD_ANALYST_PASSWORD;
   if (otherEmail && otherPassword) {
