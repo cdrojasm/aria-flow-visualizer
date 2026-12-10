@@ -168,9 +168,36 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
     await page.getByTestId("pipeline-stage-deterministic").click();
     await expect(page.getByTestId("llm-select-assistant_chat")).toHaveCount(0);
     await expect(page.getByTestId("llm-select-optimizer")).toHaveCount(0);
+    const deterministic = page.getByTestId("pipeline-stage-deterministic");
+    await deterministic.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("pipeline-stage-profiling")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     await page.getByTestId("pipeline-stage-detector").click();
     await expect(page.getByTestId("llm-select-detector")).toBeVisible();
     await expect(page.getByTestId("llm-select-detector")).toHaveValue("");
+    if (index === 0) {
+      const labels = page.getByPlaceholder("detected, not-detected");
+      await labels.fill("fraud-detected, not-fraud ");
+      await expect(labels).toHaveValue("fraud-detected, not-fraud ");
+      await labels.press("Tab");
+      await expect(labels).toHaveValue("fraud-detected, not-fraud");
+      const prompt = page.getByPlaceholder(/Ej: Evalúa si la alerta/);
+      const [labelsBox, modelBox, promptBox] = await Promise.all([
+        labels.boundingBox(),
+        page.getByTestId("llm-select-detector").boundingBox(),
+        prompt.boundingBox(),
+      ]);
+      expect(modelBox!.y).toBeGreaterThan(labelsBox!.y);
+      expect(modelBox!.y + modelBox!.height).toBeLessThan(promptBox!.y);
+      const watchlist = page.getByRole("switch", { name: "Listas negras y blancas" });
+      if (!(await watchlist.isChecked())) await watchlist.click();
+      await expect(watchlist).toBeChecked();
+      await watchlist.click();
+      await expect(watchlist).not.toBeChecked();
+    }
     await page.getByTestId("llm-select-detector").selectOption("GPT-5 mini");
     // History research and report are also chosen in the segment, in the stage
     // they affect: here only the first segment gets them (the rest inherit).
@@ -193,6 +220,20 @@ test("modelo LLM por elemento: catálogo, configuración, prueba y deployment ef
   // 16.15: the profiling model sits beside the prompt mode, not in the header.
   await page.getByTestId("pipeline-stage-profiling").click();
   await expect(page.getByTestId("llm-select-profiling")).toHaveCount(0);
+  await page.getByTestId("pipeline-stage-classification").click();
+  const classificationPrompt = page.getByPlaceholder(/Ej: Clasifica la alerta/);
+  const promptMetrics = await classificationPrompt.evaluate((textarea) => {
+    const pre = textarea.parentElement?.querySelector("pre");
+    const token = pre?.querySelector("span");
+    return {
+      tokenWeight: token ? getComputedStyle(token).fontWeight : null,
+      textWeight: pre ? getComputedStyle(pre).fontWeight : null,
+      textareaGutter: getComputedStyle(textarea).scrollbarGutter,
+      preGutter: pre ? getComputedStyle(pre).scrollbarGutter : null,
+    };
+  });
+  expect(promptMetrics.tokenWeight).toBe(promptMetrics.textWeight);
+  expect(promptMetrics.textareaGutter).toBe(promptMetrics.preGutter);
   await page.getByRole("button", { name: "Evaluación", exact: true }).click();
   // The judge is the segment's too (first segment only; the others inherit).
   const evaluationSegments = page.getByTestId("evaluation-segment-picker").getByRole("button");
