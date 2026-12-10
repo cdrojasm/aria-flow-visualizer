@@ -59,7 +59,8 @@ export function SegmentDocumentationSection({
         </div>
       </div>
 
-      <div className={`px-6 py-4 space-y-3 ${value.strategy !== "template" ? "opacity-60" : ""}`}>
+      {value.strategy === "template" && (
+      <div className="px-6 py-4 space-y-3">
         <div>
           <h3 className="text-[13px] font-semibold text-text-primary">Plantilla estática</h3>
           <p className="text-[12px] text-text-secondary mt-0.5">
@@ -105,8 +106,10 @@ export function SegmentDocumentationSection({
           </div>
         </Field>
       </div>
+      )}
 
-      <div className={`px-6 py-4 space-y-3 ${value.strategy !== "agent" ? "opacity-60" : ""}`}>
+      {value.strategy === "agent" && (
+      <div className="px-6 py-4 space-y-3">
         <div>
           <h3 className="text-[13px] font-semibold text-text-primary">Agente de documentación</h3>
           <p className="text-[12px] text-text-secondary mt-0.5">
@@ -156,6 +159,7 @@ export function SegmentDocumentationSection({
           </div>
         </Field>
       </div>
+      )}
     </section>
   );
 }
