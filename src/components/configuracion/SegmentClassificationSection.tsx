@@ -6,6 +6,7 @@ import { AgentToolsSection } from "./shared/AgentToolsSection";
 import { Field, VariablePicker } from "./shared/FormControls";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
+import { OutputLabelsInput } from "./shared/OutputLabelsInput";
 
 /* ─── Classification agent (Phase 4) ────────────────────
    Which tools (vector-store retrieval + built-ins) the classification
@@ -92,20 +93,11 @@ export function SegmentClassificationSection({
               label="Etiquetas de salida"
               hint="Valores válidos que debe devolver el prompt, separados por coma."
             >
-              <input
-                value={value.outputLabels.join(", ")}
+              <OutputLabelsInput
+                labels={value.outputLabels}
                 disabled={disabled}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    outputLabels: e.target.value
-                      .split(",")
-                      .map((label) => label.trim())
-                      .filter(Boolean),
-                  })
-                }
+                onChange={(outputLabels) => onChange({ ...value, outputLabels })}
                 placeholder="risk, risk-suspected, no-risk"
-                className="w-full h-9 rounded-md border border-border px-3 text-[13px]"
               />
               {value.outputLabels.length === 0 && (
                 <p className="mt-2 text-[12px] text-danger">

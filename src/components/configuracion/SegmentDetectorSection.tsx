@@ -7,6 +7,7 @@ import { Field, VariablePicker } from "./shared/FormControls";
 import { PromptEditor, type PromptEditorHandle } from "./shared/PromptEditor";
 import { spliceToken, variablesInPrompt } from "./shared/promptTokens";
 import { CapabilityInfo, XgboostDiagram } from "@/components/aria/CapabilityInfo";
+import { OutputLabelsInput } from "./shared/OutputLabelsInput";
 
 /* ─── Detector agent (Wave 6) ────────────────────────────
    Runs before Clasificación (see SegmentAgentSection.tsx's subtab order),
@@ -59,20 +60,11 @@ export function SegmentDetectorSection({
             label="Etiquetas de salida"
             hint="Valores válidos que debe devolver el detector, separados por coma."
           >
-            <input
-              value={value.outputLabels.join(", ")}
+            <OutputLabelsInput
+              labels={value.outputLabels}
               disabled={disabled}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  outputLabels: e.target.value
-                    .split(",")
-                    .map((label) => label.trim())
-                    .filter(Boolean),
-                })
-              }
+              onChange={(outputLabels) => onChange({ ...value, outputLabels })}
               placeholder="detected, not-detected"
-              className="w-full h-9 rounded-md border border-border px-3 text-[13px]"
             />
             {value.outputLabels.length === 0 && (
               <p className="mt-2 text-[12px] text-danger">
