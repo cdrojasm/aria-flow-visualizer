@@ -9,7 +9,7 @@ function Harness() {
   const [labels, setLabels] = useState(["fraude", "legítima"]);
   return (
     <>
-      <OutputLabelsInput labels={labels} onChange={setLabels} />
+      <OutputLabelsInput labels={labels} onChange={setLabels} placeholder="Etiquetas" />
       <output data-testid="labels">{JSON.stringify(labels)}</output>
     </>
   );

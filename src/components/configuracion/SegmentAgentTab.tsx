@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 import { type SegmentCode, type SegmentSettings } from "@/data/configs";
-import { SegmentAgentSection } from "./SegmentAgentSection";
+import { AgentPipelineDiagram } from "./AgentPipelineDiagram";
+import { SegmentAgentSection, type AgentSubTab } from "./SegmentAgentSection";
 
 /* ─── "Agente" tab ───────────────────────────────────────
    Own independent segment picker (not shared with Evaluación - see
@@ -27,6 +28,7 @@ export function SegmentAgentTab({
 }) {
   const orderedCodes = Object.keys(value).sort((a, b) => value[a].order - value[b].order);
   const [selectedCode, setSelected] = useState<SegmentCode>(orderedCodes[0] ?? "");
+  const [selectedStage, setSelectedStage] = useState<AgentSubTab>("deterministic");
   // The picked segment can leave `value` (e.g. deactivated in the catalog
   // while this tab is open): fall back to the first one still shown.
   const selected = selectedCode in value ? selectedCode : (orderedCodes[0] ?? "");
@@ -58,12 +60,19 @@ export function SegmentAgentTab({
         </div>
       </div>
 
+      <AgentPipelineDiagram
+        currentStage={selectedStage}
+        onStageChange={setSelectedStage}
+        disabled={!segment.enabled}
+      />
       <SegmentAgentSection
         value={segment.agent}
         onChange={(patch) => onChange(selected, { agent: { ...segment.agent, ...patch } })}
         disabled={disabled}
         versionLlmSelection={versionLlmSelection}
         segmentLabel={channelLabels[selected] ?? selected}
+        selectedStage={selectedStage}
+        onStageChange={setSelectedStage}
       />
     </div>
   );

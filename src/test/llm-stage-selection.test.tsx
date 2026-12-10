@@ -37,18 +37,24 @@ beforeAll(() => server.listen());
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-function segment(order: number): SegmentSettings {
+function segment(order: number, enabled = true): SegmentSettings {
   return {
-    enabled: true,
+    enabled,
     order,
     agent: defaultSegmentAgent(),
     monitoring: defaultSegmentMonitoring(),
   } as unknown as SegmentSettings;
 }
 
-function Harness({ evaluation = false }: { evaluation?: boolean }) {
+function Harness({
+  evaluation = false,
+  inactiveSegment = false,
+}: {
+  evaluation?: boolean;
+  inactiveSegment?: boolean;
+}) {
   const [segments, setSegments] = useState<Record<string, SegmentSettings>>({
-    digital: segment(0),
+    digital: segment(0, !inactiveSegment),
     tarjetas: segment(1),
   });
   const [version] = useState<Record<string, string | null>>({ detector: "preciso" });
@@ -80,7 +86,7 @@ describe("model of language next to each stage", () => {
   it("chooses the detector model per segment and inherits the version's by default", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Detector" }));
+    await user.click(screen.getByTestId("pipeline-stage-detector"));
     const select = await screen.findByTestId("llm-select-detector");
     expect(select).toHaveDisplayValue("Heredar de la versión: preciso (gpt-big)");
     expect(screen.getByTestId("llm-element-detector")).toHaveAttribute(
@@ -104,14 +110,14 @@ describe("model of language next to each stage", () => {
   it("puts the report model in the executor and no assistant/optimizer models in Agente", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Detector" }));
+    await user.click(screen.getByTestId("pipeline-stage-detector"));
     await screen.findByTestId("llm-select-detector");
     // 16.14/16.16: global models live in Asistente y optimizador, never in a stage.
     expect(screen.queryByTestId("assistant-models")).not.toBeInTheDocument();
     expect(screen.queryByTestId("llm-select-assistant_chat")).not.toBeInTheDocument();
     expect(screen.queryByTestId("llm-select-optimizer")).not.toBeInTheDocument();
     expect(screen.queryByTestId("llm-select-agent_drafts")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Ejecutor" }));
+    await user.click(screen.getByTestId("pipeline-stage-executor"));
     const report = await screen.findByTestId("llm-select-report");
     expect(screen.getByTestId("llm-select-executor")).toBeInTheDocument();
     await user.selectOptions(report, "preciso");
@@ -119,10 +125,33 @@ describe("model of language next to each stage", () => {
     expect(state().version).toEqual({ detector: "preciso" });
   });
 
+  it("lets the pipeline diagram select and navigate stages from the keyboard", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const detector = screen.getByTestId("pipeline-stage-detector");
+    await user.click(detector);
+    expect(detector).toHaveAttribute("aria-current", "step");
+    detector.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByTestId("pipeline-stage-detectorAdversarial")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  });
+
+  it("marks every stage as inactive when its segment is deactivated", () => {
+    render(<Harness inactiveSegment />);
+    expect(screen.getByTestId("pipeline-stage-deterministic")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getByTestId("pipeline-stage-executor")).toHaveTextContent("Desactivado");
+  });
+
   it("shows the profiling model next to the prompt mode, only for LLM prompts", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Perfilamiento" }));
+    await user.click(screen.getByTestId("pipeline-stage-profiling"));
     // Not in the stage header any more (16.15).
     expect(screen.queryByTestId("llm-select-profiling")).not.toBeInTheDocument();
     const card = screen

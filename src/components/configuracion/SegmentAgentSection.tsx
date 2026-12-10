@@ -12,7 +12,7 @@ import { SegmentProfilingSection } from "./SegmentProfilingSection";
 import { SegmentDeterministicSection } from "./SegmentDeterministicSection";
 import { SegmentStageJsonInspector } from "./SegmentStageJsonInspector";
 
-type AgentSubTab =
+export type AgentSubTab =
   | "deterministic"
   | "profiling"
   | "detector"
@@ -116,6 +116,8 @@ export function SegmentAgentSection({
   disabled,
   versionLlmSelection = {},
   segmentLabel,
+  selectedStage,
+  onStageChange,
 }: {
   value: SegmentAgentConfig;
   onChange: (patch: Partial<SegmentAgentConfig>) => void;
@@ -123,8 +125,12 @@ export function SegmentAgentSection({
   /** The configuration version's selection (general.llm_selection): what an empty segment choice inherits. */
   versionLlmSelection?: Record<string, string | null>;
   segmentLabel?: string;
+  selectedStage?: AgentSubTab;
+  onStageChange?: (stage: AgentSubTab) => void;
 }) {
-  const [subtab, setSubtab] = useState<AgentSubTab>("deterministic");
+  const [localSubtab, setLocalSubtab] = useState<AgentSubTab>("deterministic");
+  const subtab = selectedStage ?? localSubtab;
+  const changeSubtab = onStageChange ?? setLocalSubtab;
   // Saved configurations created before the deterministic/rubric release
   // do not have these keys. Normalize at the UI boundary so opening an old
   // version never crashes; its missing defaults will be persisted on save.
@@ -186,7 +192,7 @@ export function SegmentAgentSection({
             <button
               key={t.key}
               type="button"
-              onClick={() => setSubtab(t.key)}
+              onClick={() => changeSubtab(t.key)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                 subtab === t.key
                   ? "bg-primary text-white"
