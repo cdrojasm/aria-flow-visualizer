@@ -14,7 +14,7 @@ vi.mock("@/hooks/useRole", () => ({
       email: "ops@bbva.test",
       name: "Ops",
       role: "channel_manager",
-      permissions: ["configuration"],
+      permissions: ["configuration", "audit"],
     },
     role: "channel_manager",
     signIn: vi.fn(),
@@ -46,10 +46,6 @@ const settings = {
   experiment_timeout_minutes: 30,
   max_stored_test_runs: 20,
   test_cleanup_policy: "oldest",
-  amount_tiers: [
-    { code: "bajo", label: "Bajo", min_inclusive: 0, max_exclusive: 1000 },
-    { code: "alto", label: "Alto", min_inclusive: 1000, max_exclusive: null },
-  ],
   reasoning_evaluation_sample_rate: 0.05,
   maturing_days: 4,
   expected_coverage_pct: 98,
@@ -59,7 +55,6 @@ const settings = {
 let putBody: { settings: typeof settings } | undefined;
 const server = setupServer(
   http.get("*/api/v0/operational-settings", () => HttpResponse.json(settings)),
-  http.get("*/api/v0/operational-settings/history", () => HttpResponse.json([])),
   http.get("*/api/v0/operations/capacity", () =>
     HttpResponse.json({
       analysts: { available: 1, status: "available", total: 1 },
@@ -80,8 +75,8 @@ beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-describe("Operación → rangos de monto y muestreo de evaluación", () => {
-  it("validates tiers live, blocks saving while invalid and sends tiers + sample rate", async () => {
+describe("Operación → panel", () => {
+  it("explains each maturation setting, links to the audit log and saves the sample rate", async () => {
     const user = userEvent.setup();
     render(
       <QueryClientProvider
@@ -90,26 +85,23 @@ describe("Operación → rangos de monto y muestreo de evaluación", () => {
         <OperationsPanel />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("Sólo aplica a alertas nuevas.")).toBeInTheDocument();
+    const rate = await screen.findByLabelText("Porcentaje de muestreo de evaluación");
+    expect(screen.getByText(/Solo informativo: ningún cálculo ni filtro lo usa/)).toBeVisible();
+    expect(screen.queryByText("Rangos de monto")).not.toBeInTheDocument();
+    expect(screen.queryByText("Historial de cambios")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Auditoría" })).toHaveAttribute(
+      "href",
+      "/auditoria?entity_type=operational_settings",
+    );
+
     const save = screen.getByRole("button", { name: /Guardar y aplicar/ });
-
-    // Break contiguity: "bajo" now ends at 900, "alto" starts at 1000.
-    const bajoMax = screen.getByLabelText("Hasta del rango 1");
-    await user.clear(bajoMax);
-    await user.type(bajoMax, "900");
-    expect(await screen.findByText(/Hay un hueco entre "bajo" y "alto"/)).toBeInTheDocument();
-    expect(save).toBeDisabled();
-
-    await user.clear(bajoMax);
-    await user.type(bajoMax, "1000");
-    const rate = screen.getByLabelText("Porcentaje de muestreo de evaluación");
     await user.clear(rate);
     await user.type(rate, "10");
     await waitFor(() => expect(save).toBeEnabled());
     await user.click(save);
 
     await waitFor(() => expect(putBody).toBeDefined());
-    expect(putBody!.settings.amount_tiers).toEqual(settings.amount_tiers);
+    expect(putBody!.settings).not.toHaveProperty("amount_tiers");
     expect(putBody!.settings.reasoning_evaluation_sample_rate).toBeCloseTo(0.1);
   });
 });

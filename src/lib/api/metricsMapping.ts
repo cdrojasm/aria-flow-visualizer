@@ -70,17 +70,17 @@ export const MATURATION_META: Record<
   maturing: {
     label: "En maduración",
     className: "bg-warning/15 text-warning",
-    help: "Incluye días de hace menos de 4 días: las correcciones de fraude aún están llegando (~98 % llega en 4 días).",
+    help: "Incluye días dentro de la ventana de maduración (Configuración → Operación): las correcciones de fraude aún están llegando.",
   },
   may_vary: {
     label: "Puede variar",
     className: "bg-primary/10 text-primary",
-    help: "Incluye periodos de los últimos 6 meses: aún pueden llegar correcciones tardías (~2 %).",
+    help: "Incluye periodos más recientes que los meses hasta estabilidad: aún pueden llegar correcciones tardías.",
   },
   stable: {
     label: "Estable",
     className: "bg-success/10 text-success",
-    help: "Periodos de hace más de 6 meses: el resultado ya no cambia.",
+    help: "Periodos anteriores a los meses hasta estabilidad: ya no se esperan correcciones.",
   },
 };
 
@@ -99,15 +99,15 @@ const WARNING_TEXT: Record<ApiMetricsWarning["code"], string> = {
   partial_period:
     "Más de 90 días atrás los datos sólo se guardan por mes/año: estos periodos se cuentan completos e incluyen alertas fuera del rango pedido.",
   schema_changed:
-    "El rango cruza más de un juego de rangos de monto: cada alerta conserva el rango con el que se clasificó al llegar.",
+    "El rango cruza más de una versión del esquema de alerta: cada alerta se lee con la versión vigente cuando llegó.",
   fraud_label_maturing:
-    "Los falsos positivos y el fraude no detectado aún pueden cambiar en estos periodos: las correcciones llegan hasta ~6 meses después (~98 % en 4 días).",
+    "Los falsos positivos y el fraude no detectado aún pueden cambiar en estos periodos: todavía pueden llegar correcciones.",
 };
 
 // One short sentence for the banner; `warningText` is the detail shown on demand.
 const WARNING_SUMMARY: Record<ApiMetricsWarning["code"], string> = {
   partial_period: "Datos de más de 90 días: se cuentan por mes/año completos.",
-  schema_changed: "El rango mezcla más de un juego de rangos de monto.",
+  schema_changed: "El rango mezcla más de una versión del esquema de alerta.",
   fraud_label_maturing: "Falsos positivos y fraude no detectado aún pueden cambiar.",
 };
 

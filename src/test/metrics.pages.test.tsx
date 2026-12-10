@@ -190,7 +190,6 @@ const historyItem = {
   channel: "WEB",
   subchannel: "PSE",
   amount: 1200,
-  amount_tier: "bajo",
   schema_version: 1,
   configuration_id: "cfg",
   resolution_method: "aria",
@@ -228,7 +227,6 @@ const server = setupServer(
   http.get("*/api/v0/configurations", () => HttpResponse.json([])),
   http.get("*/api/v0/operational-settings", () =>
     HttpResponse.json({
-      amount_tiers: [],
       schema_version: 1,
       reasoning_evaluation_sample_rate: 0.05,
       analyst_capacity: { profiles: [], default_profile_id: "", day_overrides: {} },

@@ -120,7 +120,7 @@ export type ApiMetricsOverview = {
   fraud_quality: ApiFraudQualityStats;
   resolution_time: ApiResolutionTimeStats;
   // Keyed by ALERT_DIMENSIONS (origin, segment, channel, subchannel,
-  // amount_tier, schema_version, status, configuration_id,
+  // schema_version, status, configuration_id,
   // resolution_method, mark, fraud_label).
   distributions: Record<string, ApiDimensionBucket[]>;
   hourly_profile: ApiHourlyProfileSlot[];
@@ -281,7 +281,6 @@ export const METRICS_FILTER_DIMENSIONS = [
   "segment",
   "channel",
   "subchannel",
-  "amount_tier",
   "status",
   "configuration_id",
   "resolution_method",

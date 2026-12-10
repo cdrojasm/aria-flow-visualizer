@@ -150,9 +150,6 @@ const columns: DataTableColumn<ApiAlertHistoryItem>[] = [
     render: (i) => (
       <div className="tabular-nums whitespace-nowrap">
         <div className="text-text-primary">{i.amount === null ? "—" : formatAmount(i.amount)}</div>
-        <div className="text-[11px] text-text-secondary">
-          {i.amount_tier === "unknown" ? "sin rango" : i.amount_tier}
-        </div>
       </div>
     ),
   },

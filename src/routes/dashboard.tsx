@@ -94,7 +94,6 @@ const DISTRIBUTION_DIMENSIONS: { key: string; label: string; format?: (v: string
   { key: "segment", label: "Segmento" },
   { key: "channel", label: "Canal" },
   { key: "subchannel", label: "Subcanal" },
-  { key: "amount_tier", label: "Rango de monto" },
   { key: "resolution_method", label: "Método de resolución", format: resolutionMethodLabel },
   { key: "origin", label: "Origen" },
   { key: "configuration_id", label: "Configuración" },
