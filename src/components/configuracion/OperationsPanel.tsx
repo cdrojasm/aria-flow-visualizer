@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, History, Loader2, Phone, Power, RotateCcw, Save, Users } from "lucide-react";
-import { AmountTierEditor } from "@/components/configuracion/AmountTierEditor";
+import { Clock, Loader2, Phone, Power, RotateCcw, Save, Users } from "lucide-react";
 import { TrafficGateDial } from "@/components/configuracion/TrafficGateDial";
 import { AnalystCapacityEditor } from "@/components/configuracion/AnalystCapacityEditor";
 import { TagMultiSelect } from "@/components/configuracion/TagMultiSelect";
@@ -12,11 +11,9 @@ import { useRole } from "@/hooks/useRole";
 import { formatAlertAge } from "@/lib/alertAge";
 import { formatOperationsDateTime, formatOperationsTime } from "@/lib/operationsTime";
 import { EXPIRY_MAX_MINUTES, validateExpiryLimits } from "@/lib/expiryLimits";
-import { validateAmountTiers } from "@/lib/amountTiers";
 import {
   getOperationalSettings,
   getOperationsCapacity,
-  listOperationalSettingsHistory,
   updateOperationalSettings,
   type ChannelCapacity,
   type OperationalSettings,
@@ -36,54 +33,6 @@ const CAPACITY_STATUS: Record<string, { label: string; className: string }> = {
   exhausted: { label: "Sin cupo", className: "bg-warning/15 text-warning" },
   unavailable: { label: "Apagado", className: "bg-text-secondary/10 text-text-secondary" },
 };
-
-const SETTING_LABELS: Record<string, string> = {
-  agent_enabled: "Estado del agente",
-  agent_traffic_pct: "Tráfico hacia ARIA",
-  analyst_enabled: "Estado del analista",
-  voicebot_enabled: "Estado del voicebot",
-  voicebot_max_concurrent_calls: "Slots de voicebot",
-  amount_tiers: "Rangos de monto",
-  reasoning_evaluation_sample_rate: "Muestreo de evaluación de razonamiento",
-  maturing_days: "Ventana de maduración",
-  expected_coverage_pct: "Cobertura esperada de fraude",
-  stable_months: "Meses hasta estabilidad",
-  escalated_overdue_minutes: "Escaladas: vencida a los",
-  escalated_auto_close_minutes: "Escaladas: autocierre a los",
-  stuck_overdue_minutes: "Atascadas: vencida a los",
-  stuck_auto_close_minutes: "Atascadas: autocierre a los",
-};
-
-function settingLabel(path: string): string {
-  if (SETTING_LABELS[path]) return SETTING_LABELS[path];
-  if (path.startsWith("analyst_capacity")) return "Matriz de analistas";
-  if (path.startsWith("queue_")) return "Manejo de encolamiento";
-  return path;
-}
-
-function formatValue(value: unknown, path?: string): string {
-  if (typeof value === "boolean") return value ? "encendido" : "apagado";
-  if (value === null || value === undefined) return "—";
-  if (path === "amount_tiers" && Array.isArray(value)) {
-    const codes = value.map((tier) => (tier as { code?: unknown }).code).filter(Boolean);
-    return codes.length ? codes.join(", ") : "sin rangos";
-  }
-  if (
-    (path === "reasoning_evaluation_sample_rate" || path === "expected_coverage_pct") &&
-    typeof value === "number"
-  ) {
-    const percent = path === "reasoning_evaluation_sample_rate" ? value * 100 : value;
-    return `${percent.toLocaleString("es-CO", { maximumFractionDigits: 2 })}%`;
-  }
-  if (path?.endsWith("_minutes") && typeof value === "number") {
-    return value === 0 ? "desactivado" : formatAlertAge(value);
-  }
-  if (path === "agent_traffic_pct" && typeof value === "number") {
-    return `${value.toLocaleString("es-CO", { maximumFractionDigits: 1 })}%`;
-  }
-  if (typeof value === "object") return "(editado)";
-  return String(value);
-}
 
 const EXPIRY_FIELDS: {
   key:
@@ -206,10 +155,6 @@ export function OperationsPanel({
     queryFn: () => getOperationsCapacity(),
     refetchInterval: 15_000,
   });
-  const historyQuery = useQuery({
-    queryKey: ["operationalSettingsHistory"],
-    queryFn: () => listOperationalSettingsHistory({ data: { limit: 10 } }),
-  });
   const resolutionMethodsQuery = useQuery({
     queryKey: ["resolutionMethods"],
     queryFn: () => listResolutionMethods({ data: { activeOnly: true } }),
@@ -233,7 +178,6 @@ export function OperationsPanel({
       queryClient.setQueryData(["operationalSettings"], saved);
       setDraft(structuredClone(saved));
       void queryClient.invalidateQueries({ queryKey: ["operationsCapacity"] });
-      void queryClient.invalidateQueries({ queryKey: ["operationalSettingsHistory"] });
     },
   });
   const {
@@ -256,13 +200,11 @@ export function OperationsPanel({
     onSuccess: (updated) => {
       queryClient.setQueryData(["operationalSettings"], updated);
       setDraft((prev) => (prev ? { ...prev, agentTrafficPct: updated.agentTrafficPct } : prev));
-      void queryClient.invalidateQueries({ queryKey: ["operationalSettingsHistory"] });
     },
   });
 
   const saved = settingsQuery.data;
   const dirty = !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved);
-  const tierErrors = draft ? validateAmountTiers(draft.amountTiers) : [];
   const sampleRateValid =
     !!draft &&
     Number.isFinite(draft.reasoningEvaluationSampleRate) &&
@@ -280,12 +222,7 @@ export function OperationsPanel({
     draft.stableMonths >= 0 &&
     draft.stableMonths <= 120;
   const expiryErrors = draft ? validateExpiryLimits(draft) : [];
-  const canSave =
-    dirty &&
-    tierErrors.length === 0 &&
-    sampleRateValid &&
-    maturationValid &&
-    expiryErrors.length === 0;
+  const canSave = dirty && sampleRateValid && maturationValid && expiryErrors.length === 0;
   const patch = (changes: Partial<OperationalSettings>) =>
     setDraft((prev) => (prev ? { ...prev, ...changes } : prev));
   const capacity = capacityQuery.data;
@@ -312,7 +249,7 @@ export function OperationsPanel({
             {saveIsPending
               ? "Guardando…"
               : saveIsError
-                ? `No se pudo guardar${String(saveError).includes("422") ? ": el servidor rechazó los valores (revisa los rangos de monto)." : "."}`
+                ? `No se pudo guardar${String(saveError).includes("422") ? ": el servidor rechazó los valores." : "."}`
                 : dirty && !canSave
                   ? "Corrige los errores antes de guardar."
                   : dirty
@@ -388,12 +325,12 @@ export function OperationsPanel({
 
         <Section
           title="Maduración del fraude"
-          description="La ventana afecta las etiquetas de madurez del monitoreo y las muestras futuras. La cobertura esperada es informativa."
+          description="Cuándo se confía en la marca de fraude. No cambia cómo se resuelven las alertas."
         >
           <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
             <LimitField
               label="Ventana de maduración"
-              hint="Días desde la alerta para considerar que la etiqueta ya maduró."
+              hint="Dashboard y Monitor marcan «En maduración» los periodos más recientes que estos días. El muestreador de datasets solo toma alertas creadas y marcadas hace al menos estos días."
               value={draft.maturingDays}
               onChange={(v) => patch({ maturingDays: v })}
               min={0}
@@ -402,7 +339,7 @@ export function OperationsPanel({
             />
             <LimitField
               label="Cobertura esperada de fraude"
-              hint="Porcentaje de alertas de fraude que se espera que ya estén remarcadas dentro de la ventana."
+              hint="Solo informativo: ningún cálculo ni filtro lo usa. Se guarda y se copia en cada nueva versión del objetivo del agente."
               value={draft.expectedCoveragePct}
               onChange={(v) => patch({ expectedCoveragePct: v })}
               min={0}
@@ -411,7 +348,7 @@ export function OperationsPanel({
             />
             <LimitField
               label="Meses hasta estabilidad"
-              hint="Después de este plazo, el monitoreo deja de marcar el periodo como susceptible a correcciones tardías."
+              hint="Solo en Dashboard y Monitor: pasada la ventana, los periodos de estos últimos meses se marcan «Puede variar» y los anteriores «Estable». No cambia ninguna cifra."
               value={draft.stableMonths}
               onChange={(v) => patch({ stableMonths: v })}
               min={0}
@@ -724,18 +661,6 @@ export function OperationsPanel({
         </Section>
 
         <Section
-          title="Rangos de monto"
-          description="Rangos con los que se clasifica el monto de cada alerta al llegar. Alimentan el filtro de monto de Dashboard, Monitor e Histórico."
-        >
-          <div className="p-6">
-            <AmountTierEditor
-              value={draft.amountTiers}
-              onChange={(amountTiers) => patch({ amountTiers })}
-            />
-          </div>
-        </Section>
-
-        <Section
           title="Evaluación de razonamiento"
           description="Porcentaje de alertas finalizadas que un evaluador LLM revisa para medir alucinaciones y uso correcto de datos (Monitor). 0 % lo desactiva."
         >
@@ -773,41 +698,18 @@ export function OperationsPanel({
           </div>
         </Section>
 
-        <Section
-          title="Historial de cambios"
-          description="Últimos cambios guardados en esta pestaña."
-        >
-          <div className="p-6">
-            {(historyQuery.data ?? []).length === 0 ? (
-              <p className="text-[12px] text-text-secondary">Sin cambios registrados.</p>
-            ) : (
-              <ul className="space-y-2">
-                {(historyQuery.data ?? []).map((change) => (
-                  <li key={change.id} className="flex gap-3 text-[12px]">
-                    <History className="h-3.5 w-3.5 mt-0.5 text-text-secondary shrink-0" />
-                    <div>
-                      <p className="text-text-secondary">
-                        {new Date(change.changed_at).toLocaleString("es-CO")} ·{" "}
-                        {change.changed_by ?? "sin usuario"}
-                      </p>
-                      <p className="text-text-primary">
-                        {change.changes.length === 0
-                          ? "Guardado sin cambios"
-                          : change.changes
-                              .map(
-                                (c) =>
-                                  `${settingLabel(c.path)}: ${formatValue(c.previous, c.path)} → ${formatValue(c.new, c.path)}`,
-                              )
-                              .filter((line, index, all) => all.indexOf(line) === index)
-                              .join(" · ")}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Section>
+        {user?.permissions?.includes("audit") && (
+          <p className="text-[12px] text-text-secondary">
+            Quién cambió estos ajustes y cuándo queda en{" "}
+            <a
+              href="/auditoria?entity_type=operational_settings"
+              className="font-medium text-primary hover:underline"
+            >
+              Auditoría
+            </a>
+            .
+          </p>
+        )}
         {!onBottomBarChange && (
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <button

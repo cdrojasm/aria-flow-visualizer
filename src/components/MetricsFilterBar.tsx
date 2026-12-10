@@ -6,7 +6,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { historicalTierCodes, UNKNOWN_AMOUNT_TIER } from "@/lib/amountTiers";
 import { DEFAULT_SEGMENT_CODE, DEFAULT_SEGMENT_LABEL } from "@/data/configs";
 import {
   CHANNEL_LIBRARY_ACTIVE_KEY,
@@ -19,10 +18,6 @@ import {
   STATUS_LABELS,
   type FilterSelection,
 } from "@/lib/api/metricsMapping";
-import {
-  getOperationalSettings,
-  listOperationalSettingsHistory,
-} from "@/lib/api/operations.functions";
 
 /* Filters shared by /dashboard, /monitor and /historico-fraude. Every
    option comes from a real source, never a fixed list:
@@ -32,22 +27,13 @@ import {
      `channel`/`integrationPoint` values, so the options are the values
      actually observed in the range (GET /metrics/overview distributions,
      needs the `dashboard` permission - otherwise the selects stay off);
-   - amount tier: the current tiers (Operación → Rangos de monto) plus every
-     code that appears in the settings history, so alerts classified with
-     an older tier set stay filterable;
    - status / resolution method: the backend enums;
    - configuration: the configurations list.
    "unknown" is a real filter value on the backend (alerts with no value for
    that dimension). */
 
 export type FilterDimension =
-  | "segment"
-  | "channel"
-  | "subchannel"
-  | "amount_tier"
-  | "status"
-  | "resolution_method"
-  | "configuration_id";
+  "segment" | "channel" | "subchannel" | "status" | "resolution_method" | "configuration_id";
 
 type Option = { value: string; label: string };
 
@@ -95,26 +81,6 @@ function FilterSelect({
   );
 }
 
-function useAmountTierOptions(): Option[] {
-  const settingsQuery = useQuery({
-    queryKey: ["operationalSettings"],
-    queryFn: () => getOperationalSettings(),
-  });
-  const historyQuery = useQuery({
-    queryKey: ["operationalSettingsHistory", "all"],
-    queryFn: () => listOperationalSettingsHistory({ data: { limit: 500 } }),
-    staleTime: 60_000,
-  });
-  const current = settingsQuery.data?.amountTiers ?? [];
-  const currentCodes = new Set(current.map((t) => t.code));
-  const historical = historicalTierCodes(historyQuery.data ?? [], currentCodes);
-  return [
-    ...current.map((t) => ({ value: t.code, label: t.label || t.code })),
-    ...[...historical].map(([code, label]) => ({ value: code, label: `${label} (histórico)` })),
-    { value: UNKNOWN_AMOUNT_TIER, label: "Sin rango" },
-  ];
-}
-
 /** Raw channel/subchannel values observed in the range (unfiltered). */
 function useObservedChannels(range: { from: string; to: string }, enabled: boolean) {
   const query = useQuery({
@@ -155,7 +121,6 @@ export function MetricsFilterBar({
     queryFn: () => listConfigurations({ data: { includeArchived: true } }),
     enabled: has("configuration_id"),
   });
-  const tierOptions = useAmountTierOptions();
   const observed = useObservedChannels(
     range,
     canReadObservedValues && (has("channel") || has("subchannel")),
@@ -216,15 +181,6 @@ export function MetricsFilterBar({
           )}
           onChange={set("subchannel")}
           disabledReason={observedReason}
-        />
-      )}
-      {has("amount_tier") && (
-        <FilterSelect
-          label="Monto"
-          allLabel="Todos los montos"
-          value={value.amount_tier}
-          options={withSelected(tierOptions, value.amount_tier)}
-          onChange={set("amount_tier")}
         />
       )}
       {has("status") && (

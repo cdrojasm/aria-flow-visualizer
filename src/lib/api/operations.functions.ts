@@ -1,5 +1,4 @@
 import { apiFetch } from "./client";
-import type { AmountTier } from "@/lib/amountTiers";
 import type { ApiAnalystCapacity, ApiShortageBehavior } from "./configurations.functions";
 import type {
   AnalystCapacity,
@@ -45,25 +44,12 @@ export type ApiOperationalSettings = {
   experiment_timeout_minutes: number;
   max_stored_test_runs: number;
   test_cleanup_policy: TestCleanupPolicy;
-  // Request: omitted/null keeps the current tiers, [] clears them; must be
-  // contiguous, non-overlapping and cover 0 -> inf (else 422). Response:
-  // always the full current list.
-  amount_tiers: ApiAmountTier[] | null;
   // Share (0..1) of finished alerts sent to the reasoning LLM-judge; 0
   // disables it.
   reasoning_evaluation_sample_rate: number;
   maturing_days: number;
   expected_coverage_pct: number;
   stable_months: number;
-};
-
-// AmountTierSchema
-export type ApiAmountTier = {
-  code: string;
-  label: string;
-  min_inclusive: number;
-  // null = unbounded (the last tier).
-  max_exclusive: number | null;
 };
 
 export type OperationalSettings = {
@@ -83,7 +69,6 @@ export type OperationalSettings = {
   escalatedAutoCloseMinutes: number;
   stuckOverdueMinutes: number;
   stuckAutoCloseMinutes: number;
-  amountTiers: AmountTier[];
   reasoningEvaluationSampleRate: number;
   maturingDays: number;
   expectedCoveragePct: number;
@@ -128,12 +113,6 @@ export function operationalSettingsFromApi(api: ApiOperationalSettings): Operati
     escalatedAutoCloseMinutes: api.escalated_auto_close_minutes ?? 1440,
     stuckOverdueMinutes: api.stuck_overdue_minutes ?? 15,
     stuckAutoCloseMinutes: api.stuck_auto_close_minutes ?? 120,
-    amountTiers: (api.amount_tiers ?? []).map((tier) => ({
-      code: tier.code,
-      label: tier.label,
-      minInclusive: tier.min_inclusive,
-      maxExclusive: tier.max_exclusive,
-    })),
     reasoningEvaluationSampleRate: api.reasoning_evaluation_sample_rate,
     maturingDays: api.maturing_days,
     expectedCoveragePct: api.expected_coverage_pct,
@@ -180,12 +159,6 @@ export function operationalSettingsToApi(s: OperationalSettings): ApiOperational
     stuck_auto_close_minutes: s.stuckAutoCloseMinutes,
     // Always the full list.
     // when it actually differs from the stored one.
-    amount_tiers: s.amountTiers.map((tier) => ({
-      code: tier.code.trim(),
-      label: tier.label.trim(),
-      min_inclusive: tier.minInclusive,
-      max_exclusive: tier.maxExclusive,
-    })),
     reasoning_evaluation_sample_rate: s.reasoningEvaluationSampleRate,
     maturing_days: s.maturingDays,
     expected_coverage_pct: s.expectedCoveragePct,

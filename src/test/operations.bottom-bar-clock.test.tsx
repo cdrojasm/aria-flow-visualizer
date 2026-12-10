@@ -50,7 +50,6 @@ const settings = {
   escalatedAutoCloseMinutes: 0,
   stuckOverdueMinutes: 60,
   stuckAutoCloseMinutes: 0,
-  amountTiers: [{ code: "all", label: "Todos", minInclusive: 0, maxExclusive: null }],
   reasoningEvaluationSampleRate: 0.05,
   maturingDays: 4,
   expectedCoveragePct: 98,

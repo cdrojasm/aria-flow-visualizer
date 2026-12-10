@@ -150,9 +150,6 @@ const columns: DataTableColumn<ApiAlertHistoryItem>[] = [
     render: (i) => (
       <div className="tabular-nums whitespace-nowrap">
         <div className="text-text-primary">{i.amount === null ? "—" : formatAmount(i.amount)}</div>
-        <div className="text-[11px] text-text-secondary">
-          {i.amount_tier === "unknown" ? "sin rango" : i.amount_tier}
-        </div>
       </div>
     ),
   },
@@ -368,14 +365,7 @@ function HistoricoFraudePage() {
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
-            dimensions={[
-              "segment",
-              "channel",
-              "subchannel",
-              "amount_tier",
-              "status",
-              "resolution_method",
-            ]}
+            dimensions={["segment", "channel", "subchannel", "status", "resolution_method"]}
             range={{ from: range.from, to: range.to }}
             canReadObservedValues={permissions.includes("dashboard")}
           />

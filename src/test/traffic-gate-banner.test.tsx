@@ -31,7 +31,6 @@ const base = {
   experiment_timeout_minutes: 30,
   max_stored_test_runs: 20,
   test_cleanup_policy: "oldest",
-  amount_tiers: [],
   reasoning_evaluation_sample_rate: 0.05,
   maturing_days: 4,
   expected_coverage_pct: 98,

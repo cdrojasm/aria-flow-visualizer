@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { historicalTierCodes, validateAmountTiers, type AmountTier } from "@/lib/amountTiers";
 import {
   collectAlertHistoryPage,
   type ApiAlertHistoryItem,
@@ -17,48 +16,6 @@ import {
   undetectedFraudRate,
   worstMaturation,
 } from "@/lib/api/metricsMapping";
-
-const tier = (code: string, min: number, max: number | null): AmountTier => ({
-  code,
-  label: code,
-  minInclusive: min,
-  maxExclusive: max,
-});
-
-describe("validateAmountTiers (mirror of backend validate_amount_tiers)", () => {
-  it("accepts an empty list and a contiguous 0 -> inf cover in any order", () => {
-    expect(validateAmountTiers([])).toEqual([]);
-    expect(
-      validateAmountTiers([
-        tier("alto", 5000, null),
-        tier("bajo", 0, 1000),
-        tier("medio", 1000, 5000),
-      ]),
-    ).toEqual([]);
-  });
-
-  it("flags gaps, overlaps, a non-zero start and a bounded last tier", () => {
-    expect(validateAmountTiers([tier("a", 0, 1000), tier("b", 1200, null)]).join(" ")).toMatch(
-      /hueco/,
-    );
-    expect(validateAmountTiers([tier("a", 0, 1500), tier("b", 1000, null)]).join(" ")).toMatch(
-      /solapan/,
-    );
-    expect(validateAmountTiers([tier("a", 10, null)]).join(" ")).toMatch(/empezar en 0/);
-    expect(validateAmountTiers([tier("a", 0, 1000)]).join(" ")).toMatch(/sin tope/);
-    expect(validateAmountTiers([tier("a", 0, null), tier("b", 0, null)]).join(" ")).toMatch(
-      /Sólo el último/,
-    );
-  });
-
-  it("flags empty, duplicated and reserved codes", () => {
-    expect(validateAmountTiers([tier(" ", 0, null)]).join(" ")).toMatch(/necesita un código/);
-    expect(validateAmountTiers([tier("x", 0, 10), tier("x", 10, null)]).join(" ")).toMatch(
-      /repetidos/,
-    );
-    expect(validateAmountTiers([tier("unknown", 0, null)]).join(" ")).toMatch(/reservado/);
-  });
-});
 
 describe("metrics rates are numerator / denominator on the client", () => {
   const quality = {
@@ -104,7 +61,7 @@ describe("metrics query", () => {
   it("serializes repeatable filters and skips empty values", () => {
     const params = metricsSearchParams({
       from: "2026-09-01T00:00:00",
-      filters: { channel: ["WEB", "APP"], segment: [""], amount_tier: ["alto"] },
+      filters: { channel: ["WEB", "APP"], segment: [""] },
     });
     expect(params.getAll("channel")).toEqual(["WEB", "APP"]);
     expect(params.has("segment")).toBe(false);
@@ -148,23 +105,5 @@ describe("collectAlertHistoryPage", () => {
 
     const rest = await collectAlertHistoryPage({}, page.next_cursor, { minItems: 3, fetchPage });
     expect(rest).toEqual({ items: [item("d")], next_cursor: null });
-  });
-});
-
-describe("historicalTierCodes", () => {
-  it("collects tier codes from amount_tiers history entries that are not current", () => {
-    const history = [
-      {
-        changes: [
-          {
-            path: "amount_tiers",
-            previous: [{ code: "bajo", label: "Bajo" }],
-            new: [{ code: "b1", label: "" }],
-          },
-        ],
-      },
-      { changes: [{ path: "agent_enabled", previous: true, new: false }] },
-    ];
-    expect([...historicalTierCodes(history, new Set(["b1"]))]).toEqual([["bajo", "Bajo"]]);
   });
 });

@@ -80,7 +80,6 @@ export type ApiAlertHistoryItem = {
   channel: string | null;
   subchannel: string | null;
   amount: number | null;
-  amount_tier: string;
   schema_version: number | null;
   configuration_id: string | null;
   resolution_method: "aria" | "analyst" | "voicebot" | "bidi" | null;

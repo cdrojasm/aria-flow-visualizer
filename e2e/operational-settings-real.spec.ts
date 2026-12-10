@@ -73,6 +73,12 @@ test("H1 real: guarda la ventana de maduración y aplica los valores del servido
       .locator('input[type="number"]')
       .nth(2)
       .fill(String(updated.stable_months));
+    await expect(page.getByRole("heading", { name: "Rangos de monto" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Historial de cambios" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Auditoría" }).last()).toHaveAttribute(
+      "href",
+      "/auditoria?entity_type=operational_settings",
+    );
     await bottomBar.getByRole("button", { name: "Guardar y aplicar" }).click();
 
     await expect
@@ -94,6 +100,23 @@ test("H1 real: guarda la ventana de maduración y aplica los valores del servido
     expect(new Set(latest.changes.map((change) => change.path))).toEqual(
       new Set(["maturing_days", "expected_coverage_pct", "stable_months"]),
     );
+
+    const today = new Date().toISOString().slice(0, 10);
+    const auditResponse = await request.get(
+      `/api/v0/audit-logs?from_date=${today}&to_date=${today}&entity_type=operational_settings&action=operational_settings.updated`,
+      { headers },
+    );
+    expect(auditResponse.ok(), `auditoría: ${await auditResponse.text()}`).toBeTruthy();
+    const [audited] = (await auditResponse.json()) as Array<{
+      actor_id: string;
+      cambios: { campo: string; antes: string; despues: string }[];
+    }>;
+    expect(audited.actor_id).toBe(email);
+    expect(audited.cambios).toContainEqual({
+      campo: "Ventana de maduración (días)",
+      antes: String(original.maturing_days),
+      despues: String(updated.maturing_days),
+    });
   } finally {
     const restoreResponse = await request.put("/api/v0/operational-settings", {
       headers,

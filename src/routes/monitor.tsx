@@ -300,8 +300,8 @@ function MonitorPage() {
             onChange={setFilters}
             dimensions={
               hasChannelFiltro
-                ? ["segment", "subchannel", "amount_tier", "configuration_id"]
-                : ["segment", "channel", "subchannel", "amount_tier", "configuration_id"]
+                ? ["segment", "subchannel", "configuration_id"]
+                : ["segment", "channel", "subchannel", "configuration_id"]
             }
             range={{ from: range.from, to: range.to }}
             canReadObservedValues={Boolean(user?.permissions.includes("dashboard"))}
