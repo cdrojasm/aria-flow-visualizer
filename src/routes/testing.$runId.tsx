@@ -5,9 +5,9 @@ import { ChevronRight, X } from "lucide-react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Hint } from "@/components/testing/Hint";
-import { ClassificationMetricsSection } from "@/components/ClassificationMetricsSection";
 import { CaseDetail } from "@/components/testing/CaseDetail";
 import { CasesPanel } from "@/components/testing/CasesPanel";
+import { classificationMetricsTab } from "@/components/testing/classificationMetricsTab";
 import { formatDuration } from "@/components/testing/formatDuration";
 import { RunDetailTabs } from "@/components/testing/RunDetailTabs";
 import { RunDurationSummary } from "@/components/testing/RunDurationSummary";
@@ -62,6 +62,12 @@ function TestRunDetailPage() {
 
   // Sin selección del usuario se muestra el primer caso de la prueba.
   const selectedCaseId = pickedCaseId ?? runQuery.data?.cases[0]?.workflow_execution_id ?? null;
+  const metricsTab = runQuery.data
+    ? classificationMetricsTab(
+        runQuery.data.analyst_agreement_metrics,
+        runQuery.data.ground_truth_metrics,
+      )
+    : null;
 
   const caseQuery = useQuery({
     queryKey: ["testCase", runId, selectedCaseId],
@@ -237,17 +243,9 @@ function TestRunDetailPage() {
                     },
                   ]
                 : []),
+              ...(metricsTab ? [metricsTab] : []),
             ]}
           />
-
-          {(run.analyst_agreement_metrics || run.ground_truth_metrics) && (
-            <div className="mt-6">
-              <ClassificationMetricsSection
-                analystAgreement={run.analyst_agreement_metrics}
-                groundTruth={run.ground_truth_metrics}
-              />
-            </div>
-          )}
         </div>
       </TooltipProvider>
     </DashboardLayout>
