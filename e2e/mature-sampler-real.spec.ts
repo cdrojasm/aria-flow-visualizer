@@ -102,18 +102,20 @@ test("H6 real: los campos del muestreador vienen del esquema y la vista previa u
     await page.goto("/configuracion");
     await page.getByRole("button", { name: "Asistente y optimizador" }).click();
     await page.getByRole("button", { name: "Agente optimizador", exact: true }).click();
+    // The optimizer panel is split into sub-tabs: the sampler lives in its own.
+    await page.getByRole("button", { name: "Muestreo de datos", exact: true }).click();
     const sampler = page.locator("section").filter({
       has: page.getByRole("heading", { name: "Muestreo de datos" }),
     });
     await expect(sampler).toBeVisible();
-    await sampler.getByLabel("Campo de marca inicial (esquema)").selectOption(initialMarkField!);
+    await sampler.getByLabel("Campo de marca inicial (esquema)", { exact: true }).selectOption(initialMarkField!);
     await sampler
-      .getByLabel("Fecha de marca inicial (esquema)")
+      .getByLabel("Fecha de marca inicial (esquema)", { exact: true })
       .selectOption(initialMarkingDateField!);
-    await sampler.getByLabel("Etiqueta vigente (esquema)").selectOption(targetField!);
-    await sampler.getByLabel("Fecha de última marcación (esquema)").selectOption(markingDateField!);
+    await sampler.getByLabel("Etiqueta vigente (esquema)", { exact: true }).selectOption(targetField!);
+    await sampler.getByLabel("Fecha de última marcación (esquema)", { exact: true }).selectOption(markingDateField!);
     await sampler
-      .getByLabel("Equivalencias de etiqueta (JSON)")
+      .getByLabel("Equivalencias de etiqueta (JSON)", { exact: true })
       .fill(JSON.stringify({ Fraude: "fraud", "No fraude": "no_fraud" }, null, 2));
     await sampler.getByRole("button", { name: "Guardar marcas, fechas y equivalencias" }).click();
     await expect
@@ -165,14 +167,14 @@ test("H6 real: los campos del muestreador vienen del esquema y la vista previa u
       });
       expect(reviewResponse.ok(), `fraud review: ${await reviewResponse.text()}`).toBeTruthy();
     }
-    await expect(sampler.getByLabel("Campo de marca inicial (esquema)")).toHaveValue(
+    await expect(sampler.getByLabel("Campo de marca inicial (esquema)", { exact: true })).toHaveValue(
       initialMarkField!,
     );
-    await expect(sampler.getByLabel("Fecha de marca inicial (esquema)")).toHaveValue(
+    await expect(sampler.getByLabel("Fecha de marca inicial (esquema)", { exact: true })).toHaveValue(
       initialMarkingDateField!,
     );
-    await expect(sampler.getByLabel("Etiqueta vigente (esquema)")).toHaveValue(targetField!);
-    await expect(sampler.getByLabel("Fecha de última marcación (esquema)")).toHaveValue(
+    await expect(sampler.getByLabel("Etiqueta vigente (esquema)", { exact: true })).toHaveValue(targetField!);
+    await expect(sampler.getByLabel("Fecha de última marcación (esquema)", { exact: true })).toHaveValue(
       markingDateField!,
     );
     await sampler.getByLabel(field, { exact: true }).check();
