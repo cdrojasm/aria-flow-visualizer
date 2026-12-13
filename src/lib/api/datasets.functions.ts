@@ -373,7 +373,10 @@ export function saveAlertFieldMapping({
 // Not JSON (CSV attachment) - bypasses apiFetch, triggers a browser
 // download directly instead of returning parsed content.
 export async function downloadDatasetTemplate(name: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v0/datasets/${encodeURIComponent(name)}/template`);
+  const token = accessToken();
+  const res = await fetch(`${API_BASE}/api/v0/datasets/${encodeURIComponent(name)}/template`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
   if (!res.ok) {
     throw new Error(`/api/v0/datasets/${name}/template -> ${res.status}: ${await res.text()}`);
   }
