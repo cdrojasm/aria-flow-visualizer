@@ -206,7 +206,10 @@ test("análisis de historial real: un lote CSV invoca el planner LLM y su traza 
       `pasos: ${detail.steps.map((step) => `${step.step_name}:${step.output?.is_fraud ?? "-"}`).join(", ")}`,
     ).toBeGreaterThan(0);
     const executed = history.find((item) => item.status === "executed");
-    expect(executed, JSON.stringify(history.map((item) => item.status))).toBeTruthy();
+    expect(
+      executed,
+      JSON.stringify(history.map(({ trace: _trace, ...rest }) => rest)),
+    ).toBeTruthy();
     const plan = executed!.trace[0];
     // The LLM planner ran (plan_history_research) over the real CSV history.
     expect(plan.planner).toBe("llm");

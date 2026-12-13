@@ -198,5 +198,6 @@ test("evaluador real UI: del monitor a la justificación por paso de una alerta 
   await expect(page.getByText("No se pudo decidir")).toBeVisible();
   await expect(page.getByTestId("evaluation-timings")).toContainText("tardó");
   await expect(page.getByText("Detector", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/prompt v3/)).toBeVisible();
+  // The version changes with every prompt revision: only its presence matters.
+  await expect(page.getByText(/prompt v\d+/).first()).toBeVisible();
 });
