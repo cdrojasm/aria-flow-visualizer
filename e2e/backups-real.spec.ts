@@ -39,7 +39,7 @@ test("E11 API/UI real: manager crea respaldo, worker completa y rol no autorizad
   const jwtSecret = randomBytes(48).toString("base64url");
   const bootstrapToken = process.env.E2E_BOOTSTRAP_TOKEN ?? randomBytes(48).toString("base64url");
   const managerEmail = "e11-backups-manager@example.com";
-  const analystEmail = "e11-backups-analyst@example.com";
+  const analystEmail = "e11-backups-denied@example.com";
   const managerPassword = `E11-${randomBytes(32).toString("base64url")}-Aa9!`;
   const analystPassword = `E11-${randomBytes(32).toString("base64url")}-Bb8!`;
   let managerToken = "";
@@ -90,9 +90,12 @@ test("E11 API/UI real: manager crea respaldo, worker completa y rol no autorizad
         password: managerPassword,
       },
       {
-        name: "E11 Data Analyst",
+        // Not a data_analyst: since DEMLGENAIF-150 (0b1774eb) data analysts and
+        // channel managers may upload models, so the denied role must be one
+        // that has neither backups nor model upload.
+        name: "E11 Fraud Analyst",
         email: analystEmail,
-        role: "data_analyst",
+        role: "fraud_analyst",
         password: analystPassword,
       },
     ]) {
