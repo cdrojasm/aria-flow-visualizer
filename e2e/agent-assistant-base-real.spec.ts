@@ -140,7 +140,6 @@ async function proposeAndConfirmFromChat(
     | "alert_schema_field",
   expectedTypeOrText: string,
 ) {
-  const turn = await sendChatPrompt(page, prompt);
   const draftPath = ["channel", "catalog_entry", "dataset_empty", "alert_schema_field"].includes(
     kind,
   )
@@ -161,29 +160,25 @@ async function proposeAndConfirmFromChat(
                 ? "segmento"
                 : kind;
   const draftRequestMatches = (request: { url(): string; method(): string }) =>
-    request.url().includes(`/api/v0/agent/sessions/${encodeURIComponent(sessionId)}/`) &&
+    request.url().includes(`/api/v0/agent/sessions/${encodeURIComponent(sessionId)}/${draftPath}`) &&
     request.method() === "POST";
-  const draftRequestPromise = page.waitForRequest(draftRequestMatches, { timeout: 30_000 });
+  // The panel drafts by itself right after the turn that asks for a creation,
+  // so the waiters must be armed before the message is sent.
+  const draftRequestPromise = page.waitForRequest(draftRequestMatches, { timeout: 180_000 });
   const draftResponsePromise = page.waitForResponse(
     (response) => draftRequestMatches(response.request()),
     { timeout: 180_000 },
   );
-  const draftButton = page.getByRole("button", {
-    name: `Crear borrador de ${kind === "taxonomy" ? "taxonomía" : actionName} desde este mensaje`,
-  });
-  await expect(draftButton).toHaveCount(1);
-  const browserErrors: string[] = [];
-  page.on("pageerror", (error) => browserErrors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") browserErrors.push(message.text());
-  });
-  await draftButton.click();
-  try {
-    await expect(draftButton).toContainText("Preparando borrador", { timeout: 2_000 });
-  } catch {
-    throw new Error(
-      `El botón de borrador no inició la mutación. Errores del navegador: ${browserErrors.join(" | ") || "ninguno"}`,
-    );
+  const turn = await sendChatPrompt(page, prompt);
+  // Requests that do not use creation wording ("agrega X a la watchlist",
+  // "agrega un campo al esquema") are not drafted on their own: the panel
+  // offers a button for them instead.
+  if (kind === "watchlist_element" || kind === "alert_schema_field") {
+    await page
+      .getByRole("button", {
+        name: `Crear borrador de ${kind === "watchlist_element" ? "elementos de watchlist" : "campo del esquema"} desde este mensaje`,
+      })
+      .click();
   }
   const draftRequest = await draftRequestPromise;
   expect(new URL(draftRequest.url()).pathname).toContain(`/${draftPath}`);
@@ -245,7 +240,7 @@ async function proposeAndConfirmFromChat(
   await page.getByRole("button", { name: "Confirmar y aplicar" }).click();
   const confirmation = await checked(await confirmationResponsePromise, `confirmar ${kind}`);
   expect(confirmation.entity_id).toBeTruthy();
-  await expect(page.getByRole("alert")).toContainText("se confirmó y ya está en la Biblioteca");
+  await expect(page.getByText("Aprobado y aplicado en la Biblioteca")).toBeVisible();
   return {
     turn,
     draft: item.draft as Record<string, unknown>,
@@ -458,7 +453,7 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
     page.locator("article").filter({ hasText: "Tú" }).filter({ hasText: title }),
   ).toHaveCount(1);
 
-  await page.getByRole("button", { name: /Crear borrador de modus operandi/ }).click();
+  // The panel drafts by itself after a creation request and opens the proposal.
   await expect(page.getByRole("heading", { name: "Borrador de modus operandi" })).toBeVisible({
     timeout: 60_000,
   });
@@ -471,7 +466,7 @@ test("agent-assistant-base real: crea modus, flags y caso similar desde chat con
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(title);
   await page.getByRole("button", { name: "Confirmar y aplicar" }).click();
-  await expect(page.getByRole("alert")).toContainText("se confirmó y ya está en la Biblioteca");
+  await expect(page.getByText("Aprobado y aplicado en la Biblioteca")).toBeVisible();
 
   const library = await checked(
     await api!.get("/api/v0/library/modus-operandi?active_only=false", {
