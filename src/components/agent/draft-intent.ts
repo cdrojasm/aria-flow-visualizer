@@ -40,10 +40,26 @@ function plain(text: string) {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+// "Agrega la cedula 1 a la watchlist X" adds an element to a list that already
+// exists: it is not a request for a new watchlist, so nothing is drafted on its
+// own and the element button is offered instead.
+const ADDS_TO_EXISTING_WATCHLIST =
+  /\b(a|en|al) (la |el )?(watchlist|lista (blanca|negra|de vigilancia|de control))\b/;
+
 export function inferDraftKind(text: string): InferredDraftKind | null {
   const normalized = plain(text);
   if (!CREATE_VERB.test(normalized)) return null;
-  return KINDS.find(([, pattern]) => pattern.test(normalized))?.[0] ?? null;
+  if (ADDS_TO_EXISTING_WATCHLIST.test(normalized) && !/\b(nueva|nuevo)\b/.test(normalized))
+    return null;
+  // The thing created is the first noun after the verb: "un red flag para el
+  // modus operandi X" is a flag, "un modus operandi para el canal X" a modus.
+  const afterVerb = normalized.slice(CREATE_VERB.exec(normalized)?.index ?? 0);
+  let best: { kind: InferredDraftKind; at: number } | null = null;
+  for (const [kind, pattern] of KINDS) {
+    const at = afterVerb.search(pattern);
+    if (at >= 0 && (best === null || at < best.at)) best = { kind, at };
+  }
+  return best?.kind ?? null;
 }
 
 // Which draft buttons make sense for a turn: the kinds the user talks about

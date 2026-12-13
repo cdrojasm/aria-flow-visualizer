@@ -15,8 +15,23 @@ describe("inferDraftKind", () => {
     expect(inferDraftKind("Agrega una bandera roja por dispositivo nuevo")).toBe("flag");
     expect(inferDraftKind("Crea una lista blanca de beneficiarios")).toBe("watchlist");
   });
+  it("drafts what the verb creates, not the thing it is attached to", () => {
+    expect(inferDraftKind("Crea un red flag para el modus operandi 123")).toBe("flag");
+    expect(inferDraftKind("Crea un caso similar nuevo del modus operandi 123")).toBe(
+      "similar_case",
+    );
+    expect(inferDraftKind("Crea una taxonomía nueva para el canal digital")).toBe("taxonomy");
+    // Words before the verb only give context.
+    expect(inferDraftKind("En el canal digital crea un modus operandi")).toBe("modus_operandi");
+  });
   it("prefers the specific kind over the generic one", () => {
     expect(inferDraftKind("Crea un modus operandi para el canal digital")).toBe("modus_operandi");
+  });
+  it("does not start a new watchlist when the user adds an element to an existing one", () => {
+    expect(inferDraftKind("Agrega la cédula 999 a la watchlist exacta Fraude 2026.")).toBeNull();
+    expect(inferDraftKind("Añade este documento a la lista negra de beneficiarios")).toBeNull();
+    // Still a creation when the user really asks for a new list.
+    expect(inferDraftKind("Crea una nueva watchlist para beneficiarios")).toBe("watchlist");
   });
   it("never drafts from a question or plain chat", () => {
     expect(inferDraftKind("¿Qué es un modus operandi?")).toBeNull();
