@@ -24,6 +24,9 @@ const prefix = `e2e-${randomUUID().slice(0, 6)}`;
 let api: APIRequestContext;
 let token = "";
 let ownerEmail = "";
+// Optimizer settings as found, restored afterwards when the spec had to enable it.
+let settingsToRestore: Record<string, unknown> | null = null;
+let managerAuth: { Authorization: string } | null = null;
 
 type State =
   | "running"
@@ -101,11 +104,35 @@ test.beforeAll(async ({ playwright }) => {
   const me = await api.get(`${baseURL}/api/v0/auth/me`, { headers: auth() });
   expect(me.ok(), `auth/me: ${await me.text()}`).toBeTruthy();
   ownerEmail = ((await me.json()) as { email: string }).email;
+
+  // The launch drawer is blocked while the optimizer is disabled in the
+  // settings, so a stack that has it off must be switched on for this spec.
+  if (managerEmail && managerPassword) {
+    managerAuth = { Authorization: `Bearer ${await login(api, managerEmail, managerPassword)}` };
+    const current = await api.get(`${baseURL}/api/v0/assistant-optimizer-settings`, {
+      headers: managerAuth,
+    });
+    expect(current.ok(), `leer ajustes del optimizador: ${await current.text()}`).toBeTruthy();
+    const settings = (await current.json()) as Record<string, unknown>;
+    if (settings.optimizer_enabled !== true) {
+      settingsToRestore = settings;
+      const enabled = await api.put(`${baseURL}/api/v0/assistant-optimizer-settings`, {
+        headers: managerAuth,
+        data: { settings: { ...settings, optimizer_enabled: true } },
+      });
+      expect(enabled.ok(), `habilitar el optimizador: ${await enabled.text()}`).toBeTruthy();
+    }
+  }
 });
 
 test.afterAll(async () => {
   try {
     seedScript(["cleanup", "--prefix", prefix]);
+    if (settingsToRestore && managerAuth)
+      await api.put(`${baseURL}/api/v0/assistant-optimizer-settings`, {
+        headers: managerAuth,
+        data: { settings: settingsToRestore },
+      });
   } finally {
     await api.dispose();
   }
