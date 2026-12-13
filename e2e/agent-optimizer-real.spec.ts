@@ -117,6 +117,22 @@ test.beforeAll(async ({ playwright }) => {
       "habilitar temporalmente el optimizador",
     );
   }
+  // The launch drawer shows the research goal, which only exists once a global
+  // objective is active: create and activate one when the stack has none.
+  const activeObjective = await api.get("/api/v0/agent/objectives/active", managerAuth);
+  if (activeObjective.status() === 404) {
+    const draft = await checked(
+      await api.post("/api/v0/agent/objectives", managerAuth),
+      "crear objetivo global",
+    );
+    await checked(
+      await api.post(`/api/v0/agent/objectives/${draft.version}/activate`, {
+        ...managerAuth,
+        data: { expected_active_version: null },
+      }),
+      "activar objetivo global",
+    );
+  }
   const blocked = await api.post("/api/v0/agent/sessions", {
     headers: { Authorization: `Bearer ${managerToken}` },
     data: { mode: "optimization", scope: ["library"] },
