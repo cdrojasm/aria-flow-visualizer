@@ -178,8 +178,14 @@ test("API/UI real: una alerta nueva aparece en Dashboard e Histórico con la eti
   for (const path of ["analyst-queue", "analyst-queue/in-process"]) {
     const queue = await request.get(`${baseURL}/api/v0/${path}`, { headers: auth() });
     expect(queue.ok(), await queue.text()).toBeTruthy();
-    for (const item of (await queue.json()) as Array<{ filter_values: Record<string, string> }>)
-      expect(item.filter_values[filtroId]).toBeTruthy();
+    // Bucket values are frozen when an alert arrives, so alerts that were already
+    // live before this filtro existed legitimately carry none: check only ours.
+    const items = (await queue.json()) as Array<{
+      alert_id: string;
+      filter_values: Record<string, string>;
+    }>;
+    const ours = items.find((item) => item.alert_id === alertId);
+    if (ours) expect(ours.filter_values[filtroId]).toBe(channelCode);
   }
 
   await open(page, "/dashboard");
