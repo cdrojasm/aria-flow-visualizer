@@ -79,7 +79,9 @@ test("configuración real: ediciones concurrentes por canal y por campo", async 
   const manager = await login(request, managerEmail!, managerPassword!);
   const channelManager = await login(request, channelManagerEmail!, channelManagerPassword!);
   const active = await activeConfiguration(request, manager.access_token);
-  const channelCodes = Object.keys(active.segments);
+  // "_default" is the catch-all segment: the backend always normalizes it to
+  // enabled / last (order 1_000_000), so it cannot be the target of an edit.
+  const channelCodes = Object.keys(active.segments).filter((code) => code !== "_default");
   expect(
     channelCodes.length,
     "la configuración activa debe tener al menos dos canales",
