@@ -71,20 +71,28 @@ async function chatAndDraft(
   await page.getByRole("button", { name: "Abrir asistente ARIA" }).click();
   await page.getByRole("button", { name: "Nueva", exact: true }).click();
   await page.getByLabel("Mensaje para ARIA").fill(prompt);
-  // Like a person: ask for the draft once ARIA has answered the message.
-  const { response } = await captureTurn(page, () =>
-    page.getByRole("button", { name: "Enviar" }).click(),
-  );
-  expect(response.ok(), `enviar mensaje: ${response.status()}`).toBeTruthy();
-  const draftButton = page.getByRole("button", {
-    name: `Crear borrador de ${kind} desde este mensaje`,
-  });
-  await expect(draftButton.last()).toBeVisible({ timeout: 240_000 });
   const draftResponse = page.waitForResponse(
     (r) => /\/(feature|configuration)-drafts$/.test(new URL(r.url()).pathname),
     { timeout: 300_000 },
   );
-  await draftButton.last().click();
+  const { response } = await captureTurn(page, () =>
+    page.getByRole("button", { name: "Enviar" }).click(),
+  );
+  expect(response.ok(), `enviar mensaje: ${response.status()}`).toBeTruthy();
+  // A message with creation wording is drafted by the panel on its own; any
+  // other request gets a button that the person presses once ARIA has answered.
+  const draftButton = page
+    .getByRole("button", { name: `Crear borrador de ${kind} desde este mensaje` })
+    .last();
+  const started = await Promise.race([
+    draftResponse.then(() => "auto" as const),
+    draftButton
+      .waitFor({ state: "visible", timeout: 240_000 })
+      .then(() => "button" as const)
+      .catch(() => "none" as const),
+  ]);
+  expect(started, "el asistente no ofreció ni creó el borrador").not.toBe("none");
+  if (started === "button") await draftButton.click();
   return checked(await draftResponse, `generar borrador de ${kind}`);
 }
 
