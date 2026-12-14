@@ -19,7 +19,7 @@ const shieldFavicon =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
       <path d="M12 2 3 5v6c0 5.2 3.6 9.7 9 11 5.4-1.3 9-5.8 9-11V5l-9-3Z" fill="#001194"/>
       <path d="m9.5 12.2 1.8 1.8 3.6-3.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`
+    </svg>`,
   );
 
 function NotFoundComponent() {

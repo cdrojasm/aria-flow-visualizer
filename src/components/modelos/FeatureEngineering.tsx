@@ -50,8 +50,7 @@ export const initialDefinitions: FeatureDefinition[] = [
     above: "Alto",
   },
 ];
-const control =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+const control = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 const operations = [
   ["map", "Mapear variable"],
   ["log", "Logaritmo · log(1 + x)"],
@@ -69,23 +68,13 @@ function readPath(value: unknown, path: string): unknown {
     .split(".")
     .filter(Boolean)
     .reduce<unknown>((current, key) => {
-      if (
-        !current ||
-        typeof current !== "object" ||
-        !Object.hasOwn(current, key)
-      )
-        return undefined;
+      if (!current || typeof current !== "object" || !Object.hasOwn(current, key)) return undefined;
       return (current as Record<string, unknown>)[key];
     }, value);
 }
-export function evaluateFeature(
-  definition: FeatureDefinition,
-  data: unknown,
-  hours: number,
-) {
+export function evaluateFeature(definition: FeatureDefinition, data: unknown, hours: number) {
   const source = readPath(data, definition.source);
-  if (source === undefined || source === null)
-    throw new Error("Ruta ausente o valor nulo.");
+  if (source === undefined || source === null) throw new Error("Ruta ausente o valor nulo.");
   const numeric = (value: unknown): number => {
     if (typeof value !== "number" || !Number.isFinite(value))
       throw new Error("Se requiere un número válido.");
@@ -108,28 +97,20 @@ export function evaluateFeature(
       support: null,
     };
   }
-  if (!Array.isArray(source))
-    throw new Error("La ruta debe apuntar a un array.");
+  if (!Array.isArray(source)) throw new Error("La ruta debe apuntar a un array.");
   let rows = source;
   if (definition.source === "history") {
     const timestamp = readPath(data, "transaction.timestamp");
     const current = typeof timestamp === "string" ? Date.parse(timestamp) : NaN;
     if (!Number.isFinite(current))
-      throw new Error(
-        "Falta transaction.timestamp válido para el corte histórico.",
-      );
+      throw new Error("Falta transaction.timestamp válido para el corte histórico.");
     rows = rows.filter((row) => {
       const timestamp = readPath(row, "timestamp");
       const time = typeof timestamp === "string" ? Date.parse(timestamp) : NaN;
-      return (
-        Number.isFinite(time) &&
-        time < current &&
-        current - time <= hours * 3600000
-      );
+      return Number.isFinite(time) && time < current && current - time <= hours * 3600000;
     });
   }
-  if (definition.operation === "count")
-    return { value: rows.length, support: rows.length };
+  if (definition.operation === "count") return { value: rows.length, support: rows.length };
   const values = rows
     .map((row) => readPath(row, definition.field))
     .filter((v) => v !== undefined && v !== null);
@@ -149,8 +130,7 @@ export function evaluateFeature(
         : definition.operation === "min"
           ? numbers.reduce((a, b) => Math.min(a, b))
           : numbers.reduce((a, b) => Math.max(a, b));
-  if (!Number.isFinite(value))
-    throw new Error("Resultado fuera del rango numérico.");
+  if (!Number.isFinite(value)) throw new Error("Resultado fuera del rango numérico.");
   return { value, support: numbers.length };
 }
 export function FeatureEngineering({
@@ -180,9 +160,7 @@ export function FeatureEngineering({
     error = "JSON inválido. Revisa comas, comillas y llaves.";
   }
   const update = (patch: Partial<FeatureDefinition>) =>
-    onChange(
-      definitions.map((d) => (d.id === selected ? { ...d, ...patch } : d)),
-    );
+    onChange(definitions.map((d) => (d.id === selected ? { ...d, ...patch } : d)));
   const result = (definition: FeatureDefinition) => {
     try {
       if (error) throw new Error(error);
@@ -196,12 +174,10 @@ export function FeatureEngineering({
       <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold flex items-center gap-2">
-            <Braces size={18} className="text-primary" /> Ingeniería de
-            características
+            <Braces size={18} className="text-primary" /> Ingeniería de características
           </h3>
           <p className="text-sm text-text-secondary mt-1">
-            Del JSON a las variables del modelo. Configura y prueba cada
-            cálculo.
+            Del JSON a las variables del modelo. Configura y prueba cada cálculo.
           </p>
         </div>
         <span className="rounded-full bg-primary/10 text-primary px-3 py-1 text-xs">
@@ -216,9 +192,7 @@ export function FeatureEngineering({
               onClick={() => setSelected(d.id)}
               className={`w-full rounded-md border p-3 text-left text-sm ${selected === d.id ? "border-primary bg-primary/5" : "border-border"}`}
             >
-              <span className="block truncate font-medium">
-                {d.name || "Sin nombre"}
-              </span>
+              <span className="block truncate font-medium">{d.name || "Sin nombre"}</span>
               <span className="text-xs text-text-secondary">
                 {operations.find(([key]) => key === d.operation)?.[1]}
               </span>
@@ -229,8 +203,7 @@ export function FeatureEngineering({
             onClick={() => {
               const id = crypto.randomUUID();
               let index = definitions.length + 1;
-              while (definitions.some((d) => d.name === `variable_${index}`))
-                index++;
+              while (definitions.some((d) => d.name === `variable_${index}`)) index++;
               onChange([
                 ...definitions,
                 { ...initialDefinitions[0], id, name: `variable_${index}` },
@@ -251,9 +224,7 @@ export function FeatureEngineering({
                   className="p-2 text-text-secondary hover:text-danger"
                   onClick={() => {
                     onChange(definitions.filter((d) => d.id !== active.id));
-                    setSelected(
-                      definitions.find((d) => d.id !== active.id)?.id ?? "",
-                    );
+                    setSelected(definitions.find((d) => d.id !== active.id)?.id ?? "");
                   }}
                 >
                   <Trash2 size={16} />
@@ -291,9 +262,7 @@ export function FeatureEngineering({
                     ))}
                   </select>
                 </label>
-                {["sum", "mean", "min", "max", "distinct"].includes(
-                  active.operation,
-                ) && (
+                {["sum", "mean", "min", "max", "distinct"].includes(active.operation) && (
                   <label className="space-y-1 text-sm">
                     Campo de cada elemento
                     <input
@@ -312,9 +281,7 @@ export function FeatureEngineering({
                         type="number"
                         className={control}
                         value={active.threshold}
-                        onChange={(e) =>
-                          update({ threshold: e.target.valueAsNumber })
-                        }
+                        onChange={(e) => update({ threshold: e.target.valueAsNumber })}
                       />
                     </label>
                     <label className="space-y-1 text-sm">
@@ -343,10 +310,9 @@ export function FeatureEngineering({
             </p>
           )}
           <div className="rounded-lg bg-primary/5 p-3 text-xs text-text-secondary">
-            Rutas separadas por puntos; por ejemplo transaction.amount,
-            transaction.items o history. Los arrays históricos usan timestamp y
-            solo incluyen eventos anteriores a la transacción actual. Los
-            valores nulos se omiten; un agregado sin valores devuelve ausente.
+            Rutas separadas por puntos; por ejemplo transaction.amount, transaction.items o history.
+            Los arrays históricos usan timestamp y solo incluyen eventos anteriores a la transacción
+            actual. Los valores nulos se omiten; un agregado sin valores devuelve ausente.
           </div>
         </div>
       </div>
@@ -386,14 +352,9 @@ export function FeatureEngineering({
             {definitions.map((d) => {
               const calculated = result(d);
               return (
-                <div
-                  key={d.id}
-                  className="rounded-md border border-border p-3 text-sm"
-                >
+                <div key={d.id} className="rounded-md border border-border p-3 text-sm">
                   <div className="flex justify-between gap-3">
-                    <span className="font-medium break-all">
-                      {d.name || "Sin nombre"}
-                    </span>
+                    <span className="font-medium break-all">{d.name || "Sin nombre"}</span>
                     <code className="text-primary break-all">
                       {calculated.error
                         ? "Revisar"
@@ -401,9 +362,7 @@ export function FeatureEngineering({
                     </code>
                   </div>
                   {calculated.error ? (
-                    <p className="text-xs text-danger mt-1">
-                      {calculated.error}
-                    </p>
+                    <p className="text-xs text-danger mt-1">{calculated.error}</p>
                   ) : (
                     calculated.support !== null && (
                       <p className="text-xs text-text-secondary mt-1">
@@ -420,24 +379,17 @@ export function FeatureEngineering({
     </section>
   );
 }
-export function validDefinitions(
-  definitions: FeatureDefinition[],
-  json: string,
-  hours: number,
-) {
+export function validDefinitions(definitions: FeatureDefinition[], json: string, hours: number) {
   try {
     const data = JSON.parse(json);
     return (
-      new Set(definitions.map((d) => d.name.trim())).size ===
-        definitions.length &&
+      new Set(definitions.map((d) => d.name.trim())).size === definitions.length &&
       definitions.every((d) => {
         if (
           !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(d.name) ||
           !d.source.trim() ||
           (d.operation === "category" &&
-            (!Number.isFinite(d.threshold) ||
-              !d.below.trim() ||
-              !d.above.trim()))
+            (!Number.isFinite(d.threshold) || !d.below.trim() || !d.above.trim()))
         )
           return false;
         evaluateFeature(d, data, hours);

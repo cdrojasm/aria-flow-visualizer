@@ -28,20 +28,84 @@ type RoleCase = { key: string; label: string; allowedLinks: string[]; firstRoute
 
 // Keep aligned with auth-real.spec.ts / ROLE_NAV.
 const ROLES: RoleCase[] = [
-  { key: "MANAGER", label: "Manager", firstRoute: "/dashboard", allowedLinks: ["Dashboard", "En proceso", "Configuración", "Respaldos"] },
-  { key: "CHANNEL_MANAGER", label: "Channel Manager", firstRoute: "/dashboard", allowedLinks: ["Dashboard", "Testing", "Biblioteca", "Configuración", "Modelos"] },
-  { key: "RELEASE_MANAGER", label: "Release Manager", firstRoute: "/dashboard", allowedLinks: ["Dashboard", "En proceso", "Testing", "Configuración"] },
-  { key: "DATA_ANALYST", label: "Data Analyst", firstRoute: "/monitor", allowedLinks: ["Monitor del Agente", "Testing", "Biblioteca", "Modelos"] },
-  { key: "FRAUD_ANALYST", label: "Fraud Analyst", firstRoute: "/cola", allowedLinks: ["En proceso"] },
-  { key: "OPS_ANALYST", label: "Ops Analyst", firstRoute: "/dashboard", allowedLinks: ["Dashboard", "En proceso", "Monitor del Agente"] },
-  { key: "FRAUD_REVIEWER", label: "Fraud Reviewer", firstRoute: "/historico-fraude", allowedLinks: ["Histórico de Gestión de Fraude"] },
+  {
+    key: "MANAGER",
+    label: "Manager",
+    firstRoute: "/dashboard",
+    allowedLinks: ["Dashboard", "En proceso", "Configuración", "Respaldos"],
+  },
+  {
+    key: "CHANNEL_MANAGER",
+    label: "Channel Manager",
+    firstRoute: "/dashboard",
+    allowedLinks: ["Dashboard", "Testing", "Biblioteca", "Configuración", "Modelos"],
+  },
+  {
+    key: "RELEASE_MANAGER",
+    label: "Release Manager",
+    firstRoute: "/dashboard",
+    allowedLinks: ["Dashboard", "En proceso", "Testing", "Configuración"],
+  },
+  {
+    key: "DATA_ANALYST",
+    label: "Data Analyst",
+    firstRoute: "/monitor",
+    allowedLinks: ["Monitor del Agente", "Testing", "Biblioteca", "Modelos"],
+  },
+  {
+    key: "FRAUD_ANALYST",
+    label: "Fraud Analyst",
+    firstRoute: "/cola",
+    allowedLinks: ["En proceso"],
+  },
+  {
+    key: "OPS_ANALYST",
+    label: "Ops Analyst",
+    firstRoute: "/dashboard",
+    allowedLinks: ["Dashboard", "En proceso", "Monitor del Agente"],
+  },
+  {
+    key: "FRAUD_REVIEWER",
+    label: "Fraud Reviewer",
+    firstRoute: "/historico-fraude",
+    allowedLinks: ["Histórico de Gestión de Fraude"],
+  },
 ];
 
 // Mirror of ROLE_PERMISSIONS (backend/src/application/ports/local_auth_port.py).
 const PERMISSIONS: Record<string, string[]> = {
-  MANAGER: ["dashboard", "in_progress", "fraud_history", "fraud_review", "audit", "monitor", "configuration", "library", "alert_schema", "segments"],
-  RELEASE_MANAGER: ["dashboard", "in_progress", "fraud_history", "monitor", "configuration", "testing", "alert_schema", "segments"],
-  CHANNEL_MANAGER: ["dashboard", "in_progress", "fraud_history", "monitor", "configuration", "testing", "library", "models"],
+  MANAGER: [
+    "dashboard",
+    "in_progress",
+    "fraud_history",
+    "fraud_review",
+    "audit",
+    "monitor",
+    "configuration",
+    "library",
+    "alert_schema",
+    "segments",
+  ],
+  RELEASE_MANAGER: [
+    "dashboard",
+    "in_progress",
+    "fraud_history",
+    "monitor",
+    "configuration",
+    "testing",
+    "alert_schema",
+    "segments",
+  ],
+  CHANNEL_MANAGER: [
+    "dashboard",
+    "in_progress",
+    "fraud_history",
+    "monitor",
+    "configuration",
+    "testing",
+    "library",
+    "models",
+  ],
   DATA_ANALYST: ["monitor", "library", "testing", "models"],
   FRAUD_ANALYST: ["in_progress"],
   OPS_ANALYST: ["dashboard", "in_progress", "monitor"],
@@ -129,7 +193,9 @@ for (const role of ROLES) {
       await expect(page.locator("aside").first()).toBeVisible();
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
       // A rendered route error boundary / crash screen is a failure.
-      await expect(page.getByText(/something went wrong|Application error|Unexpected Application Error/i)).toHaveCount(0);
+      await expect(
+        page.getByText(/something went wrong|Application error|Unexpected Application Error/i),
+      ).toHaveCount(0);
     }
 
     expect(pageErrors, `errores JS no capturados:\n${pageErrors.join("\n")}`).toEqual([]);
@@ -183,15 +249,22 @@ const OPEN_READS: Array<{ permission: string; path: string }> = [
 ];
 
 for (const role of ROLES) {
-  test(`SMOKE API ${role.key}: acciones permitidas, denegadas y objetos de prueba`, async ({ playwright, baseURL }) => {
+  test(`SMOKE API ${role.key}: acciones permitidas, denegadas y objetos de prueba`, async ({
+    playwright,
+    baseURL,
+  }) => {
     test.skip(!creds(role.key), `Sin credenciales E2E_${role.key}_EMAIL/PASSWORD`);
     const perms = new Set(PERMISSIONS[role.key]);
-    const api = await playwright.request.newContext({ baseURL, ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1" });
+    const api = await playwright.request.newContext({
+      baseURL,
+      ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1",
+    });
     const cleanups: Array<() => Promise<void>> = [];
     const remove = (label: string, path: string, token: string) =>
       cleanups.push(async () => {
         const r = await api.delete(`${API}${path}`, bearer(token));
-        if (![200, 204, 404].includes(r.status())) throw new Error(`${label} ${path}: ${r.status()} ${await r.text()}`);
+        if (![200, 204, 404].includes(r.status()))
+          throw new Error(`${label} ${path}: ${r.status()} ${await r.text()}`);
       });
     try {
       const token = await login(api, role.key);
@@ -202,8 +275,13 @@ for (const role of ROLES) {
       // Allowed vs denied reads.
       for (const read of GATED_READS) {
         const r = await api.get(`${API}${read.path()}`, auth);
-        if (perms.has(read.permission)) expect(r.status(), `${role.key} GET ${read.path()}: ${await r.text()}`).toBeLessThan(300);
-        else expect(r.status(), `${role.key} sin '${read.permission}' debe recibir 403 en ${read.path()}`).toBe(403);
+        if (perms.has(read.permission))
+          expect(r.status(), `${role.key} GET ${read.path()}: ${await r.text()}`).toBeLessThan(300);
+        else
+          expect(
+            r.status(),
+            `${role.key} sin '${read.permission}' debe recibir 403 en ${read.path()}`,
+          ).toBe(403);
       }
       for (const read of OPEN_READS.filter((x) => perms.has(x.permission))) {
         const r = await api.get(`${API}${read.path}`, auth);
@@ -225,7 +303,12 @@ for (const role of ROLES) {
         const taxonomy = await ok<{ id: string }>(
           await api.post(`${API}/library/taxonomies`, {
             ...auth,
-            data: { code: tag.slice(0, 50), name: `${tag} taxonomía`, description: "Smoke test, se elimina.", examples: ["smoke"] },
+            data: {
+              code: tag.slice(0, 50),
+              name: `${tag} taxonomía`,
+              description: "Smoke test, se elimina.",
+              examples: ["smoke"],
+            },
           }),
           "crear taxonomía",
         );
@@ -233,30 +316,52 @@ for (const role of ROLES) {
         const mo = await ok<{ id: string }>(
           await api.post(`${API}/library/modus-operandi`, {
             ...auth,
-            data: { title: `${tag} modus operandi`, narrative: "Narrativa smoke.", taxonomy_library_id: taxonomy.id },
+            data: {
+              title: `${tag} modus operandi`,
+              narrative: "Narrativa smoke.",
+              taxonomy_library_id: taxonomy.id,
+            },
           }),
           "crear modus operandi",
         );
         await ok(
           await api.post(`${API}/library/similar-cases`, {
             ...auth,
-            data: { text: `${tag} caso similar`, modus_operandi_library_id: mo.id, taxonomy_library_id: taxonomy.id },
+            data: {
+              text: `${tag} caso similar`,
+              modus_operandi_library_id: mo.id,
+              taxonomy_library_id: taxonomy.id,
+            },
           }),
           "crear caso similar",
         );
         await ok(
           await api.post(`${API}/library/flags`, {
             ...auth,
-            data: { flag_type: "red", name: `${tag} flag`, description: "smoke", modus_operandi_library_ids: [mo.id] },
+            data: {
+              flag_type: "red",
+              name: `${tag} flag`,
+              description: "smoke",
+              modus_operandi_library_ids: [mo.id],
+            },
           }),
           "crear flag",
         );
-        const taxonomies = await ok<Array<{ id: string }>>(await api.get(`${API}/library/taxonomies?active_only=false`, auth), "listar taxonomías");
+        const taxonomies = await ok<Array<{ id: string }>>(
+          await api.get(`${API}/library/taxonomies?active_only=false`, auth),
+          "listar taxonomías",
+        );
         expect(taxonomies.some((t) => t.id === taxonomy.id)).toBeTruthy();
-        const mos = await ok<Array<{ id: string }>>(await api.get(`${API}/library/modus-operandi`, auth), "listar MO");
+        const mos = await ok<Array<{ id: string }>>(
+          await api.get(`${API}/library/modus-operandi`, auth),
+          "listar MO",
+        );
         expect(mos.some((m) => m.id === mo.id)).toBeTruthy();
         const edited = await ok<{ name: string }>(
-          await api.patch(`${API}/library/taxonomies/${taxonomy.id}`, { ...auth, data: { name: `${tag} taxonomía editada` } }),
+          await api.patch(`${API}/library/taxonomies/${taxonomy.id}`, {
+            ...auth,
+            data: { name: `${tag} taxonomía editada` },
+          }),
           "editar taxonomía",
         );
         expect(edited.name).toBe(`${tag} taxonomía editada`);
@@ -264,7 +369,12 @@ for (const role of ROLES) {
         const watchlist = await ok<{ id: string }>(
           await api.post(`${API}/watchlists`, {
             ...auth,
-            data: { name: `${tag} lista`, description: "smoke", list_type: "blacklist", elements: ["smoke-1", "smoke-2"] },
+            data: {
+              name: `${tag} lista`,
+              description: "smoke",
+              list_type: "blacklist",
+              elements: ["smoke-1", "smoke-2"],
+            },
           }),
           "crear watchlist",
         );
@@ -272,11 +382,17 @@ for (const role of ROLES) {
         await ok(await api.get(`${API}/watchlists/${watchlist.id}`, auth), "leer watchlist");
 
         const tagEntry = await ok<{ id: string; category: string }>(
-          await api.post(`${API}/tag-catalog`, { ...auth, data: { category: "event_type", value: `${tag} tag` } }),
+          await api.post(`${API}/tag-catalog`, {
+            ...auth,
+            data: { category: "event_type", value: `${tag} tag` },
+          }),
           "crear tag",
         );
         remove("tag", `/tag-catalog/${tagEntry.category}/${tagEntry.id}`, token);
-        const channelRequest = { ...auth, data: { code: tag.slice(0, 50), name: `${tag} segmento`, description: "smoke" } };
+        const channelRequest = {
+          ...auth,
+          data: { code: tag.slice(0, 50), name: `${tag} segmento`, description: "smoke" },
+        };
         if (perms.has("segments")) {
           const channel = await ok<{ id: string; active: boolean }>(
             await api.post(`${API}/library/channels`, channelRequest),
@@ -298,7 +414,9 @@ for (const role of ROLES) {
             data: {
               name: `${RUN_ID}-${role.key} escenario`,
               output_mode: "LIVE_PIPELINE",
-              rate_schedule: [{ start_offset_seconds: 0, end_offset_seconds: 60, events_per_minute: 1 }],
+              rate_schedule: [
+                { start_offset_seconds: 0, end_offset_seconds: 60, events_per_minute: 1 },
+              ],
               field_specs: { smoke_field: { kind: "CONSTANT", value: "smoke" } },
             },
           }),
@@ -307,7 +425,10 @@ for (const role of ROLES) {
         remove("escenario", `/scenarios/${scenario.id}`, token);
         await ok(await api.get(`${API}/scenarios/${scenario.id}`, auth), "leer escenario");
         await ok(
-          await api.put(`${API}/scenarios/${scenario.id}`, { ...auth, data: { name: `${RUN_ID}-${role.key} escenario editado` } }),
+          await api.put(`${API}/scenarios/${scenario.id}`, {
+            ...auth,
+            data: { name: `${RUN_ID}-${role.key} escenario editado` },
+          }),
           "editar escenario",
         );
       }
@@ -317,7 +438,11 @@ for (const role of ROLES) {
         const template = await ok<{ id: string }>(
           await api.post(`${API}/models/feature-templates`, {
             ...auth,
-            data: { name: `${RUN_ID}-${role.key} plantilla`, description: "smoke", configuration: FEATURE_CONFIG },
+            data: {
+              name: `${RUN_ID}-${role.key} plantilla`,
+              description: "smoke",
+              configuration: FEATURE_CONFIG,
+            },
           }),
           "crear plantilla de features",
         );
@@ -327,7 +452,10 @@ for (const role of ROLES) {
       // Fraud analyst: take -> release of a queued alert changes a real alert's reservation
       // for a moment, so it is opt-in (E2E_ALLOW_TAKE_RELEASE=1).
       if (role.key === "FRAUD_ANALYST" && process.env.E2E_ALLOW_TAKE_RELEASE === "1") {
-        const queue = await ok<Array<{ alert_id: string }>>(await api.get(`${API}/analyst-queue`, auth), "cola");
+        const queue = await ok<Array<{ alert_id: string }>>(
+          await api.get(`${API}/analyst-queue`, auth),
+          "cola",
+        );
         if (queue.length) {
           const id = queue[0].alert_id;
           await ok(await api.get(`${API}/analyst-queue/${id}`, auth), "detalle de alerta");
@@ -340,10 +468,17 @@ for (const role of ROLES) {
 
       // Fraud reviewer / manager: read an alert's fraud-review history (no label is changed).
       if (perms.has("fraud_review") && perms.has("fraud_history")) {
-        const page = await ok<{ items?: Array<{ id?: string; alert_id?: string }> }>(await api.get(`${API}/alerts/history`, auth), "historial");
+        const page = await ok<{ items?: Array<{ id?: string; alert_id?: string }> }>(
+          await api.get(`${API}/alerts/history`, auth),
+          "historial",
+        );
         const first = page.items?.[0];
         const id = first?.id ?? first?.alert_id;
-        if (id) await ok(await api.get(`${API}/alerts/${id}/fraud-reviews`, auth), "revisiones de fraude");
+        if (id)
+          await ok(
+            await api.get(`${API}/alerts/${id}/fraud-reviews`, auth),
+            "revisiones de fraude",
+          );
       }
 
       // Logout invalidates nothing else but must succeed.
@@ -362,19 +497,32 @@ for (const role of ROLES) {
         }
       }
       await api.dispose();
-      if (errors.length) throw new Error(`LIMPIEZA INCOMPLETA ${RUN_ID}-${role.key}, borrar a mano:\n${errors.join("\n")}`);
+      if (errors.length)
+        throw new Error(
+          `LIMPIEZA INCOMPLETA ${RUN_ID}-${role.key}, borrar a mano:\n${errors.join("\n")}`,
+        );
     }
   });
 }
 
-test("SMOKE UI: lo creado por un rol de biblioteca se ve en Biblioteca", async ({ playwright, baseURL, page }) => {
+test("SMOKE UI: lo creado por un rol de biblioteca se ve en Biblioteca", async ({
+  playwright,
+  baseURL,
+  page,
+}) => {
   const key = ["CHANNEL_MANAGER", "DATA_ANALYST"].find((k) => creds(k));
   test.skip(!key, "Sin rol con acceso UI a Biblioteca");
-  const api = await playwright.request.newContext({ baseURL, ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1" });
+  const api = await playwright.request.newContext({
+    baseURL,
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1",
+  });
   const token = await login(api, key!);
   const name = `${RUN_ID}-UI taxonomía`;
   const taxonomy = await ok<{ id: string }>(
-    await api.post(`${API}/library/taxonomies`, { ...bearer(token), data: { code: `${RUN_ID}-UI`.slice(0, 50), name, description: "smoke UI" } }),
+    await api.post(`${API}/library/taxonomies`, {
+      ...bearer(token),
+      data: { code: `${RUN_ID}-UI`.slice(0, 50), name, description: "smoke UI" },
+    }),
     "crear taxonomía UI",
   );
   try {
@@ -397,36 +545,68 @@ test("SMOKE UI: lo creado por un rol de biblioteca se ve en Biblioteca", async (
 test.afterAll(async ({ playwright, baseURL }) => {
   const key = SWEEP_KEYS.find((k) => creds(k));
   if (!key) return;
-  const api = await playwright.request.newContext({ baseURL, ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1" });
+  const api = await playwright.request.newContext({
+    baseURL,
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1",
+  });
   const errors: string[] = [];
   try {
     const auth = bearer(await login(api, key));
-    const sweep = async (label: string, listPath: string, field: string, delPath: (x: Record<string, string>) => string) => {
+    const sweep = async (
+      label: string,
+      listPath: string,
+      field: string,
+      delPath: (x: Record<string, string>) => string,
+    ) => {
       try {
         const r = await api.get(`${API}${listPath}`, auth);
         if (!r.ok()) return;
         for (const item of (await r.json()) as Array<Record<string, string>>) {
-          if (String(item[field] ?? "").startsWith(PREFIX)) await api.delete(`${API}${delPath(item)}`, auth);
+          if (String(item[field] ?? "").startsWith(PREFIX))
+            await api.delete(`${API}${delPath(item)}`, auth);
         }
       } catch (e) {
         errors.push(`${label}: ${String(e)}`);
       }
     };
-    await sweep("taxonomías", "/library/taxonomies?active_only=false", "name", (x) => `/library/taxonomies/${x.id}`);
-    await sweep("segmentos", "/library/channels?active_only=false", "name", (x) => `/library/channels/${x.id}`);
+    await sweep(
+      "taxonomías",
+      "/library/taxonomies?active_only=false",
+      "name",
+      (x) => `/library/taxonomies/${x.id}`,
+    );
+    await sweep(
+      "segmentos",
+      "/library/channels?active_only=false",
+      "name",
+      (x) => `/library/channels/${x.id}`,
+    );
     await sweep("watchlists", "/watchlists", "name", (x) => `/watchlists/${x.id}`);
-    await sweep("tags", "/tag-catalog?category=event_type", "value", (x) => `/tag-catalog/event_type/${x.id}`);
+    await sweep(
+      "tags",
+      "/tag-catalog?category=event_type",
+      "value",
+      (x) => `/tag-catalog/event_type/${x.id}`,
+    );
     await sweep("escenarios", "/scenarios", "name", (x) => `/scenarios/${x.id}`);
-    await sweep("plantillas", "/models/feature-templates", "name", (x) => `/models/feature-templates/${x.id}`);
+    await sweep(
+      "plantillas",
+      "/models/feature-templates",
+      "name",
+      (x) => `/models/feature-templates/${x.id}`,
+    );
 
     // Final check: no SMOKE-<runId> taxonomy remains.
     const left = await api.get(`${API}/library/taxonomies?active_only=false`, auth);
     if (left.ok()) {
-      const names = ((await left.json()) as Array<{ name: string }>).filter((x) => x.name.startsWith(RUN_ID));
+      const names = ((await left.json()) as Array<{ name: string }>).filter((x) =>
+        x.name.startsWith(RUN_ID),
+      );
       if (names.length) errors.push(`taxonomías restantes: ${names.map((n) => n.name).join(", ")}`);
     }
   } finally {
     await api.dispose();
   }
-  if (errors.length) throw new Error(`BARRIDO INCOMPLETO, revisar a mano objetos ${PREFIX}*:\n${errors.join("\n")}`);
+  if (errors.length)
+    throw new Error(`BARRIDO INCOMPLETO, revisar a mano objetos ${PREFIX}*:\n${errors.join("\n")}`);
 });

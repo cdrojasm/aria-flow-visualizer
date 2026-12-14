@@ -160,7 +160,9 @@ async function proposeAndConfirmFromChat(
                 ? "segmento"
                 : kind;
   const draftRequestMatches = (request: { url(): string; method(): string }) =>
-    request.url().includes(`/api/v0/agent/sessions/${encodeURIComponent(sessionId)}/${draftPath}`) &&
+    request
+      .url()
+      .includes(`/api/v0/agent/sessions/${encodeURIComponent(sessionId)}/${draftPath}`) &&
     request.method() === "POST";
   // The panel drafts by itself right after the turn that asks for a creation,
   // so the waiters must be armed before the message is sent.

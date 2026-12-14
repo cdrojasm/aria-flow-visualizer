@@ -4,12 +4,30 @@ import type { AlertSchemaField, AlertSchemaVersion } from "@/lib/api/alertSchema
 import type { Recipe } from "@/lib/api/feature-recipes.functions";
 
 const customer = {
-  id: "c", data_source: "aric", field: "customer_id", field_name: "customer_id",
-  field_ds_loc: "customerid", type: "string", is_alert: true, is_mandatory: true,
-  is_history: false, is_core: false, is_label: false, is_sensible: true,
-  sensitivity_strategy: "obfuscate", group: "", description: "", use_locale: false, locale_type: null,
+  id: "c",
+  data_source: "aric",
+  field: "customer_id",
+  field_name: "customer_id",
+  field_ds_loc: "customerid",
+  type: "string",
+  is_alert: true,
+  is_mandatory: true,
+  is_history: false,
+  is_core: false,
+  is_label: false,
+  is_sensible: true,
+  sensitivity_strategy: "obfuscate",
+  group: "",
+  description: "",
+  use_locale: false,
+  locale_type: null,
 } as AlertSchemaField;
-const schema = { version: 78, status: "active", fields: [customer], field_roles: {} } as unknown as AlertSchemaVersion;
+const schema = {
+  version: 78,
+  status: "active",
+  fields: [customer],
+  field_roles: {},
+} as unknown as AlertSchemaVersion;
 
 describe("recipeGuards", () => {
   it("a sensitive identifier shows BOTH the suspect and the privacy notice", () => {

@@ -1,4 +1,9 @@
-import { expect, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from "@playwright/test";
+import {
+  expect,
+  type APIRequestContext,
+  type APIResponse,
+  type PlaywrightWorkerArgs,
+} from "@playwright/test";
 
 export const API = "/api/v0";
 export const PREFIX = "SMOKE-";
@@ -22,7 +27,10 @@ export const bearer = (token: string) => ({ headers: { Authorization: `Bearer ${
 
 export async function ok<T = unknown>(response: APIResponse, label: string): Promise<T> {
   const body = await response.text();
-  expect(response.status() < 300, `${label}: ${response.status()} ${body.slice(0, 600)}`).toBeTruthy();
+  expect(
+    response.status() < 300,
+    `${label}: ${response.status()} ${body.slice(0, 600)}`,
+  ).toBeTruthy();
   return (body ? JSON.parse(body) : undefined) as T;
 }
 
@@ -57,7 +65,11 @@ export class Session {
     readonly role: string,
   ) {}
 
-  static async open(playwright: PlaywrightWorkerArgs["playwright"], baseURL: string | undefined, role: string) {
+  static async open(
+    playwright: PlaywrightWorkerArgs["playwright"],
+    baseURL: string | undefined,
+    role: string,
+  ) {
     const api = await playwright.request.newContext({
       baseURL,
       ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1",
@@ -74,7 +86,8 @@ export class Session {
   patch = (path: string, data?: unknown) => this.api.patch(`${API}${path}`, { ...this.auth, data });
   del = (path: string, data?: unknown) => this.api.delete(`${API}${path}`, { ...this.auth, data });
 
-  json = async <T = unknown>(path: string, label = `GET ${path}`) => ok<T>(await this.get(path), label);
+  json = async <T = unknown>(path: string, label = `GET ${path}`) =>
+    ok<T>(await this.get(path), label);
 
   /** Register a DELETE to run at the end; 404 counts as already gone. */
   deleteLater(label: string, path: string) {
@@ -82,7 +95,8 @@ export class Session {
       label,
       fn: async () => {
         const r = await this.del(path);
-        if (![200, 202, 204, 404].includes(r.status())) throw new Error(`${r.status()} ${await r.text()}`);
+        if (![200, 202, 204, 404].includes(r.status()))
+          throw new Error(`${r.status()} ${await r.text()}`);
       },
     });
   }
@@ -101,9 +115,23 @@ export class Session {
       }
     }
     await this.api.dispose();
-    if (errors.length) throw new Error(`LIMPIEZA INCOMPLETA (${this.role}), borrar a mano:\n${errors.join("\n")}`);
+    if (errors.length)
+      throw new Error(`LIMPIEZA INCOMPLETA (${this.role}), borrar a mano:\n${errors.join("\n")}`);
   }
 }
 
 /** Minimal valid feature-recipe definition (schema v1), reused by template/preview calls. */
-export const FEATURE_CONFIG = { schema_version: 1, mappings: {}, recipes: [{ id: "amount", name: "amount_numeric", source: "current", path: "transaction.amount", output_type: "number", steps: [] }] };
+export const FEATURE_CONFIG = {
+  schema_version: 1,
+  mappings: {},
+  recipes: [
+    {
+      id: "amount",
+      name: "amount_numeric",
+      source: "current",
+      path: "transaction.amount",
+      output_type: "number",
+      steps: [],
+    },
+  ],
+};

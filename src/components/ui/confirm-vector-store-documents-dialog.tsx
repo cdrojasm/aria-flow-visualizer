@@ -47,15 +47,23 @@ export function ConfirmVectorStoreDocumentsDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Agregar documentos a la instancia</AlertDialogTitle>
           <AlertDialogDescription>
-            Se agregarán {documents.length} {documentWord}. Esta acción sólo crea relaciones con esta
-            instancia; no genera embeddings ni modifica los documentos originales.
+            Se agregarán {documents.length} {documentWord}. Esta acción sólo crea relaciones con
+            esta instancia; no genera embeddings ni modifica los documentos originales.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <ul className="max-h-52 space-y-2 overflow-y-auto rounded-md border border-border bg-surface p-3" aria-label="Documentos que se agregarán">
+        <ul
+          className="max-h-52 space-y-2 overflow-y-auto rounded-md border border-border bg-surface p-3"
+          aria-label="Documentos que se agregarán"
+        >
           {documents.map((document) => (
-            <li key={`${document.type}:${document.label}`} className="flex flex-col gap-0.5 text-[12px]">
+            <li
+              key={`${document.type}:${document.label}`}
+              className="flex flex-col gap-0.5 text-[12px]"
+            >
               <span className="font-medium text-text-primary">{document.label}</span>
-              <span className="text-text-secondary">{document.type} · {ORIGIN_LABELS[document.origin] ?? "Relacionado"}</span>
+              <span className="text-text-secondary">
+                {document.type} · {ORIGIN_LABELS[document.origin] ?? "Relacionado"}
+              </span>
             </li>
           ))}
         </ul>

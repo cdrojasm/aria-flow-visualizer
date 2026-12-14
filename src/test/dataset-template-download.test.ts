@@ -8,16 +8,13 @@ describe("downloadDatasetTemplate", () => {
   beforeEach(() => {
     requested = null;
     localStorage.setItem(ACCESS_TOKEN_KEY, "token-de-prueba");
-    vi.stubGlobal(
-      "fetch",
-      async (url: string, init?: { headers?: Record<string, string> }) => {
-        requested = { url, headers: init?.headers ?? {} };
-        return new Response("a,b\n", {
-          status: 200,
-          headers: { "Content-Disposition": 'attachment; filename="ventas_template.csv"' },
-        });
-      },
-    );
+    vi.stubGlobal("fetch", async (url: string, init?: { headers?: Record<string, string> }) => {
+      requested = { url, headers: init?.headers ?? {} };
+      return new Response("a,b\n", {
+        status: 200,
+        headers: { "Content-Disposition": 'attachment; filename="ventas_template.csv"' },
+      });
+    });
     URL.createObjectURL = () => "blob:test";
     URL.revokeObjectURL = () => undefined;
   });

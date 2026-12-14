@@ -31,7 +31,9 @@ function LoginPage() {
   const destination = safeRedirect(redirect);
 
   useEffect(() => {
-    isOidcEnabled().then(setOidcEnabled).catch(() => setOidcEnabled(false));
+    isOidcEnabled()
+      .then(setOidcEnabled)
+      .catch(() => setOidcEnabled(false));
   }, []);
 
   useEffect(() => {
@@ -97,7 +99,10 @@ function LoginPage() {
           {loading ? "Ingresando…" : "Ingresar"}
         </button>
         {oidcEnabled && (
-          <a href="/api/v0/auth/oidc/start" className="mt-3 block w-full rounded-md border border-border px-4 py-2 text-center text-sm font-medium">
+          <a
+            href="/api/v0/auth/oidc/start"
+            className="mt-3 block w-full rounded-md border border-border px-4 py-2 text-center text-sm font-medium"
+          >
             Ingresar con Nauthilus
           </a>
         )}

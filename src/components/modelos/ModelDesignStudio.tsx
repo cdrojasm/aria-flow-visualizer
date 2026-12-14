@@ -6,13 +6,7 @@ import {
 } from "./FeatureEngineering";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  FlaskConical,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FlaskConical, Trash2 } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -30,8 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const input =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
+const input = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 const button =
   "rounded-md border border-border px-3 py-2 text-sm hover:bg-primary/5 disabled:opacity-40";
 const primary = `${button} bg-primary text-white hover:bg-primary/90`;
@@ -56,14 +49,7 @@ const defaults: Config = {
   min_child_weight: 3,
 };
 const params: [string, string, string, number, number, number][] = [
-  [
-    "n_estimators",
-    "Número de árboles",
-    "Límite de iteraciones de aprendizaje.",
-    1,
-    5000,
-    1,
-  ],
+  ["n_estimators", "Número de árboles", "Límite de iteraciones de aprendizaje.", 1, 5000, 1],
   [
     "max_depth",
     "Profundidad máxima",
@@ -72,22 +58,8 @@ const params: [string, string, string, number, number, number][] = [
     16,
     1,
   ],
-  [
-    "learning_rate",
-    "Tasa de aprendizaje",
-    "Controla cuánto aporta cada árbol.",
-    0.001,
-    1,
-    0.001,
-  ],
-  [
-    "subsample",
-    "Proporción de filas",
-    "Fracción de filas utilizada por árbol.",
-    0.1,
-    1,
-    0.1,
-  ],
+  ["learning_rate", "Tasa de aprendizaje", "Controla cuánto aporta cada árbol.", 0.001, 1, 0.001],
+  ["subsample", "Proporción de filas", "Fracción de filas utilizada por árbol.", 0.1, 1, 0.1],
   [
     "colsample_bytree",
     "Proporción de columnas",
@@ -104,14 +76,7 @@ const params: [string, string, string, number, number, number][] = [
     100,
     0.1,
   ],
-  [
-    "min_child_weight",
-    "Peso mínimo de un nodo",
-    "Limita divisiones con poco soporte.",
-    0,
-    100,
-    1,
-  ],
+  ["min_child_weight", "Peso mínimo de un nodo", "Limita divisiones con poco soporte.", 0, 100, 1],
 ];
 const windows = [
   [1, "1 hora"],
@@ -143,9 +108,7 @@ function preview(recipe: Recipe) {
             ? "Otro destino o sin destino"
             : recipe.filter === "channel" && r.channel !== "App"
               ? "Otro canal o sin canal"
-              : recipe.operation !== "count" &&
-                  recipe.operation !== "distinct" &&
-                  r.amount === null
+              : recipe.operation !== "count" && recipe.operation !== "distinct" && r.amount === null
                 ? "Sin importe"
                 : recipe.operation === "distinct" && !r.destination
                   ? "Sin destino"
@@ -166,22 +129,14 @@ function preview(recipe: Recipe) {
             ? amounts.reduce((a, b) => a + b, 0)
             : amounts.length % 2
               ? amounts[Math.floor(amounts.length / 2)]
-              : (amounts[amounts.length / 2 - 1] +
-                  amounts[amounts.length / 2]) /
-                2;
+              : (amounts[amounts.length / 2 - 1] + amounts[amounts.length / 2]) / 2;
   return {
     rows,
     value: recipe.compare ? (value ? 120 / value : null) : value,
     support: included.length,
   };
 }
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5 text-sm font-medium">
       {" "}
@@ -218,16 +173,11 @@ const rocAuc =
   positives.reduce(
     (sum, p) =>
       sum +
-      negatives.reduce(
-        (n, q) => n + (p.score > q.score ? 1 : p.score === q.score ? 0.5 : 0),
-        0,
-      ),
+      negatives.reduce((n, q) => n + (p.score > q.score ? 1 : p.score === q.score ? 0.5 : 0), 0),
     0,
   ) /
   (positives.length * negatives.length);
-const scoreLevels = [...new Set(evaluations.map((r) => r.score))].sort(
-  (a, b) => b - a,
-);
+const scoreLevels = [...new Set(evaluations.map((r) => r.score))].sort((a, b) => b - a);
 let lastRecall = 0;
 const averagePrecision = scoreLevels.reduce((sum, score) => {
   const m = metrics(score);
@@ -236,21 +186,12 @@ const averagePrecision = scoreLevels.reduce((sum, score) => {
   return sum + area;
 }, 0);
 const brier =
-  evaluations.reduce((sum, r) => sum + (r.score - Number(r.fraud)) ** 2, 0) /
-  evaluations.length;
+  evaluations.reduce((sum, r) => sum + (r.score - Number(r.fraud)) ** 2, 0) / evaluations.length;
 const logLoss =
-  -evaluations.reduce(
-    (sum, r) => sum + (r.fraud ? Math.log(r.score) : Math.log(1 - r.score)),
-    0,
-  ) / evaluations.length;
+  -evaluations.reduce((sum, r) => sum + (r.fraud ? Math.log(r.score) : Math.log(1 - r.score)), 0) /
+  evaluations.length;
 
-export function ModelDesignStudio({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+export function ModelDesignStudio({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [definitions, setDefinitions] = useState(initialDefinitions);
   const [sampleJson, setSampleJson] = useState(sampleTransaction);
   const [historyHours, setHistoryHours] = useState(24);
@@ -308,9 +249,7 @@ export function ModelDesignStudio({
     recipes.every((r) => r.name.trim()) &&
     new Set(recipes.map((r) => r.name.trim())).size === recipes.length;
   const update = (patch: Partial<Recipe>) => {
-    setRecipes((all) =>
-      all.map((r) => (r.id === selected ? { ...r, ...patch } : r)),
-    );
+    setRecipes((all) => all.map((r) => (r.id === selected ? { ...r, ...patch } : r)));
     setSaved(false);
   };
   const add = (operation: string, filter: string, title: string) => {
@@ -368,12 +307,10 @@ export function ModelDesignStudio({
           <div className="flex items-center gap-2 text-xs text-primary">
             <FlaskConical className="h-4 w-4" /> PROTOTIPO · DATOS DE EJEMPLO
           </div>
-          <DialogTitle>
-            {result ? `Resultados · ${name}` : "Crear modelo XGBoost"}
-          </DialogTitle>
+          <DialogTitle>{result ? `Resultados · ${name}` : "Crear modelo XGBoost"}</DialogTitle>
           <DialogDescription>
-            Diseña la configuración y explora resultados simulados. El borrador
-            se descarga; no crea ni entrena modelos en el servidor.
+            Diseña la configuración y explora resultados simulados. El borrador se descarga; no crea
+            ni entrena modelos en el servidor.
           </DialogDescription>
         </DialogHeader>
         {!result && (
@@ -389,15 +326,9 @@ export function ModelDesignStudio({
           {!result && step === 0 && (
             <div className="grid gap-6 md:grid-cols-[1fr_320px]">
               <section className={panel}>
-                <h3 className="font-semibold">
-                  Define qué aprenderá el modelo
-                </h3>
+                <h3 className="font-semibold">Define qué aprenderá el modelo</h3>
                 <Field label="Nombre de versión">
-                  <input
-                    className={input}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
+                  <input className={input} value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
                 <Field label="Descripción">
                   <textarea
@@ -408,11 +339,7 @@ export function ModelDesignStudio({
                   />
                 </Field>
                 <Field label="Dataset de referencia">
-                  <input
-                    className={input}
-                    readOnly
-                    value="Muestra_total_ARIA_Ver2_2.csv"
-                  />
+                  <input className={input} readOnly value="Muestra_total_ARIA_Ver2_2.csv" />
                 </Field>
                 <Field label="Campo objetivo">
                   <input className={input} readOnly value="marcacion_final" />
@@ -431,39 +358,32 @@ export function ModelDesignStudio({
                     value={split}
                     onChange={(e) => setSplit(e.target.value)}
                   >
-                    <option value="temporal">
-                      Temporal: evaluar operaciones posteriores
-                    </option>
+                    <option value="temporal">Temporal: evaluar operaciones posteriores</option>
                     <option value="stratified">Aleatoria estratificada</option>
                   </select>
                 </Field>
                 <p className="text-xs text-text-secondary">
-                  Se contemplan conjuntos independientes de entrenamiento,
-                  validación, calibración y prueba. Sus tamaños se definirán con
-                  la disponibilidad de positivos.
+                  Se contemplan conjuntos independientes de entrenamiento, validación, calibración y
+                  prueba. Sus tamaños se definirán con la disponibilidad de positivos.
                 </p>
               </section>
               <aside className={panel}>
-                <h3 className="font-semibold">
-                  Estructura del archivo revisado
-                </h3>
+                <h3 className="font-semibold">Estructura del archivo revisado</h3>
                 <div className="text-3xl font-semibold">
                   2.362 <span className="text-sm font-normal">registros</span>
                 </div>
+                <p className="text-sm">275.520 entradas históricas · 14 historiales vacíos</p>
                 <p className="text-sm">
-                  275.520 entradas históricas · 14 historiales vacíos
-                </p>
-                <p className="text-sm">
-                  7.780 eventos solo tienen fecha y tipo. Pueden participar en
-                  conteos, pero no en estadísticas de importe.
+                  7.780 eventos solo tienen fecha y tipo. Pueden participar en conteos, pero no en
+                  estadísticas de importe.
                 </p>
                 <div className="rounded-lg bg-warning/10 p-3 text-sm">
-                  Corte propuesto: eventtime anterior a fecha_transaccion. Zona
-                  horaria pendiente de confirmar.
+                  Corte propuesto: eventtime anterior a fecha_transaccion. Zona horaria pendiente de
+                  confirmar.
                 </div>
                 <p className="text-xs text-text-secondary">
-                  El prototipo usa ejemplos ficticios para las vistas previas.
-                  No carga información personal del CSV.
+                  El prototipo usa ejemplos ficticios para las vistas previas. No carga información
+                  personal del CSV.
                 </p>
               </aside>
             </div>
@@ -495,41 +415,31 @@ export function ModelDesignStudio({
                       <select
                         className={input}
                         value={kind}
-                        onChange={(e) =>
-                          setFields({ ...fields, [field]: e.target.value })
-                        }
+                        onChange={(e) => setFields({ ...fields, [field]: e.target.value })}
                       >
                         <option value="numeric">Numérico</option>
                         <option value="categorical">Categórico</option>
-                        <option value="date">
-                          Fecha → hora y día de semana
-                        </option>
+                        <option value="date">Fecha → hora y día de semana</option>
                         <option value="drop">Excluir</option>
                       </select>
                     </Field>
                   ))}
                 </div>
                 <p className="text-xs text-text-secondary">
-                  marcacion_final está reservado como objetivo. Las fechas de
-                  marcación y los datos personales no se incluyen en esta
-                  selección inicial.
+                  marcacion_final está reservado como objetivo. Las fechas de marcación y los datos
+                  personales no se incluyen en esta selección inicial.
                 </p>
               </section>
               <section className={panel}>
                 <div>
-                  <h3 className="font-semibold">
-                    Historial · transacciones_json
-                  </h3>
+                  <h3 className="font-semibold">Historial · transacciones_json</h3>
                   <p className="text-sm text-text-secondary mt-1">
-                    Crea una receta por ventana. Los filtros se aplican antes de
-                    calcular la característica.
+                    Crea una receta por ventana. Los filtros se aplican antes de calcular la
+                    característica.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    className={button}
-                    onClick={() => add("count", "all", "actividad")}
-                  >
+                  <button className={button} onClick={() => add("count", "all", "actividad")}>
                     + Actividad
                   </button>
                   <button
@@ -552,9 +462,7 @@ export function ModelDesignStudio({
                   </button>
                   <button
                     className={button}
-                    onClick={() =>
-                      add("count", "destination", "actividad_destino")
-                    }
+                    onClick={() => add("count", "destination", "actividad_destino")}
                   >
                     + Destino actual
                   </button>
@@ -578,9 +486,7 @@ export function ModelDesignStudio({
                           onClick={() => {
                             setRecipes(recipes.filter((x) => x.id !== r.id));
                             if (selected === r.id)
-                              setSelected(
-                                recipes.find((x) => x.id !== r.id)?.id ?? 0,
-                              );
+                              setSelected(recipes.find((x) => x.id !== r.id)?.id ?? 0);
                           }}
                         >
                           <Trash2 size={14} />
@@ -607,9 +513,7 @@ export function ModelDesignStudio({
                           <select
                             className={input}
                             value={current.hours}
-                            onChange={(e) =>
-                              update({ hours: Number(e.target.value) })
-                            }
+                            onChange={(e) => update({ hours: Number(e.target.value) })}
                           >
                             {windows.map(([v, l]) => (
                               <option key={v} value={v}>
@@ -628,9 +532,7 @@ export function ModelDesignStudio({
                             <option value="destination">
                               Mismo destino que la operación actual
                             </option>
-                            <option value="channel">
-                              Mismo canal que la operación actual
-                            </option>
+                            <option value="channel">Mismo canal que la operación actual</option>
                           </select>
                         </Field>
                         <Field label="Cálculo">
@@ -647,9 +549,7 @@ export function ModelDesignStudio({
                             <option value="count">Contar eventos</option>
                             <option value="sum">Sumar importes</option>
                             <option value="median">Mediana de importes</option>
-                            <option value="distinct">
-                              Contar destinos distintos
-                            </option>
+                            <option value="distinct">Contar destinos distintos</option>
                           </select>
                         </Field>
                         {["sum", "median"].includes(current.operation) && (
@@ -657,22 +557,19 @@ export function ModelDesignStudio({
                             <input
                               type="checkbox"
                               checked={current.compare}
-                              onChange={(e) =>
-                                update({ compare: e.target.checked })
-                              }
+                              onChange={(e) => update({ compare: e.target.checked })}
                             />
                             Dividir importe actual entre el resultado histórico
                           </label>
                         )}
                         <p className="text-xs text-text-secondary">
-                          Sin observaciones: conteos = 0; importes = ausente.
-                          División entre cero = ausente. Los importes del
-                          ejemplo están en una misma unidad monetaria.
+                          Sin observaciones: conteos = 0; importes = ausente. División entre cero =
+                          ausente. Los importes del ejemplo están en una misma unidad monetaria.
                         </p>
                         {current.filter !== "all" && (
                           <p className="text-xs text-warning">
-                            El mapeo entre el campo histórico y el actual debe
-                            confirmarse antes de entrenar.
+                            El mapeo entre el campo histórico y el actual debe confirmarse antes de
+                            entrenar.
                           </p>
                         )}
                       </div>
@@ -680,17 +577,14 @@ export function ModelDesignStudio({
                         <div className="text-xs font-semibold text-primary">
                           VISTA PREVIA FICTICIA
                         </div>
-                        <p className="text-xs">
-                          Caso actual: importe 120 · destino A · canal App
-                        </p>
+                        <p className="text-xs">Caso actual: importe 120 · destino A · canal App</p>
                         <div className="text-3xl font-semibold">
                           {calculated.value === null
                             ? "Ausente"
                             : Number(calculated.value.toFixed(3))}
                         </div>
                         <p className="text-xs">
-                          {calculated.support} de {history.length} entradas
-                          utilizadas
+                          {calculated.support} de {history.length} entradas utilizadas
                         </p>
                         <div className="space-y-2">
                           {calculated.rows.map((r, i) => (
@@ -708,9 +602,7 @@ export function ModelDesignStudio({
                               </span>
                               <span
                                 className={
-                                  r.reason === "Incluida"
-                                    ? "text-success"
-                                    : "text-text-secondary"
+                                  r.reason === "Incluida" ? "text-success" : "text-text-secondary"
                                 }
                               >
                                 {r.reason}
@@ -725,10 +617,9 @@ export function ModelDesignStudio({
               </section>
               {!validFeatures && (
                 <p role="alert" className="text-sm text-danger">
-                  Revisa el JSON y las vistas previas. Usa nombres de variables
-                  únicos con letras, números o guiones bajos. Incluye al menos
-                  una característica y usa nombres únicos, no vacíos, para las
-                  recetas.
+                  Revisa el JSON y las vistas previas. Usa nombres de variables únicos con letras,
+                  números o guiones bajos. Incluye al menos una característica y usa nombres únicos,
+                  no vacíos, para las recetas.
                 </p>
               )}
             </>
@@ -737,9 +628,7 @@ export function ModelDesignStudio({
             <section className={panel}>
               <div className="flex justify-between gap-3">
                 <div>
-                  <h3 className="font-semibold">
-                    Configuración de aprendizaje
-                  </h3>
+                  <h3 className="font-semibold">Configuración de aprendizaje</h3>
                   <p className="text-sm text-text-secondary">
                     Valores iniciales tomados del modelo actual de ARIA.
                   </p>
@@ -770,10 +659,7 @@ export function ModelDesignStudio({
                         onChange={(e) =>
                           setConfig({
                             ...config,
-                            [key]:
-                              e.target.value === ""
-                                ? NaN
-                                : Number(e.target.value),
+                            [key]: e.target.value === "" ? NaN : Number(e.target.value),
                           })
                         }
                       />
@@ -816,8 +702,7 @@ export function ModelDesignStudio({
                   checked={early}
                   onChange={(e) => setEarly(e.target.checked)}
                 />
-                Parada temprana: detener tras 30 iteraciones sin mejorar log
-                loss en validación
+                Parada temprana: detener tras 30 iteraciones sin mejorar log loss en validación
               </label>
               {!validParams && (
                 <p role="alert" className="text-sm text-danger">
@@ -834,9 +719,7 @@ export function ModelDesignStudio({
                 <dl className="text-sm space-y-3">
                   <div>
                     <dt className="text-text-secondary">Objetivo</dt>
-                    <dd>
-                      marcacion_final · positivo: {positive || "Pendiente"}
-                    </dd>
+                    <dd>marcacion_final · positivo: {positive || "Pendiente"}</dd>
                   </div>
                   <div>
                     <dt className="text-text-secondary">Evaluación</dt>
@@ -849,16 +732,15 @@ export function ModelDesignStudio({
                   <div>
                     <dt className="text-text-secondary">Características</dt>
                     <dd>
-                      {Object.values(fields).filter((v) => v !== "drop").length}{" "}
-                      campos incluidos · {recipes.length} recetas históricas ·{" "}
-                      {definitions.length} variables JSON
+                      {Object.values(fields).filter((v) => v !== "drop").length} campos incluidos ·{" "}
+                      {recipes.length} recetas históricas · {definitions.length} variables JSON
                     </dd>
                   </div>
                 </dl>
                 {recipes.map((r) => (
                   <p key={r.id} className="text-xs rounded bg-primary/5 p-2">
-                    {r.name} · {windows.find(([v]) => v === r.hours)?.[1]} ·{" "}
-                    {r.operation} · {r.filter}
+                    {r.name} · {windows.find(([v]) => v === r.hours)?.[1]} · {r.operation} ·{" "}
+                    {r.filter}
                     {r.compare ? " · comparar importe actual" : ""}
                   </p>
                 ))}
@@ -872,20 +754,19 @@ export function ModelDesignStudio({
                   </div>
                 ))}
                 <p className="text-sm">
-                  Peso positivo:{" "}
-                  {weight === "auto" ? "Automático" : manualWeight} · Parada
+                  Peso positivo: {weight === "auto" ? "Automático" : manualWeight} · Parada
                   temprana: {early ? "Sí" : "No"}
                 </p>
                 <p className="text-xs rounded bg-warning/10 p-3">
-                  Pendiente para el entrenamiento real: confirmar zona horaria,
-                  equivalencia de destinos/canales y unidad monetaria. Se
-                  excluyen entradas posteriores y simultáneas.
+                  Pendiente para el entrenamiento real: confirmar zona horaria, equivalencia de
+                  destinos/canales y unidad monetaria. Se excluyen entradas posteriores y
+                  simultáneas.
                 </p>
               </section>
               {(!validData || !validFeatures || !validParams) && (
                 <p role="alert" className="text-danger text-sm">
-                  Completa el objetivo y revisa las características y los
-                  parámetros antes de continuar.
+                  Completa el objetivo y revisa las características y los parámetros antes de
+                  continuar.
                 </p>
               )}
             </div>
@@ -893,9 +774,8 @@ export function ModelDesignStudio({
           {result && (
             <>
               <div className="rounded-lg bg-warning/10 p-3 text-sm">
-                Simulación interactiva sobre 200 casos ficticios (40 positivos).
-                No representa el desempeño del dataset ni depende de los
-                hiperparámetros elegidos.
+                Simulación interactiva sobre 200 casos ficticios (40 positivos). No representa el
+                desempeño del dataset ni depende de los hiperparámetros elegidos.
               </div>
               <div className="flex gap-2 flex-wrap">
                 {["Desempeño", "Curvas", "Configuración"].map((t) => (
@@ -940,15 +820,12 @@ export function ModelDesignStudio({
                       />
                     </Field>
                     <p className="text-sm text-text-secondary">
-                      Explora el balance entre fraudes detectados y falsos
-                      positivos. El umbral real se elegiría en validación y se
-                      evaluaría en prueba.
+                      Explora el balance entre fraudes detectados y falsos positivos. El umbral real
+                      se elegiría en validación y se evaluaría en prueba.
                     </p>
                   </section>
                   <section className={panel}>
-                    <h3 className="font-semibold">
-                      Matriz de confusión · conteos
-                    </h3>
+                    <h3 className="font-semibold">Matriz de confusión · conteos</h3>
                     <table className="w-full text-sm text-left">
                       <thead>
                         <tr>
@@ -976,9 +853,7 @@ export function ModelDesignStudio({
               {tab === "Curvas" && (
                 <div className="grid md:grid-cols-2 gap-5">
                   <section className={panel}>
-                    <h3 className="font-semibold">
-                      Pérdida por iteración · ilustrativa
-                    </h3>
+                    <h3 className="font-semibold">Pérdida por iteración · ilustrativa</h3>
                     <div
                       className="h-64"
                       role="img"
@@ -996,12 +871,7 @@ export function ModelDesignStudio({
                           <XAxis dataKey="iteration" />
                           <YAxis />
                           <Tooltip />
-                          <Line
-                            dataKey="train"
-                            name="Entrenamiento"
-                            stroke="#1464a5"
-                            dot={false}
-                          />
+                          <Line dataKey="train" name="Entrenamiento" stroke="#1464a5" dot={false} />
                           <Line
                             dataKey="validation"
                             name="Validación"
@@ -1013,9 +883,7 @@ export function ModelDesignStudio({
                     </div>
                   </section>
                   <section className={panel}>
-                    <h3 className="font-semibold">
-                      Precisión y recall · casos ficticios
-                    </h3>
+                    <h3 className="font-semibold">Precisión y recall · casos ficticios</h3>
                     <div
                       className="h-64"
                       role="img"
@@ -1032,18 +900,8 @@ export function ModelDesignStudio({
                           <XAxis dataKey="threshold" />
                           <YAxis domain={[0, 1]} />
                           <Tooltip />
-                          <Line
-                            dataKey="precision"
-                            name="Precisión"
-                            stroke="#1464a5"
-                            dot={false}
-                          />
-                          <Line
-                            dataKey="recall"
-                            name="Recall"
-                            stroke="#cf8b17"
-                            dot={false}
-                          />
+                          <Line dataKey="precision" name="Precisión" stroke="#1464a5" dot={false} />
+                          <Line dataKey="recall" name="Recall" stroke="#cf8b17" dot={false} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
@@ -1052,19 +910,16 @@ export function ModelDesignStudio({
               )}
               {tab === "Configuración" && (
                 <section className={panel}>
-                  <h3 className="font-semibold">
-                    Configuración de esta simulación
-                  </h3>
+                  <h3 className="font-semibold">Configuración de esta simulación</h3>
                   <p className="text-sm">
-                    {name} · {recipes.length} recetas históricas ·{" "}
-                    {definitions.length} variables JSON · {config.n_estimators}{" "}
-                    árboles máximos · profundidad {config.max_depth} · tasa{" "}
-                    {config.learning_rate}
+                    {name} · {recipes.length} recetas históricas · {definitions.length} variables
+                    JSON · {config.n_estimators} árboles máximos · profundidad {config.max_depth} ·
+                    tasa {config.learning_rate}
                   </p>
                   <p className="text-sm text-text-secondary">
-                    Duración real, métricas de prueba, calibración e importancia
-                    de características estarán disponibles al conectar el
-                    entrenamiento. No se han calculado en este prototipo.
+                    Duración real, métricas de prueba, calibración e importancia de características
+                    estarán disponibles al conectar el entrenamiento. No se han calculado en este
+                    prototipo.
                   </p>
                   <button
                     className={button}
@@ -1110,13 +965,7 @@ export function ModelDesignStudio({
                 {step < 3 ? (
                   <button
                     className={primary}
-                    disabled={
-                      step === 0
-                        ? !validData
-                        : step === 1
-                          ? !validFeatures
-                          : !validParams
-                    }
+                    disabled={step === 0 ? !validData : step === 1 ? !validFeatures : !validParams}
                     onClick={() => setStep(step + 1)}
                   >
                     Continuar <ArrowRight className="inline h-4 w-4 ml-1" />

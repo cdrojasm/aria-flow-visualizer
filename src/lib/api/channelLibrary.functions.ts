@@ -57,5 +57,7 @@ export function updateChannelLibraryEntry({
 }
 
 export function deleteChannelLibraryEntry({ data }: { data: { entryId: string } }): Promise<void> {
-  return apiFetch(`/api/v0/library/channels/${encodeURIComponent(data.entryId)}`, { method: "DELETE" });
+  return apiFetch(`/api/v0/library/channels/${encodeURIComponent(data.entryId)}`, {
+    method: "DELETE",
+  });
 }

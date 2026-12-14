@@ -9,22 +9,9 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-function FlowStep({
-  icon,
-  title,
-  detail,
-}: {
-  icon: ReactNode;
-  title: string;
-  detail: string;
-}) {
+function FlowStep({ icon, title, detail }: { icon: ReactNode; title: string; detail: string }) {
   return (
     <div className="min-w-0 flex-1 rounded-lg border border-border bg-card p-2.5 text-left">
       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text-primary">
@@ -65,7 +52,8 @@ export function ConfigurationVersionGuide() {
               <div>
                 <p className="text-[12px] font-semibold">Cómo se gestionan las configuraciones</p>
                 <p className="mt-0.5 text-[10px] font-normal text-text-secondary">
-                  Una configuración conserva su identidad; cada guardado registra la evolución de su contenido.
+                  Una configuración conserva su identidad; cada guardado registra la evolución de su
+                  contenido.
                 </p>
               </div>
 
@@ -105,13 +93,15 @@ export function ConfigurationVersionGuide() {
                 <div className="rounded-md bg-warning/10 px-3 py-2">
                   <p className="font-semibold text-text-primary">vN nunca desplegada</p>
                   <p className="mt-0.5 text-text-secondary">
-                    “Guardar cambios” puede sobrescribir vN. “Guardar como nueva versión” conserva vN y crea vN+1.
+                    “Guardar cambios” puede sobrescribir vN. “Guardar como nueva versión” conserva
+                    vN y crea vN+1.
                   </p>
                 </div>
                 <div className="rounded-md bg-success/10 px-3 py-2">
                   <p className="font-semibold text-text-primary">vN desplegada alguna vez</p>
                   <p className="mt-0.5 text-text-secondary">
-                    Se conserva como historial inmutable; guardar el borrador crea automáticamente vN+1.
+                    Se conserva como historial inmutable; guardar el borrador crea automáticamente
+                    vN+1.
                   </p>
                 </div>
               </div>
@@ -123,7 +113,8 @@ export function ConfigurationVersionGuide() {
                 </p>
                 <p className="mt-1">
                   <span className="font-semibold text-text-primary">Nota · Versión:</span>{" "}
-                  instantánea guardada de esa configuración; después de desplegarse permanece inmutable.
+                  instantánea guardada de esa configuración; después de desplegarse permanece
+                  inmutable.
                 </p>
               </div>
             </div>

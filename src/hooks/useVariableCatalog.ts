@@ -3,7 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { listVariables } from "@/lib/api/variable.functions";
 
 export function mergeVariablePools(...pools: string[][]): string[] {
-  return [...new Set(pools.flat().map((value) => value.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      pools
+        .flat()
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 // Single source of truth for the variable pool - replaces the old hardcoded

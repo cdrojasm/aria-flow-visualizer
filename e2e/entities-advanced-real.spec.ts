@@ -68,9 +68,14 @@ function assetKey(relation: Relation) {
 }
 
 async function promote(api: APIRequestContext, instanceId: string): Promise<Instance> {
-  const built = await json<{generation: number}>(await api.post(
-    `/api/v0/vector-store-instances/${encodeURIComponent(instanceId)}/generations`, auth(token)), `construir generación ${instanceId}`);
-  return {id: instanceId, version: 0, name: "", latest_generation: built.generation};
+  const built = await json<{ generation: number }>(
+    await api.post(
+      `/api/v0/vector-store-instances/${encodeURIComponent(instanceId)}/generations`,
+      auth(token),
+    ),
+    `construir generación ${instanceId}`,
+  );
+  return { id: instanceId, version: 0, name: "", latest_generation: built.generation };
 }
 
 async function queryInstance(

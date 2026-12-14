@@ -30,7 +30,8 @@ export function useHiddenColumns<K extends string>(storageKey: string) {
   const toggle = (key: K) =>
     setHidden((prev) => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       try {
         localStorage.setItem(STORAGE_PREFIX + storageKey, JSON.stringify([...next]));
       } catch {

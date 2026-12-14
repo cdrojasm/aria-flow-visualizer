@@ -86,10 +86,7 @@ const ids = (answer: Answer) => answer.context_used.map((ref) => ref.id);
 const paths = (answer: Answer) => answer.references.map((ref) => ref.path);
 
 test.describe("rol release_manager (sin Modelos ni Backups)", () => {
-  test.skip(
-    !release.email || !release.password,
-    "E2E_RELEASE_MANAGER_EMAIL/PASSWORD are required",
-  );
+  test.skip(!release.email || !release.password, "E2E_RELEASE_MANAGER_EMAIL/PASSWORD are required");
 
   test.beforeEach(async ({ request }) => {
     await clearOpenSessions(request, release);
