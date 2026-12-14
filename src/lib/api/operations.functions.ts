@@ -274,7 +274,12 @@ export type AlertStep = {
 
 // How an analyst closed the alert (only on CLOSED alerts resolved by a human).
 export type AnalystResolutionRecord = {
-  decision: "block" | "pass" | "bidi";
+  // New alerts carry the marcación; older ones the block/pass/bidi decision.
+  decision: "block" | "pass" | "bidi" | "risk" | "risk-suspected" | "no-risk";
+  marcacion: AnalystMarcacion | null;
+  // Taxonomy codes - several can apply to one alert.
+  fraud_categories: string[];
+  action: "block" | "bidi" | null;
   notes: string;
   resolved_by: string | null;
   resolved_by_name: string | null;
@@ -323,16 +328,36 @@ export function takeAlert({ data }: { data: { alertId: string } }): Promise<Reso
   });
 }
 
-export type AnalystResolution = "block" | "pass" | "bidi";
+export type FraudCategory = { code: string; name: string; description: string };
+
+// Active fraud taxonomies, readable with the queue's own permission (the
+// analyst cannot open the knowledge library).
+export function listFraudCategories(): Promise<FraudCategory[]> {
+  return apiFetch("/api/v0/analyst-queue/fraud-categories");
+}
+
+export type AnalystMarcacion = "risk" | "risk-suspected" | "no-risk";
+export type AnalystAction = "block" | "bidi";
 
 export function resolveAlert({
   data,
 }: {
-  data: { alertId: string; decision: AnalystResolution; notes: string };
+  data: {
+    alertId: string;
+    marcacion: AnalystMarcacion;
+    fraudCategories: string[];
+    action: AnalystAction | null;
+    notes: string;
+  };
 }): Promise<ResourceReservation> {
   return apiFetch(`/api/v0/analyst-queue/${encodeURIComponent(data.alertId)}/resolve`, {
     method: "POST",
-    body: JSON.stringify({ decision: data.decision, notes: data.notes }),
+    body: JSON.stringify({
+      marcacion: data.marcacion,
+      fraud_categories: data.fraudCategories,
+      action: data.action,
+      notes: data.notes,
+    }),
   });
 }
 

@@ -37,3 +37,23 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
+
+/** Readable message from an `apiFetch` failure: its error text is
+ * `<path> -> <status>: <body>`, and the body usually is `{detail}` (a string
+ * or `{message}`); anything else falls back to the raw text. */
+export function apiErrorMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  const separator = raw.indexOf(": ");
+  const body = raw.includes(" -> ") && separator >= 0 ? raw.slice(separator + 2) : raw;
+  try {
+    const parsed = JSON.parse(body) as { detail?: unknown; message?: unknown };
+    const detail = parsed.detail ?? parsed.message;
+    if (typeof detail === "string") return detail;
+    if (detail && typeof detail === "object" && "message" in detail) {
+      return String((detail as { message: unknown }).message);
+    }
+  } catch {
+    // Not JSON: show the text as it came.
+  }
+  return body;
+}
