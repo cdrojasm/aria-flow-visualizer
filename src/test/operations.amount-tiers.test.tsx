@@ -51,6 +51,10 @@ const settings = {
     { code: "alto", label: "Alto", min_inclusive: 1000, max_exclusive: null },
   ],
   reasoning_evaluation_sample_rate: 0.05,
+  // Maturation of the fraud history; the panel refuses to save without valid values.
+  maturing_days: 30,
+  expected_coverage_pct: 95,
+  stable_months: 3,
 };
 
 let putBody: { settings: typeof settings } | undefined;
