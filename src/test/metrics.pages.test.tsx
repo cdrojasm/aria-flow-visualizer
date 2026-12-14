@@ -333,6 +333,39 @@ describe("/monitor", () => {
     ).toBeInTheDocument();
   });
 
+  it("tells apart loading, query error, no activity and healthy in the status chip", async () => {
+    permissions = ["monitor"];
+    // Healthy: steps executed without failures.
+    const ok = renderPage(MonitorRoute.options.component as ComponentType);
+    expect(await screen.findByText("Operativo")).toBeInTheDocument();
+    expect(screen.queryByText("Sin datos")).not.toBeInTheDocument();
+    ok.unmount();
+
+    // No steps and no LLM calls in the range: idle, not a failure.
+    server.use(
+      http.get("*/api/v0/metrics/technical", () =>
+        HttpResponse.json({
+          ...technical,
+          workflow_steps: { ...technical.workflow_steps, executions: 0, succeeded: 0 },
+          workflow_steps_by_step: [],
+        }),
+      ),
+    );
+    const idle = renderPage(MonitorRoute.options.component as ComponentType);
+    expect(await screen.findByText("Sin actividad en el rango")).toBeInTheDocument();
+    idle.unmount();
+
+    // The query fails: the chip says so instead of "no data".
+    server.use(
+      http.get("*/api/v0/metrics/technical", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    renderPage(MonitorRoute.options.component as ComponentType);
+    expect(await screen.findByText("Error al consultar")).toBeInTheDocument();
+    expect(screen.queryByText("Sin actividad en el rango")).not.toBeInTheDocument();
+  });
+
   it("remembers the last tab and ignores an unknown stored value", async () => {
     permissions = ["monitor"];
     localStorage.setItem("aria.monitor.tab", "tecnicos");

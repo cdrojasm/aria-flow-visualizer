@@ -146,12 +146,19 @@ function MonitorPage() {
   const evals = tech?.evaluations;
   const stepFailRate = steps ? ratio(steps.failed, steps.executions) : null;
   const llmErrorRate = llm ? ratio(llm.errors, llm.calls) : null;
-  const health: "ok" | "degraded" | "nodata" =
-    stepFailRate === null && llmErrorRate === null
-      ? "nodata"
-      : (stepFailRate ?? 0) > DEGRADED_THRESHOLD || (llmErrorRate ?? 0) > DEGRADED_THRESHOLD
-        ? "degraded"
-        : "ok";
+  // "Sin datos" used to cover three different situations; they are told apart
+  // now: the query failed, it has not answered yet, or it answered with no
+  // executions/LLM calls in the range (nothing happened, which is not a failure).
+  const health: HealthState =
+    !tech && technicalQuery.isError
+      ? "error"
+      : !tech
+        ? "loading"
+        : stepFailRate === null && llmErrorRate === null
+          ? "idle"
+          : (stepFailRate ?? 0) > DEGRADED_THRESHOLD || (llmErrorRate ?? 0) > DEGRADED_THRESHOLD
+            ? "degraded"
+            : "ok";
   const fetching = agentQuery.isFetching || technicalQuery.isFetching;
 
   const downloadReport = () => {
@@ -235,7 +242,11 @@ function MonitorPage() {
         <div className="sticky top-0 z-20 -mx-8 px-8 py-4 bg-background border-b border-border flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
             <h1 className="text-[20px] font-semibold text-text-primary">Monitor del Agente</h1>
-            <HealthBadge health={health} />
+            <HealthBadge
+              health={health}
+              error={technicalQuery.error}
+              range={tech ? { from: tech.range.from, to: tech.range.to } : null}
+            />
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <MetricsFilterBar
@@ -630,22 +641,61 @@ function buildMonitorReportCsv(
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function HealthBadge({ health }: { health: "ok" | "degraded" | "nodata" }) {
+type HealthState = "ok" | "degraded" | "idle" | "loading" | "error";
+
+function formatRangeEdge(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : format(date, "dd/MM HH:mm");
+}
+
+function HealthBadge({
+  health,
+  error,
+  range,
+}: {
+  health: HealthState;
+  error?: unknown;
+  range: { from: string; to: string } | null;
+}) {
   const meta = {
     ok: { label: "Operativo", className: "bg-success/10 text-success", dot: "bg-success" },
     degraded: { label: "Degradado", className: "bg-warning/10 text-warning", dot: "bg-warning" },
-    nodata: {
-      label: "Sin datos",
+    idle: {
+      label: "Sin actividad en el rango",
       className: "bg-text-secondary/10 text-text-secondary",
       dot: "bg-text-secondary",
     },
+    loading: {
+      label: "Cargando…",
+      className: "bg-text-secondary/10 text-text-secondary",
+      dot: "bg-text-secondary animate-pulse",
+    },
+    error: {
+      label: "Error al consultar",
+      className: "bg-danger/10 text-danger",
+      dot: "bg-danger",
+    },
   }[health];
+  const title =
+    health === "error" && error instanceof Error
+      ? error.message
+      : health === "idle"
+        ? "No hubo ejecuciones de pasos ni llamadas al LLM operativas en este rango. Las pruebas y las repeticiones del optimizador no cuentan."
+        : undefined;
   return (
-    <span
-      className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[12px] font-semibold ${meta.className}`}
-    >
-      <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
-      {meta.label}
+    <span className="inline-flex items-center gap-2">
+      <span
+        title={title}
+        className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-[12px] font-semibold ${meta.className}`}
+      >
+        <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
+        {meta.label}
+      </span>
+      {range && (
+        <span className="text-[11px] text-text-secondary tabular-nums">
+          {formatRangeEdge(range.from)} – {formatRangeEdge(range.to)}
+        </span>
+      )}
     </span>
   );
 }
