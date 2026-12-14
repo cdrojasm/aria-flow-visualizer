@@ -104,6 +104,8 @@ export type ModelResponse = {
   /** Schema version the model was trained with. Absent in old backends/models. */
   alert_schema_version?: number | null;
   schema_review?: ModelSchemaReview | null;
+  /** Async operation of the latest training run; cancel it while TRAINING. */
+  training_operation_id?: string | null;
 };
 
 export type CreateModelPayload = {

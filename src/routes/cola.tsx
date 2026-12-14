@@ -562,7 +562,7 @@ function ColaPage() {
         <div className="flex gap-1 border-b border-border mb-6">
           {(
             [
-              ["pending", "Pending Alerts for Analyst"],
+              ["pending", "Alertas pendientes por analista"],
               ["proceso", "Alertas en proceso"],
             ] as const
           ).map(([id, label]) => (
@@ -615,7 +615,7 @@ function ColaPage() {
         ) : (
           <DataTable
             storageKey="cola-pending-v2"
-            title="Pending Alerts for Analyst"
+            title="Alertas pendientes por analista"
             description="Casos que ARIA ya derivó a un analista humano, tomados o sin tomar. Cada analista atiende uno a la vez; la reserva vence a los 30 min."
             itemLabel="alerta"
             rows={filteredPending}

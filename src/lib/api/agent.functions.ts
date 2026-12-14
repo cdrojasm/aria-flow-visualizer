@@ -23,6 +23,7 @@ export type AgentExperiment = {
   session_id: string;
   experiment_id: string;
   iteration_number: number;
+  agent_run_id: string | null;
   kind: "ISOLATED" | "COMBINATION";
   status: "RUNNING" | "SUCCEEDED" | "REJECTED_GLOBAL_CONSTRAINT" | "FAILED";
   components: Array<{
@@ -54,6 +55,63 @@ export type AgentExperiment = {
     [key: string]: unknown;
   };
   error_code: string | null;
+};
+
+export type AgentReplayToolTrace = {
+  name: string;
+  status: string;
+  duration_ms: number | null;
+  result_count: number | null;
+};
+
+export type AgentReplayStepTrace = {
+  step_name: string;
+  status: string;
+  attempt: number;
+  input_tokens: number;
+  output_tokens: number;
+  duration_ms: number | null;
+  model: string | null;
+  estimated_cost_usd_micros: number | null;
+  rate_card_version: string | null;
+  tool_calls: AgentReplayToolTrace[];
+};
+
+export type AgentReplayTrace = {
+  session_id: string;
+  experiment_id: string;
+  agent_run_id: string;
+  test_run_id: string;
+  evaluation_side: "candidate" | "baseline";
+  row_index: number;
+  alert_id: string;
+  workflow_execution_id: string;
+  status: string;
+  decision: string;
+  current_step: string | null;
+  steps: AgentReplayStepTrace[];
+  input_tokens: number;
+  output_tokens: number;
+  estimated_cost_usd_micros: number | null;
+  rate_card_version: string | null;
+  created_at: string;
+  expires_at: number;
+};
+
+export type AgentReplayTracePage = {
+  items: AgentReplayTrace[];
+  next_cursor: string | null;
+};
+
+export type AgentToolCall = {
+  call_id: string;
+  run_id: string;
+  tool_name: string;
+  status: string;
+  prompt_ref: Record<string, string>;
+  safe_input_summary: Record<string, unknown>;
+  safe_result_summary: Record<string, unknown> | null;
+  created_at: string;
 };
 
 export type AgentReleasePin = {
@@ -353,6 +411,27 @@ export function listAgentExperiments(sessionId: string, limit = 50) {
 export function getAgentExperiment(sessionId: string, experimentId: string) {
   return apiFetch<AgentExperiment>(
     `${path}/sessions/${encodeURIComponent(sessionId)}/experiments/${encodeURIComponent(experimentId)}`,
+  );
+}
+
+export function listAgentReplayTraces(
+  sessionId: string,
+  experimentId: string,
+  limit = 50,
+  cursor?: string,
+) {
+  const query = new URLSearchParams({
+    limit: String(limit),
+    ...(cursor ? { cursor } : {}),
+  });
+  return apiFetch<AgentReplayTracePage>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/experiments/${encodeURIComponent(experimentId)}/traces?${query}`,
+  );
+}
+
+export function listAgentToolCalls(sessionId: string, runId: string) {
+  return apiFetch<AgentToolCall[]>(
+    `${path}/sessions/${encodeURIComponent(sessionId)}/runs/${encodeURIComponent(runId)}/tool-calls`,
   );
 }
 

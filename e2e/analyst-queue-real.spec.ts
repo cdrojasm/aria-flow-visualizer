@@ -140,7 +140,7 @@ test("cola real: tomar, liberar, resolver y ver la resolución en la alerta cerr
   await expect(page.getByText("Sub-agente PHISH-02")).toHaveCount(0);
 
   // Take it from the queue -> lands on the detail with the countdown.
-  await page.getByRole("button", { name: "Pending Alerts for Analyst" }).click();
+  await page.getByRole("button", { name: "Alertas pendientes por analista" }).click();
   await page.getByRole("textbox", { name: "Buscar en la tabla" }).fill(shortId);
   const row = page.getByRole("row", { name: new RegExp(shortId) });
   await expect(row).toContainText("Sin tomar");
@@ -160,7 +160,7 @@ test("cola real: tomar, liberar, resolver y ver la resolución en la alerta cerr
     .getByRole("button", { name: "Tomar caso" })
     .click();
   await expect(page).toHaveURL(new RegExp(`/alerta/${alertId}`));
-  await page.getByRole("button", { name: "Falso positivo (dejar pasar)" }).click();
+  await page.getByRole("button", { name: "Sin riesgo", exact: true }).click();
   const notes = `E2E cola ${Date.now()}: cliente reconoce la operación`;
   await page.getByPlaceholder("Evidencia revisada y criterio aplicado…").fill(notes);
   await page.getByRole("button", { name: "Resolver" }).click();
@@ -180,7 +180,7 @@ test("cola real: tomar, liberar, resolver y ver la resolución en la alerta cerr
   await expect(page.getByText("Registrada: Analista")).toBeVisible();
   await page.getByRole("button", { name: "Resumen" }).click();
   const resolution = page.getByTestId("analyst-resolution");
-  await expect(resolution).toContainText("Falso positivo (dejada pasar)");
+  await expect(resolution).toContainText("Sin riesgo");
   await expect(resolution).toContainText(notes);
   await expect(page.getByText(/Cerrada por/)).toBeVisible();
 });

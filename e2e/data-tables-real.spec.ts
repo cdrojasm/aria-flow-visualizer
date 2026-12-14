@@ -165,7 +165,9 @@ async function expectTableBasics(page: Page, firstActionName: RegExp) {
 
 test("cola tables share the dense DataTable behaviour", async ({ page }) => {
   await open(page, "/cola");
-  await expect(page.getByRole("heading", { name: "Pending Alerts for Analyst" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Alertas pendientes por analista" }),
+  ).toBeVisible();
   await expect(page.getByRole("table").first().getByRole("row").nth(1)).toBeVisible({
     timeout: 30_000,
   });

@@ -79,7 +79,13 @@ export function AsyncOperationProgressCard({
             ? `${rows.toLocaleString("es-CO")} de ${totalRows?.toLocaleString("es-CO") ?? "…"} filas`
             : "El proceso continúa en segundo plano"}
         </span>
-        <span>{failed ? operation?.error : `${pct}%`}</span>
+        <span>
+          {failed
+            ? operation?.status === "CANCELLED"
+              ? "Cancelado"
+              : operation?.error
+            : `${pct}%`}
+        </span>
       </div>
     </div>
   );

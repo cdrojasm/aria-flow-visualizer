@@ -33,13 +33,15 @@ import { getDatasets } from "@/lib/api/datasets.functions";
 import { useRole } from "@/hooks/useRole";
 import {
   getAlertDetail,
+  listFraudCategories,
   queueConflictCode,
   releaseAlert,
   resolveAlert,
   takeAlert,
   type AlertDetail,
   type AlertStep,
-  type AnalystResolution,
+  type AnalystAction,
+  type AnalystMarcacion,
 } from "@/lib/api/operations.functions";
 import { STEP_LABELS } from "@/lib/alertSteps";
 import { AUTO_CLOSE_REASON_LABELS, formatAlertAge } from "@/lib/alertAge";
@@ -67,9 +69,18 @@ const TABS: { id: AlertTab; label: string }[] = [
 ];
 
 const RESOLUTION_LABELS: Record<string, string> = {
+  risk: "Riesgo",
+  "risk-suspected": "Riesgo sospechoso",
+  "no-risk": "Sin riesgo",
+  // Alerts closed before the marcación existed.
   block: "Fraude confirmado (bloqueada)",
   pass: "Falso positivo (dejada pasar)",
   bidi: "Enviada a bidi",
+};
+
+const ACTION_LABELS: Record<AnalystAction, string> = {
+  block: "Bloquear la transacción",
+  bidi: "Enviar a verificación con el cliente (bidi)",
 };
 
 const DECISION_LABELS: Record<string, string> = {
@@ -226,6 +237,16 @@ function ResumenTab({
               ? ` · ${new Date(resolution.resolved_at).toLocaleString("es-CO")}`
               : ""}
           </p>
+          {resolution.fraud_categories?.length > 0 && (
+            <p className="text-[12px] text-text-secondary">
+              Categorías de fraude: {resolution.fraud_categories.join(", ")}
+            </p>
+          )}
+          {resolution.action && (
+            <p className="text-[12px] text-text-secondary">
+              Acción en el canal: {ACTION_LABELS[resolution.action]}
+            </p>
+          )}
           {resolution.notes && (
             <p className="text-[13px] text-text-primary whitespace-pre-wrap pt-1">
               {resolution.notes}
@@ -499,52 +520,94 @@ function ReservationCountdown({
   );
 }
 
-const RESOLUTIONS: { decision: AnalystResolution; label: string; tone: string; help: string }[] = [
+// What the analyst decides about the case. It is a label, not a channel
+// action: risk = confirmed with facts, no-risk = discarded with facts,
+// risk-suspected = suspicion from the analysis, not confirmed yet.
+const MARCACIONES: {
+  value: AnalystMarcacion;
+  label: string;
+  tone: string;
+  help: string;
+  needsCategories: boolean;
+  needsEvidence: boolean;
+  actions: AnalystAction[];
+}[] = [
   {
-    decision: "block",
-    label: "Confirmar fraude (bloquear)",
+    value: "risk",
+    label: "Riesgo",
     tone: "bg-danger",
-    help: "Bloquea la transacción/canal. Las notas viajan como comentario ARIC.",
+    help: "Confirmado con evidencia factual (por ejemplo, el cliente desconoce la operación).",
+    needsCategories: true,
+    needsEvidence: true,
+    actions: ["block", "bidi"],
   },
   {
-    decision: "pass",
-    label: "Falso positivo (dejar pasar)",
+    value: "risk-suspected",
+    label: "Riesgo sospechoso",
+    tone: "bg-warning",
+    help: "Sospecha por el análisis, aún sin confirmar con un hecho.",
+    needsCategories: true,
+    needsEvidence: false,
+    actions: ["bidi"],
+  },
+  {
+    value: "no-risk",
+    label: "Sin riesgo",
     tone: "bg-success",
-    help: "Libera la alerta sin acción.",
-  },
-  {
-    decision: "bidi",
-    label: "Enviar a bidi",
-    tone: "bg-primary",
-    help: "Verificación bidireccional con el cliente.",
+    help: "Descartado con evidencia factual (por ejemplo, el cliente reconoce la operación).",
+    needsCategories: false,
+    needsEvidence: true,
+    actions: [],
   },
 ];
 
 function ResolveModal({
   alertId,
-  decision,
+  marcacion,
   onClose,
   onResolved,
 }: {
   alertId: string;
-  decision: AnalystResolution;
+  marcacion: AnalystMarcacion;
   onClose: () => void;
   onResolved: () => void;
 }) {
   const [notes, setNotes] = useState("");
-  const meta = RESOLUTIONS.find((r) => r.decision === decision)!;
+  const [categories, setCategories] = useState<string[]>([]);
+  const [action, setAction] = useState<AnalystAction | null>(null);
+  const meta = MARCACIONES.find((m) => m.value === marcacion)!;
+  const taxonomies = useQuery({
+    queryKey: ["fraudCategories"],
+    queryFn: () => listFraudCategories(),
+    enabled: meta.needsCategories,
+  });
   const mutation = useMutation({
-    mutationFn: () => resolveAlert({ data: { alertId, decision, notes: notes.trim() } }),
+    mutationFn: () =>
+      resolveAlert({
+        data: {
+          alertId,
+          marcacion,
+          fraudCategories: meta.needsCategories ? categories : [],
+          action,
+          notes: notes.trim(),
+        },
+      }),
     onSuccess: onResolved,
   });
   const code = queueConflictCode(mutation.error);
+  const toggleCategory = (value: string) =>
+    setCategories((current) =>
+      current.includes(value) ? current.filter((c) => c !== value) : [...current, value],
+    );
+  const notesOk = meta.needsEvidence ? notes.trim().length >= 10 : true;
+  const categoriesOk = !meta.needsCategories || categories.length > 0;
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-card rounded-xl border border-border shadow-xl"
+        className="w-full max-w-md bg-card rounded-xl border border-border shadow-xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -560,18 +623,99 @@ function ResolveModal({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-5 py-4 space-y-2">
-          <label className="text-[11px] uppercase tracking-wider text-text-secondary">
-            Notas <span className="normal-case tracking-normal">(mín. 10 caracteres)</span>
-          </label>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={4}
-            maxLength={4000}
-            placeholder="Evidencia revisada y criterio aplicado…"
-            className="w-full resize-none rounded-lg border border-border bg-card px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/30"
-          />
+        <div className="px-5 py-4 space-y-4">
+          {meta.needsCategories && (
+            <fieldset className="space-y-2">
+              <legend className="text-[11px] uppercase tracking-wider text-text-secondary">
+                Categorías de fraude{" "}
+                <span className="normal-case tracking-normal">(una o varias)</span>
+              </legend>
+              {taxonomies.isLoading && (
+                <p className="text-[12px] text-text-secondary">Cargando categorías…</p>
+              )}
+              {taxonomies.isError && (
+                <p className="text-[12px] text-danger">
+                  No se pudieron cargar las categorías: {String(taxonomies.error)}
+                </p>
+              )}
+              {taxonomies.data?.length === 0 && (
+                <p className="text-[12px] text-text-secondary">
+                  No hay categorías activas en la biblioteca de taxonomías.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {taxonomies.data?.map((t) => {
+                  const checked = categories.includes(t.code);
+                  return (
+                    <label
+                      key={t.code}
+                      title={t.description}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] cursor-pointer ${
+                        checked
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border text-text-primary hover:bg-surface"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={checked}
+                        onChange={() => toggleCategory(t.code)}
+                      />
+                      {t.name}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+          <div className="space-y-2">
+            <label
+              htmlFor="resolve-notes"
+              className="text-[11px] uppercase tracking-wider text-text-secondary"
+            >
+              {meta.needsEvidence ? "Evidencia" : "Notas"}{" "}
+              <span className="normal-case tracking-normal">
+                {meta.needsEvidence ? "(mín. 10 caracteres)" : "(opcional)"}
+              </span>
+            </label>
+            <textarea
+              id="resolve-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={4}
+              maxLength={4000}
+              placeholder="Evidencia revisada y criterio aplicado…"
+              className="w-full resize-none rounded-lg border border-border bg-card px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </div>
+          {meta.actions.length > 0 && (
+            <fieldset className="space-y-1.5">
+              <legend className="text-[11px] uppercase tracking-wider text-text-secondary">
+                Acción en el canal <span className="normal-case tracking-normal">(opcional)</span>
+              </legend>
+              <label className="flex items-center gap-2 text-[13px] text-text-primary">
+                <input
+                  type="radio"
+                  name="resolve-action"
+                  checked={action === null}
+                  onChange={() => setAction(null)}
+                />
+                Solo marcar, sin acción
+              </label>
+              {meta.actions.map((a) => (
+                <label key={a} className="flex items-center gap-2 text-[13px] text-text-primary">
+                  <input
+                    type="radio"
+                    name="resolve-action"
+                    checked={action === a}
+                    onChange={() => setAction(a)}
+                  />
+                  {ACTION_LABELS[a]}
+                </label>
+              ))}
+            </fieldset>
+          )}
           {mutation.isError && (
             <p className="text-[12px] text-danger">
               {(code && TAKE_ERRORS[code]) ?? String(mutation.error)}
@@ -586,7 +730,7 @@ function ResolveModal({
             Cancelar
           </button>
           <button
-            disabled={notes.trim().length < 10 || mutation.isPending}
+            disabled={!notesOk || !categoriesOk || mutation.isPending}
             onClick={() => mutation.mutate()}
             className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-white text-[13px] font-medium ${meta.tone} disabled:opacity-40`}
           >
@@ -745,7 +889,7 @@ function AnalystBar({
 }) {
   const { user, role } = useRole();
   const navigate = useNavigate();
-  const [resolving, setResolving] = useState<AnalystResolution | null>(null);
+  const [resolving, setResolving] = useState<AnalystMarcacion | null>(null);
   const [showDataset, setShowDataset] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reservation = detail.reservation;
@@ -792,10 +936,10 @@ function AnalystBar({
     status = <ReservationCountdown expiresAt={reservation!.expires_at} onExpire={onChanged} />;
     actions = (
       <>
-        {RESOLUTIONS.map((r) => (
+        {MARCACIONES.map((r) => (
           <button
-            key={r.decision}
-            onClick={() => setResolving(r.decision)}
+            key={r.value}
+            onClick={() => setResolving(r.value)}
             className={`h-9 px-4 rounded-md text-white text-[13px] font-medium hover:opacity-90 ${r.tone}`}
           >
             {r.label}
@@ -861,7 +1005,7 @@ function AnalystBar({
       {resolving && (
         <ResolveModal
           alertId={detail.alert_id}
-          decision={resolving}
+          marcacion={resolving}
           onClose={() => setResolving(null)}
           onResolved={() => navigate({ to: "/cola" })}
         />

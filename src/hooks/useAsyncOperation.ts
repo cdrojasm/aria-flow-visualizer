@@ -9,7 +9,6 @@ export function useAsyncOperation(operationId: string | null) {
     queryKey: ["asyncOperation", operationId],
     queryFn: () => getAsyncOperation({ data: { id: operationId! } }),
     enabled: !!operationId,
-    refetchInterval: (query) =>
-      DONE.has(query.state.data?.status ?? "") ? false : 2000,
+    refetchInterval: (query) => (DONE.has(query.state.data?.status ?? "") ? false : 2000),
   });
 }
