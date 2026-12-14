@@ -34,10 +34,9 @@ export function AsyncOperationProgressCard({
   const rows = typeof result.processed_rows === "number" ? result.processed_rows : null;
   const totalRows = typeof result.total_rows === "number" ? result.total_rows : null;
   const datasetName =
-    typeof operation?.payload?.dataset_name === "string"
-      ? operation.payload.dataset_name
-      : null;
-  const failed = operation?.status === "FAILED";
+    typeof operation?.payload?.dataset_name === "string" ? operation.payload.dataset_name : null;
+  // A cancelled operation ends like a failed one for the caller: nothing to wait for.
+  const failed = operation?.status === "FAILED" || operation?.status === "CANCELLED";
   const done = operation?.status === "SUCCEEDED";
   const notified = useRef(false);
 
@@ -74,7 +73,13 @@ export function AsyncOperationProgressCard({
             ? `${rows.toLocaleString("es-CO")} de ${totalRows?.toLocaleString("es-CO") ?? "…"} filas`
             : "El proceso continúa en segundo plano"}
         </span>
-        <span>{failed ? operation?.error : `${pct}%`}</span>
+        <span>
+          {failed
+            ? operation?.status === "CANCELLED"
+              ? "Cancelado"
+              : operation?.error
+            : `${pct}%`}
+        </span>
       </div>
     </div>
   );

@@ -94,6 +94,8 @@ export type ModelResponse = {
   historical_features?: HistoricalFeature[];
   training_config?: TrainingConfig;
   training_report?: TrainingReport | null;
+  /** Async operation of the latest training run; cancel it while TRAINING. */
+  training_operation_id?: string | null;
 };
 
 export type CreateModelPayload = {

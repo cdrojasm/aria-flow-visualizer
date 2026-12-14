@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/DataTable";
 import { Progress } from "@/components/ui/progress";
 import { SectionTabs } from "@/components/ui/section-tabs";
-import { listAsyncOperations } from "@/lib/api/asyncOperations.functions";
+import { apiErrorMessage } from "@/lib/api/client";
+import { cancelAsyncOperation, listAsyncOperations } from "@/lib/api/asyncOperations.functions";
 import {
   activateModel,
   deleteModel,
@@ -177,11 +178,34 @@ function ModelosPage() {
     queryFn: () => listAsyncOperations(),
     refetchInterval: 4000,
   });
-  const trainingOps = (trainingOpsQuery.data ?? []).filter(
-    (op) =>
-      op.operation_type === "model_training" &&
-      (op.status === "PENDING" || op.status === "DISPATCHED" || op.status === "RUNNING"),
+  const allTrainingOps = (trainingOpsQuery.data ?? []).filter(
+    (op) => op.operation_type === "model_training",
   );
+  const trainingOps = allTrainingOps.filter(
+    (op) => op.status === "PENDING" || op.status === "DISPATCHED" || op.status === "RUNNING",
+  );
+  // The last endings that did not succeed, so a failed or cancelled run does
+  // not just vanish from the screen.
+  const endedOps = allTrainingOps
+    .filter((op) => op.status === "FAILED" || op.status === "CANCELLED")
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    .slice(0, 5);
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => cancelAsyncOperation({ data: { id } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["models"] });
+      queryClient.invalidateQueries({ queryKey: ["asyncOperations", "model_training"] });
+    },
+  });
+
+  // The run to cancel for the selected TRAINING model: the id the API exposes,
+  // else (older models) the active operation that names the model.
+  const selectedTrainingOperationId =
+    selectedModel?.status === "TRAINING"
+      ? (selectedModel.training_operation_id ??
+        trainingOps.find((op) => op.payload?.model_id === selectedModel.id)?.id ??
+        null)
+      : null;
 
   const trainMutation = useMutation({
     mutationFn: (id: string) => trainModel({ data: { id } }),
@@ -204,6 +228,11 @@ function ModelosPage() {
     },
   });
 
+  // The last failed action (train / activate / delete) stays visible until
+  // the next attempt; before, a 409 or a 5xx showed nothing at all.
+  const actionError =
+    trainMutation.error ?? activateMutation.error ?? deleteMutation.error ?? cancelMutation.error;
+
   const actionButtonClass =
     "inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -222,7 +251,9 @@ function ModelosPage() {
                 ? "Modelo activo en producción"
                 : selectedModel?.status === "TRAINING"
                   ? "Entrenamiento en curso; el estado se actualiza automáticamente"
-                  : "Selecciona una acción para este modelo"}
+                  : selectedModel?.status === "FAILED"
+                    ? `Falló: ${selectedModel.error ?? "sin detalle"}. Crea un nuevo modelo para volver a intentarlo.`
+                    : "Selecciona una acción para este modelo"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -249,6 +280,17 @@ function ModelosPage() {
                 Activar en producción
               </button>
             )}
+            {selectedTrainingOperationId && (
+              <button
+                type="button"
+                disabled={cancelMutation.isPending}
+                onClick={() => cancelMutation.mutate(selectedTrainingOperationId)}
+                className={`${actionButtonClass} border border-danger text-danger hover:bg-danger/5`}
+              >
+                {cancelMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Cancelar entrenamiento
+              </button>
+            )}
             {selectedModel && !selectedModel.active && (
               <button
                 type="button"
@@ -268,6 +310,15 @@ function ModelosPage() {
         <header>
           <h1 className="text-[20px] font-semibold text-text-primary">Modelos</h1>
         </header>
+
+        {actionError && (
+          <p
+            role="alert"
+            className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[13px] text-danger"
+          >
+            {apiErrorMessage(actionError)}
+          </p>
+        )}
 
         <SectionTabs
           label="Secciones de motores"
@@ -381,9 +432,34 @@ function ModelosPage() {
                         </span>
                       </div>
                       <Progress value={pct} />
+                      <button
+                        type="button"
+                        disabled={cancelMutation.isPending}
+                        onClick={() => cancelMutation.mutate(op.id)}
+                        className="text-[12px] text-danger hover:underline disabled:opacity-50"
+                      >
+                        Cancelar entrenamiento
+                      </button>
                     </div>
                   );
                 })
+              )}
+              {endedOps.length > 0 && (
+                <div className="pt-3 border-t border-border space-y-2">
+                  <h3 className="text-[12px] font-semibold text-text-primary">
+                    Últimos entrenamientos que no terminaron
+                  </h3>
+                  {endedOps.map((op) => (
+                    <p key={op.id} className="text-[12px] text-text-secondary">
+                      <span className="font-medium text-text-primary">
+                        {(op.payload?.tag as string | undefined) ??
+                          String(op.payload?.model_id ?? "")}
+                      </span>{" "}
+                      · {op.status === "CANCELLED" ? "Cancelado" : "Falló"}
+                      {op.status === "FAILED" && op.error ? `: ${op.error}` : ""}
+                    </p>
+                  ))}
+                </div>
               )}
             </div>
           </section>

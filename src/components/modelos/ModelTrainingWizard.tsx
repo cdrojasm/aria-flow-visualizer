@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { apiErrorMessage } from "@/lib/api/client";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { Field } from "@/components/configuracion/shared/FormControls";
 import {
@@ -1039,7 +1040,7 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
               {savedId
                 ? "El borrador está guardado, pero no se pudo iniciar el entrenamiento. "
                 : "No se pudo guardar el modelo. "}
-              {(retry.error ?? save.error)?.message}
+              {apiErrorMessage(retry.error ?? save.error)}
               {savedId && (
                 <button
                   className={`${button} ml-2`}

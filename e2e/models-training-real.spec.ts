@@ -31,6 +31,28 @@ let previousActiveModelId: string | undefined;
 
 const authHeaders = () => ({ Authorization: `Bearer ${accessToken}` });
 
+// Activating a model is a release decision: the API only lets a manager or
+// release manager do it (the data analyst of this spec gets 403), so that one
+// call uses the manager account the E2E runner provisions.
+let managerToken: string | undefined;
+async function managerHeaders() {
+  if (!managerToken) {
+    const email = process.env.E2E_MANAGER_EMAIL;
+    const password = process.env.E2E_MANAGER_PASSWORD;
+    if (!email || !password) {
+      throw new Error(
+        "Activar un modelo exige gerente: define E2E_MANAGER_EMAIL y E2E_MANAGER_PASSWORD",
+      );
+    }
+    const login = await expectJson<{ access_token: string }>(
+      await api!.post("/api/v0/auth/login", { data: { email, password } }),
+      "login de gerente para activar modelos",
+    );
+    managerToken = login.access_token;
+  }
+  return { Authorization: `Bearer ${managerToken}` };
+}
+
 async function expectJson<T>(
   response: { ok(): boolean; status(): number; text(): Promise<string> },
   label: string,
@@ -138,7 +160,7 @@ async function cleanResources() {
   if (modelId) {
     if (previousActiveModelId) {
       await api.post(`/api/v0/models/${encodeURIComponent(previousActiveModelId)}/activate`, {
-        headers: authHeaders(),
+        headers: await managerHeaders(),
       });
     }
     const response = await api.delete(`/api/v0/models/${encodeURIComponent(modelId)}`, {
@@ -299,7 +321,7 @@ test("E05 API/UI real: entrena, activa y prueba un modelo con su contrato versio
     .toBe("READY");
   const active = await expectJson<Model>(
     await api!.post(`/api/v0/models/${encodeURIComponent(modelId)}/activate`, {
-      headers: authHeaders(),
+      headers: await managerHeaders(),
     }),
     "activar modelo E05",
   );
@@ -320,7 +342,8 @@ test("E05 API/UI real: entrena, activa y prueba un modelo con su contrato versio
   );
   await page.goto("/modelos");
   await expect(page.getByRole("heading", { name: "Modelos", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: tag }).click();
+  // The model detail opens from the row's "Ver" action; the contract test is a tab in it.
+  await page.getByRole("row").filter({ hasText: tag }).getByRole("button", { name: "Ver" }).click();
   await page.getByRole("button", { name: "Probar contrato" }).click();
   await expect(page.getByRole("heading", { name: "Prueba del contrato del modelo" })).toBeVisible();
   for (const field of ["eventtype", "channel", "amount_value", "biocatch_score"]) {
