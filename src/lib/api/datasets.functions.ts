@@ -84,6 +84,27 @@ export function getDatasets(): Promise<DatasetRecord[]> {
   return apiFetch("/api/v0/datasets");
 }
 
+type DatasetUploadSession = {
+  upload_id: string;
+  name: string;
+  part_size_bytes: number;
+  total_parts: number;
+  expires_at: string;
+  presign_available?: boolean;
+};
+
+// Parts in flight at once. Each is 5 MiB, so memory stays around 20 MiB
+// whatever the file size (datasets go up to 10 GB).
+const UPLOAD_CONCURRENCY = 4;
+const PRESIGN_BATCH = 50;
+
+/**
+ * Chunked upload (5 MiB parts) so a multi-GB CSV never travels in one request.
+ * The API reports `presign_available` when the object store is reachable from
+ * the browser: parts then go straight to it (the API only signs and
+ * completes). Otherwise - or if signing fails - every part goes through the
+ * API. Either way the server checks the parts again on `complete`.
+ */
 export async function uploadDataset({
   data,
   onProgress,
@@ -91,27 +112,90 @@ export async function uploadDataset({
   data: FormData;
   onProgress?: (uploadedBytes: number, totalBytes: number) => void;
 }): Promise<DatasetOperationResponse> {
-  // XMLHttpRequest exposes upload.onprogress; fetch deliberately does not
-  // expose multipart upload progress in browsers. Do not set Content-Type -
-  // the browser supplies the required multipart boundary.
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open("POST", `${API_BASE}/api/v0/datasets`);
-    const token = accessToken();
-    if (token) request.setRequestHeader("Authorization", `Bearer ${token}`);
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress?.(event.loaded, event.total);
-    };
-    request.onerror = () => reject(new Error("No se pudo conectar al subir el dataset"));
-    request.onload = () => {
-      if (request.status >= 200 && request.status < 300) {
-        resolve(JSON.parse(request.responseText) as DatasetOperationResponse);
-      } else {
-        reject(new Error(`/api/v0/datasets -> ${request.status}: ${request.responseText}`));
+  const file = data.get("file");
+  if (!(file instanceof File)) throw new Error("Selecciona un archivo CSV válido");
+
+  const session = await apiFetch<DatasetUploadSession>("/api/v0/datasets/uploads", {
+    method: "POST",
+    body: JSON.stringify({ filename: file.name, total_size_bytes: file.size }),
+  });
+  const base = `/api/v0/datasets/uploads/${encodeURIComponent(session.upload_id)}`;
+  let completionRequested = false;
+  let uploaded = 0;
+  onProgress?.(0, file.size);
+
+  const slice = (partNumber: number) => {
+    const start = (partNumber - 1) * session.part_size_bytes;
+    const end = Math.min(start + session.part_size_bytes, file.size);
+    return file.slice(start, end, "application/octet-stream");
+  };
+  const done = (part: Blob) => {
+    uploaded += part.size;
+    onProgress?.(uploaded, file.size);
+  };
+
+  // Presigned URLs, asked in batches and only for the parts about to be sent.
+  let presigned = session.presign_available === true;
+  const urls = new Map<number, string>();
+  const urlFor = async (partNumber: number): Promise<string | null> => {
+    if (!presigned) return null;
+    if (!urls.has(partNumber)) {
+      const wanted: number[] = [];
+      for (let n = partNumber; n <= session.total_parts && wanted.length < PRESIGN_BATCH; n += 1) {
+        if (!urls.has(n)) wanted.push(n);
+      }
+      try {
+        const response = await apiFetch<{ parts: { part_number: number; url: string }[] }>(
+          `${base}/presign`,
+          { method: "POST", body: JSON.stringify({ part_numbers: wanted }) },
+        );
+        for (const part of response.parts) urls.set(part.part_number, part.url);
+      } catch {
+        presigned = false; // 501 or any failure: go through the API.
+        return null;
+      }
+    }
+    return urls.get(partNumber) ?? null;
+  };
+
+  const sendPart = async (partNumber: number) => {
+    const part = slice(partNumber);
+    const url = await urlFor(partNumber);
+    if (url) {
+      const response = await fetch(url, { method: "PUT", body: part });
+      if (!response.ok) throw new Error(`Falló la parte ${partNumber}: ${response.status}`);
+    } else {
+      await apiFetch<void>(`${base}/parts/${partNumber}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: part,
+      });
+    }
+    done(part);
+  };
+
+  try {
+    let next = 1;
+    const worker = async () => {
+      while (next <= session.total_parts) {
+        const partNumber = next;
+        next += 1;
+        await sendPart(partNumber);
       }
     };
-    request.send(data);
-  });
+    await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));
+    completionRequested = true;
+    return await apiFetch<DatasetOperationResponse>(`${base}/complete`, { method: "POST" });
+  } catch (error) {
+    if (!completionRequested) {
+      try {
+        await apiFetch<void>(base, { method: "DELETE" });
+      } catch {
+        // Keep the original transfer failure; the session also expires server-side.
+      }
+    }
+    throw error;
+  }
 }
 
 type DatasetSummaryRequest = { name: string };
@@ -250,7 +334,12 @@ export function saveAlertFieldMapping({
 // Not JSON (CSV attachment) - bypasses apiFetch, triggers a browser
 // download directly instead of returning parsed content.
 export async function downloadDatasetTemplate(name: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v0/datasets/${encodeURIComponent(name)}/template`);
+  // The API requires the session token on this route too (a plain link or an
+  // unauthenticated fetch gets 401).
+  const token = accessToken();
+  const res = await fetch(`${API_BASE}/api/v0/datasets/${encodeURIComponent(name)}/template`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
   if (!res.ok) {
     throw new Error(`/api/v0/datasets/${name}/template -> ${res.status}: ${await res.text()}`);
   }

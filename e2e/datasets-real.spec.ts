@@ -235,13 +235,25 @@ test("E04 API/UI real: carga particiones ARIA de 25, 100, 300 y 900 filas", asyn
 
     await page.getByRole("button", { name: "Subir CSV" }).click();
     await page.locator('input[type="file"]').setInputFiles(filePath);
+    // The UI uploads in 5 MiB parts and closes the upload with POST .../complete.
+    // With OBJECT_STORAGE_PUBLIC_ENDPOINT set (the local stack does) the parts
+    // go straight to the object store through the same origin (/datasets/...).
+    const directParts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PUT" && new URL(request.url()).pathname.startsWith("/datasets/")) {
+        directParts.push(request.url());
+      }
+    });
     const uploadResponsePromise = page.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
-        new URL(response.url()).pathname === "/api/v0/datasets",
+        /^\/api\/v0\/datasets\/uploads\/[0-9a-f-]+\/complete$/.test(
+          new URL(response.url()).pathname,
+        ),
     );
     await page.getByRole("button", { name: "Subir dataset" }).click();
     const uploadResponse = await uploadResponsePromise;
+    expect(directParts.length).toBeGreaterThan(0);
     const upload = await responseJson<{
       name: string;
       async_operation_id: string | null;
@@ -315,7 +327,7 @@ test("E04 API/UI real: carga particiones ARIA de 25, 100, 300 y 900 filas", asyn
       const uploaded = await readFile(filePath, "utf8");
       const downloaded = await readFile((await templateDownload.path())!, "utf8");
       expect(downloaded.split(/\r?\n/, 1)[0]).toBe(uploaded.split(/\r?\n/, 1)[0]);
-      await page.getByRole("button", { name: "Close" }).click();
+      await page.getByRole("button", { name: "Cerrar panel" }).click();
     }
   }
 
