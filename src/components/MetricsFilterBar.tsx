@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Select,
@@ -6,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useVisibleFilters } from "@/lib/tableFilters";
 import { DEFAULT_SEGMENT_CODE, DEFAULT_SEGMENT_LABEL } from "@/data/configs";
 import {
   CHANNEL_LIBRARY_ACTIVE_KEY,
@@ -70,12 +72,27 @@ export function MetricsFilterBar({
   value,
   onChange,
   dimensions,
+  table,
 }: {
   value: FilterSelection;
   onChange: (value: FilterSelection) => void;
+  /* Filters this screen supports. */
   dimensions: FilterDimension[];
+  /* Table id in lib/tableFilters.ts: only the filters the manager enabled for
+     it are shown (a hidden filter's selection is dropped). */
+  table?: string;
 }) {
-  const has = (d: FilterDimension) => dimensions.includes(d);
+  const visibleKeys = useVisibleFilters(table ?? "");
+  const shown = table ? dimensions.filter((d) => visibleKeys.includes(d)) : dimensions;
+  const has = (d: FilterDimension) => shown.includes(d);
+  const hiddenSelected = dimensions.some((d) => !shown.includes(d) && value[d] !== undefined);
+  useEffect(() => {
+    if (!hiddenSelected) return;
+    const next = { ...value };
+    for (const d of dimensions) if (!shown.includes(d)) delete next[d];
+    onChange(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hiddenSelected]);
   const segmentsQuery = useQuery({
     queryKey: CHANNEL_LIBRARY_ACTIVE_KEY,
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),

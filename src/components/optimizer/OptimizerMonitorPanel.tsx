@@ -6,7 +6,7 @@ const CARD = "rounded-xl border border-border bg-card p-4";
 
 const EXPERIMENT_LABEL: Record<string, string> = {
   RUNNING: "En ejecución",
-  SUCCEEDED: "Cumplieron el objetivo",
+  SUCCEEDED: "Superaron la línea base",
   REJECTED_GLOBAL_CONSTRAINT: "Rechazados por restricción",
   FAILED: "Fallaron",
 };

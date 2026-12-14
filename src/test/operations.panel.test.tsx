@@ -50,6 +50,7 @@ const settings = {
   maturing_days: 4,
   expected_coverage_pct: 98,
   stable_months: 6,
+  table_filters: {} as Record<string, string[]>,
 };
 
 let putBody: { settings: typeof settings } | undefined;
@@ -76,7 +77,7 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe("Operación → panel", () => {
-  it("explains each maturation setting, links to the audit log and saves the sample rate", async () => {
+  it("explains each maturation setting, links to the audit log and saves the table filters", async () => {
     const user = userEvent.setup();
     render(
       <QueryClientProvider
@@ -85,7 +86,8 @@ describe("Operación → panel", () => {
         <OperationsPanel />
       </QueryClientProvider>,
     );
-    const rate = await screen.findByLabelText("Porcentaje de muestreo de evaluación");
+    await screen.findByText("Filtros por tabla");
+    expect(screen.queryByText("Evaluación de razonamiento")).not.toBeInTheDocument();
     expect(screen.getByText(/Solo informativo: ningún cálculo ni filtro lo usa/)).toBeVisible();
     expect(screen.queryByText("Rangos de monto")).not.toBeInTheDocument();
     expect(screen.queryByText("Historial de cambios")).not.toBeInTheDocument();
@@ -95,13 +97,17 @@ describe("Operación → panel", () => {
     );
 
     const save = screen.getByRole("button", { name: /Guardar y aplicar/ });
-    await user.clear(rate);
-    await user.type(rate, "10");
+    await user.click(screen.getByLabelText("Dashboard · distribución por dimensión: Canal"));
     await waitFor(() => expect(save).toBeEnabled());
     await user.click(save);
 
     await waitFor(() => expect(putBody).toBeDefined());
     expect(putBody!.settings).not.toHaveProperty("amount_tiers");
-    expect(putBody!.settings.reasoning_evaluation_sample_rate).toBeCloseTo(0.1);
+    expect(putBody!.settings.table_filters["dashboard.distribution"]).toEqual([
+      "segment",
+      "channel",
+      "resolution_method",
+      "configuration_id",
+    ]);
   });
 });

@@ -7,6 +7,7 @@ import {
   type SettingHelp,
   type SettingHelpKey,
 } from "@/components/configuracion/settingsHelp";
+import { ReasoningEvaluationSection } from "@/components/configuracion/ReasoningEvaluationSection";
 import { Field, SwitchField } from "@/components/configuracion/shared/FormControls";
 import { LlmElementSelect } from "@/components/llm/LlmElementSelect";
 import { llmElementLabel } from "@/components/llm/llmElements";
@@ -199,7 +200,7 @@ const SECTIONS: SectionDefinition[] = [
   {
     id: "objective",
     tab: "optimizer",
-    title: "Objetivo y límites",
+    title: "Límites de calidad",
     description:
       "Solo se usan al crear una versión nueva del objetivo (hoy, por API). Las sesiones usan la versión activa: guardar aquí no las cambia.",
     numbers: [
@@ -1008,6 +1009,7 @@ export function AgentSettingsPanel({ readOnly = false }: { readOnly?: boolean })
           </p>
         )}
       </section>
+      <ReasoningEvaluationSection readOnly={!canEdit} />
     </div>
   );
 }

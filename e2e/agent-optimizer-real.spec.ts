@@ -214,22 +214,17 @@ test("FP4/FP5 real: revisión, inicio, presupuesto, pausa, conversación y cance
   });
   await signIn(page);
   await page.getByRole("button", { name: "Optimizador", exact: true }).click();
-  const objectiveResponse = page.waitForResponse((response) =>
-    response.url().includes("/agent/objectives/active"),
-  );
   await page.getByRole("button", { name: "Lanzar optimizador" }).click();
   const drawer = page.getByTestId("side-drawer");
-  await expect(drawer).toContainText("¿Qué debe investigar?");
-  // The goal and the cost ceiling are visible before committing to anything.
-  await expect(drawer.getByTestId("launch-objective")).toContainText("Meta de esta investigación");
+  // The optimizer always investigates every area: there is no goal or area to pick.
+  await expect(drawer.getByTestId("launch-scope")).toContainText("Todo");
+  await expect(drawer.getByLabel("Biblioteca", { exact: true })).toHaveCount(0);
+  await expect(drawer.getByTestId("launch-objective")).toHaveCount(0);
   await expect(drawer.getByTestId("launch-budget")).toContainText("Costo máximo de la sesión");
-  await expect(drawer.getByRole("button", { name: "Revisar y confirmar" })).toBeDisabled();
-  await drawer.getByLabel("Biblioteca", { exact: true }).check();
   await drawer
     .getByLabel("Notas iniciales")
     .fill("Analiza oportunidades de mejora y explica cada hipótesis.");
   await drawer.getByRole("button", { name: "Revisar y confirmar" }).click();
-  expect((await objectiveResponse).ok()).toBeTruthy();
   await expect(drawer.getByText("El servidor fija estos límites")).toBeVisible();
   const overlapResponse = await api!.post("/api/v0/agent/sessions", {
     headers: { Authorization: `Bearer ${channelManagerToken}` },
@@ -268,16 +263,31 @@ test("FP4/FP5 real: revisión, inicio, presupuesto, pausa, conversación y cance
   // The verdict is read from the server, not inferred: it answers "is it working?".
   await expect(page.getByTestId("optimizer-verdict")).toBeVisible();
   await expect(page.getByTestId("optimizer-health")).toContainText("Reserva de ejecución");
-  const claimResponse = await checked(
-    await api!.get("/api/v0/agent/claims/scope%23library", {
-      headers: { Authorization: `Bearer ${channelManagerToken}` },
-    }),
-    "leer claim activo real por área",
-  );
-  const activeClaim = claimResponse.find(
-    (claim: { session_id: string }) => claim.session_id === startedSession.session_id,
-  );
-  expect(activeClaim).toBeTruthy();
+  // The claim is taken by the worker's first tick, which runs shortly after the start.
+  await expect
+    .poll(
+      async () => {
+        const claims = await checked(
+          await api!.get("/api/v0/agent/claims/scope%23library", {
+            headers: { Authorization: `Bearer ${channelManagerToken}` },
+          }),
+          "leer claim activo real por área",
+        );
+        return claims.some(
+          (claim: { session_id: string }) => claim.session_id === startedSession.session_id,
+        );
+      },
+      { timeout: 30_000, message: "el worker reclama el alcance de la sesión" },
+    )
+    .toBeTruthy();
+  const activeClaim = (
+    await checked(
+      await api!.get("/api/v0/agent/claims/scope%23library", {
+        headers: { Authorization: `Bearer ${channelManagerToken}` },
+      }),
+      "leer claim activo real por área",
+    )
+  ).find((claim: { session_id: string }) => claim.session_id === startedSession.session_id);
   const optimizerTabs = page.getByRole("tablist", {
     name: "Historial de sesiones del optimizador",
   });
@@ -305,10 +315,9 @@ test("FP4/FP5 real: revisión, inicio, presupuesto, pausa, conversación y cance
   // A second launch warns, before creating anything, that the area is already being researched.
   await page.getByRole("button", { name: "Lanzar optimizador" }).click();
   const secondDrawer = page.getByTestId("side-drawer");
-  await secondDrawer.getByLabel("Biblioteca", { exact: true }).check();
   await expect(secondDrawer.getByTestId("launch-overlap")).toContainText("Biblioteca");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Descartar" }).click();
+  // Nothing was typed, so the drawer closes without asking to discard.
   await expect(secondDrawer).toHaveCount(0);
   const sessionIdEncoded = encodeURIComponent(startedSession.session_id);
   const [experimentsResponse, eventsResponse] = await Promise.all([
@@ -327,6 +336,8 @@ test("FP4/FP5 real: revisión, inicio, presupuesto, pausa, conversación y cance
   expect(eventsResponse.ok(), `eventos: ${await eventsResponse.text()}`).toBeTruthy();
   const timeline = await eventsResponse.json();
   expect(Array.isArray(timeline.items)).toBeTruthy();
+  await page.getByRole("button", { name: "Auditoría", exact: true }).click();
+  await expect(page.getByTestId("audit-panel")).toContainText("Registro de decisiones del agente");
   await page.getByRole("button", { name: "Corrida", exact: true }).click();
   await expect(page.getByTestId("run-tree").or(page.getByTestId("run-missing"))).toBeVisible();
   await page.getByRole("button", { name: "Línea de tiempo", exact: true }).click();

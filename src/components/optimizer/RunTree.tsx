@@ -72,14 +72,8 @@ export function RunTree({
 
       <section
         aria-label="Configuración base del optimizador"
-        className="grid gap-2 rounded-xl border border-border bg-card p-4 text-[12px] sm:grid-cols-4"
+        className="grid gap-2 rounded-xl border border-border bg-card p-4 text-[12px] sm:grid-cols-3"
       >
-        <div>
-          <p className="text-text-secondary">Objetivo</p>
-          <p className="font-medium text-text-primary">
-            {run.objective_id ? `${run.objective_id} v${run.objective_version}` : "—"}
-          </p>
-        </div>
         <div>
           <p className="text-text-secondary">Experimentos en paralelo</p>
           <p className="font-medium text-text-primary tabular-nums">
@@ -106,7 +100,7 @@ export function RunTree({
         </h3>
         {run.winners.length === 0 ? (
           <p className="mt-2 text-[12px] text-text-secondary" data-testid="winners-empty">
-            Aún ningún candidato mejora el objetivo frente a la línea base.
+            Aún ningún candidato mejora frente a la línea base.
           </p>
         ) : (
           <table className="mt-2 w-full text-[12px]" data-testid="winners-table">

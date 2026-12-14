@@ -22,6 +22,7 @@ import {
 import { BlockApprovalDrawer } from "./BlockApprovalDrawer";
 import { LearningsPanel } from "./LearningsPanel";
 import { OptimizerCycleDiagram } from "./OptimizerCycleDiagram";
+import { AuditPanel } from "./AuditPanel";
 import { OptimizerLaunchDrawer } from "./OptimizerLaunchDrawer";
 import { RunTree } from "./RunTree";
 import { SessionConversation } from "./SessionConversation";
@@ -37,12 +38,14 @@ import {
   budgetLabel,
 } from "./labels";
 
-type CenterTab = "summary" | "run" | "timeline" | "learnings" | "conversation" | "releases";
+type CenterTab =
+  "summary" | "run" | "timeline" | "audit" | "learnings" | "conversation" | "releases";
 
 const TABS: { key: CenterTab; label: string }[] = [
   { key: "summary", label: "Resumen" },
   { key: "run", label: "Corrida" },
   { key: "timeline", label: "Línea de tiempo" },
+  { key: "audit", label: "Auditoría" },
   { key: "learnings", label: "Aprendizajes" },
   { key: "conversation", label: "Conversación" },
   { key: "releases", label: "Releases" },
@@ -355,6 +358,9 @@ export function OptimizerCenter({ role }: { role: string | undefined }) {
             ))}
           {tab === "timeline" && (
             <SessionTimeline events={events} loading={eventsQuery.isLoading} />
+          )}
+          {tab === "audit" && (
+            <AuditPanel sessionId={sessionId} live={session.status === "ACTIVE"} />
           )}
           {tab === "learnings" && <LearningsPanel findings={findingsQuery.data ?? []} />}
           {tab === "conversation" && <SessionConversation sessionId={sessionId} />}

@@ -42,6 +42,7 @@ import {
 } from "@/lib/api/operations.functions";
 import { STEP_LABELS } from "@/lib/alertSteps";
 import type { FilterSelection } from "@/lib/api/metricsMapping";
+import { useVisibleFilters } from "@/lib/tableFilters";
 import { formatAlertAge, isOverdue, overdueHint } from "@/lib/alertAge";
 import { CapabilityInfo, QueueFunnelDiagram } from "@/components/aria/CapabilityInfo";
 
@@ -466,7 +467,10 @@ function ColaPage() {
     );
   }, [filtroSelection, queueFiltros.data]);
   const [filters, setFilters] = useState<FilterSelection>({});
-  const [reglas, setReglas] = useState<string[]>([]);
+  const [selectedReglas, setReglas] = useState<string[]>([]);
+  // The manager can hide the rules filter (Configuración → Filtros por tabla).
+  const showRules = useVisibleFilters("queue").includes("rules");
+  const reglas = useMemo(() => (showRules ? selectedReglas : []), [showRules, selectedReglas]);
   const segmentsQuery = useQuery({
     queryKey: CHANNEL_LIBRARY_ACTIVE_KEY,
     queryFn: () => listChannelLibraryEntries({ data: { activeOnly: true } }),
@@ -554,8 +558,13 @@ function ColaPage() {
             filtros={queueFiltros.data}
             canManage={Boolean(user?.permissions.includes("filtros"))}
           />
-          <MetricsFilterBar value={filters} onChange={setFilters} dimensions={["segment"]} />
-          <RulesFilter value={reglas} options={reglaOptions} onChange={setReglas} />
+          <MetricsFilterBar
+            value={filters}
+            onChange={setFilters}
+            dimensions={["segment"]}
+            table="queue"
+          />
+          {showRules && <RulesFilter value={reglas} options={reglaOptions} onChange={setReglas} />}
         </FilterBar>
 
         {/* Main tabs */}

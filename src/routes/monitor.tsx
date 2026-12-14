@@ -308,6 +308,7 @@ function MonitorPage() {
             value={filters}
             onChange={setFilters}
             dimensions={["segment", "configuration_id"]}
+            table="monitor"
           />
         </FilterBar>
 

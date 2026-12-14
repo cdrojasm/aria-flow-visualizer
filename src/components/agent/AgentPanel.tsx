@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDraggablePosition } from "@/hooks/useDraggablePosition";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AgentActivity, type ActivityStep } from "./AgentActivity";
 import { ModusOperandiEditor } from "./ModusOperandiEditor";
@@ -17,6 +18,7 @@ import {
   RefreshCw,
   Send,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -48,6 +50,7 @@ import {
   listAgentSessions,
   sendAgentMessage,
   type AgentInsight,
+  deleteAgentSession,
   type AgentMessage,
   type AgentSession,
   type AgentLibraryDraft,
@@ -384,6 +387,22 @@ export function AgentPanel({
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [displayedMessages.length, open]);
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteSession = useMutation({
+    mutationFn: (id: string) => deleteAgentSession(id),
+    onSuccess: async () => {
+      setConfirmDelete(false);
+      setSessionId("");
+      setPending([]);
+      setLastUserMessage(null);
+      setLastUserMessageSource("");
+      setDraft(null);
+      setMultiDraft(null);
+      setNotice("");
+      await queryClient.invalidateQueries({ queryKey: ["agentSessions"] });
+    },
+  });
 
   const createSession = useMutation({
     mutationFn: () => createAgentSession("assistant"),
@@ -878,6 +897,29 @@ export function AgentPanel({
             >
               <Sparkles className="h-3.5 w-3.5" /> Nueva
             </button>
+            <button
+              type="button"
+              aria-label="Borrar conversación"
+              title="Borrar conversación"
+              onClick={() => setConfirmDelete(true)}
+              disabled={
+                !currentSession || currentSession.mode !== "assistant" || sendMutation.isPending
+              }
+              className="inline-flex items-center rounded-md border border-border px-2 py-1 text-xs text-text-primary hover:text-danger disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+            <ConfirmDeleteDialog
+              open={confirmDelete}
+              onOpenChange={(next) => {
+                if (!deleteSession.isPending) setConfirmDelete(next);
+              }}
+              itemName="conversación"
+              consequence="La conversación dejará de aparecer y no podrás retomarla. Los borradores que ya aplicaste no se deshacen."
+              pending={deleteSession.isPending}
+              error={deleteSession.isError ? safeError(deleteSession.error) : undefined}
+              onConfirm={() => currentSession && deleteSession.mutate(currentSession.session_id)}
+            />
           </div>
           {currentSession && waitingForUser && (
             <div className="border-b border-border bg-amber-500/10 px-3 py-1 text-[11px] font-medium text-amber-800">

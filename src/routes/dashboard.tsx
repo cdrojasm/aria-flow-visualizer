@@ -39,6 +39,7 @@ import {
 } from "@/components/metrics/MetricsShared";
 import { initialRange, type RangeState } from "@/lib/api/metricsMapping";
 import { Button } from "@/components/ui/button";
+import { useVisibleFilters } from "@/lib/tableFilters";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getLiveAlertFunnel,
@@ -90,7 +91,13 @@ const GAUGE_STYLES: Record<GaugeStatus, string> = {
 const SLA_TARGET_MINUTES = 5;
 const LIVE_POLL_MS = 20_000;
 
-const DISTRIBUTION_DIMENSIONS: { key: string; label: string; format?: (v: string) => string }[] = [
+// Every dimension the backend distributes by. Which ones the screen shows is
+// the manager's choice (tableFilters["dashboard.distribution"]).
+const ALL_DISTRIBUTION_DIMENSIONS: {
+  key: string;
+  label: string;
+  format?: (v: string) => string;
+}[] = [
   { key: "segment", label: "Segmento" },
   { key: "channel", label: "Canal" },
   { key: "subchannel", label: "Subcanal" },
@@ -213,16 +220,8 @@ function LiveFunnelPanel() {
       count: live?.escalated,
       color: STATUS_COLORS.ESCALATED,
     },
-    {
-      id: "voicebot",
-      name: "En llamada con Voicebot",
-      count: live?.voicebot_in_call,
-      color: "#34d399",
-    },
   ];
-  const total = live
-    ? live.received + live.processing + live.escalated + live.voicebot_in_call
-    : undefined;
+  const total = live ? live.received + live.processing + live.escalated : undefined;
   const analysts = capacityQuery.data?.analysts;
   const overflow = live && analysts?.total ? ratio(live.escalated, analysts.total) : null;
   const overflowStatus: GaugeStatus =
@@ -230,7 +229,7 @@ function LiveFunnelPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         <div className="rounded-lg border border-border p-4">
           <div className="text-[24px] font-bold tabular-nums text-text-primary">
             {total === undefined ? "—" : formatCount(total)}
@@ -448,7 +447,7 @@ function buildDashboardReportCsv(data: ApiMetricsOverview, filters: FilterSelect
       ]),
     );
   }
-  for (const dim of DISTRIBUTION_DIMENSIONS) {
+  for (const dim of ALL_DISTRIBUTION_DIMENSIONS) {
     lines.push("");
     lines.push(`DISTRIBUCIÓN · ${dim.label.toUpperCase()}`);
     lines.push(
@@ -507,6 +506,10 @@ function VersionEventLines({
 }
 
 function DashboardPage() {
+  const distributionKeys = useVisibleFilters("dashboard.distribution");
+  const distributionDimensions = distributionKeys.flatMap((key) =>
+    ALL_DISTRIBUTION_DIMENSIONS.filter((d) => d.key === key),
+  );
   const [range, setRange] = useState<RangeState>(() => initialRange());
   const [filters, setFilters] = useState<FilterSelection>({});
   const { user } = useRole();
@@ -588,7 +591,7 @@ function DashboardPage() {
                       ? {
                           Evento: liveFunnel.received,
                           Analizar: liveFunnel.processing,
-                          Resolver: liveFunnel.escalated + liveFunnel.voicebot_in_call,
+                          Resolver: liveFunnel.escalated,
                         }
                       : undefined
                   }
@@ -630,7 +633,8 @@ function DashboardPage() {
           <MetricsFilterBar
             value={filters}
             onChange={setFilters}
-            dimensions={["segment", "status"]}
+            dimensions={["segment", "status", "resolution_method", "configuration_id"]}
+            table="dashboard"
           />
         </FilterBar>
 
@@ -839,24 +843,31 @@ function DashboardPage() {
               </TabsContent>
 
               <TabsContent value="dimensiones">
-                <Tabs defaultValue={DISTRIBUTION_DIMENSIONS[0].key}>
-                  <TabsList className="mb-4 flex-wrap h-auto">
-                    {DISTRIBUTION_DIMENSIONS.map((d) => (
-                      <TabsTrigger key={d.key} value={d.key}>
-                        {d.label}
-                      </TabsTrigger>
+                {distributionDimensions.length === 0 ? (
+                  <p className="text-[12px] text-text-secondary">
+                    No hay dimensiones habilitadas. El manager las elige en Configuración →
+                    Operación → Filtros por tabla.
+                  </p>
+                ) : (
+                  <Tabs defaultValue={distributionDimensions[0].key}>
+                    <TabsList className="mb-4 flex-wrap h-auto">
+                      {distributionDimensions.map((d) => (
+                        <TabsTrigger key={d.key} value={d.key}>
+                          {d.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                    {distributionDimensions.map((d) => (
+                      <TabsContent key={d.key} value={d.key}>
+                        <DistributionTable
+                          buckets={data?.distributions[d.key] ?? []}
+                          total={data?.totals.alerts ?? 0}
+                          formatValue={d.format}
+                        />
+                      </TabsContent>
                     ))}
-                  </TabsList>
-                  {DISTRIBUTION_DIMENSIONS.map((d) => (
-                    <TabsContent key={d.key} value={d.key}>
-                      <DistributionTable
-                        buckets={data?.distributions[d.key] ?? []}
-                        total={data?.totals.alerts ?? 0}
-                        formatValue={d.format}
-                      />
-                    </TabsContent>
-                  ))}
-                </Tabs>
+                  </Tabs>
+                )}
               </TabsContent>
             </Tabs>
           </section>

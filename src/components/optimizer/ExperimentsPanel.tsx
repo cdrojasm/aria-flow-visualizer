@@ -3,7 +3,7 @@ import { TONE_CLASS, type Tone } from "./labels";
 
 const STATUS: Record<AgentExperiment["status"], { label: string; tone: Tone }> = {
   RUNNING: { label: "En ejecución", tone: "info" },
-  SUCCEEDED: { label: "Cumplió el objetivo", tone: "ok" },
+  SUCCEEDED: { label: "Superó la línea base", tone: "ok" },
   REJECTED_GLOBAL_CONSTRAINT: { label: "Rechazado por una restricción", tone: "bad" },
   FAILED: { label: "Falló", tone: "bad" },
 };

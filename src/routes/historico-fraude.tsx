@@ -366,6 +366,7 @@ function HistoricoFraudePage() {
             value={filters}
             onChange={setFilters}
             dimensions={["segment", "status", "resolution_method"]}
+            table="history"
           />
         </FilterBar>
 

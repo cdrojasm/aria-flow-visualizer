@@ -1,3 +1,4 @@
+import { TableFiltersEditor } from "@/components/configuracion/TableFiltersEditor";
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Loader2, Phone, Power, RotateCcw, Save, Users } from "lucide-react";
@@ -205,11 +206,6 @@ export function OperationsPanel({
 
   const saved = settingsQuery.data;
   const dirty = !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved);
-  const sampleRateValid =
-    !!draft &&
-    Number.isFinite(draft.reasoningEvaluationSampleRate) &&
-    draft.reasoningEvaluationSampleRate >= 0 &&
-    draft.reasoningEvaluationSampleRate <= 1;
   const maturationValid =
     !!draft &&
     Number.isInteger(draft.maturingDays) &&
@@ -222,7 +218,7 @@ export function OperationsPanel({
     draft.stableMonths >= 0 &&
     draft.stableMonths <= 120;
   const expiryErrors = draft ? validateExpiryLimits(draft) : [];
-  const canSave = dirty && sampleRateValid && maturationValid && expiryErrors.length === 0;
+  const canSave = dirty && maturationValid && expiryErrors.length === 0;
   const patch = (changes: Partial<OperationalSettings>) =>
     setDraft((prev) => (prev ? { ...prev, ...changes } : prev));
   const capacity = capacityQuery.data;
@@ -661,41 +657,14 @@ export function OperationsPanel({
         </Section>
 
         <Section
-          title="Evaluación de razonamiento"
-          description="Porcentaje de alertas finalizadas que un evaluador LLM revisa para medir alucinaciones y uso correcto de datos (Monitor). 0 % lo desactiva."
+          title="Filtros por tabla"
+          description="Qué filtros ofrece cada tabla y cada gráfica de distribución. Aplica a todos los usuarios al guardar; sin ninguno marcado, la tabla no muestra barra de filtros. Los cortes por datos de la alerta (canal, monto, hora…) se configuran en Filtros."
         >
-          <div className="p-6">
-            <Field
-              label="Muestra evaluada"
-              hint="Entre 0 % y 100 %. Más muestra da indicadores más precisos a cambio de más llamadas al LLM."
-            >
-              <div className="flex items-center gap-2 max-w-xs">
-                <input
-                  type="number"
-                  aria-label="Porcentaje de muestreo de evaluación"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={
-                    Number.isFinite(draft.reasoningEvaluationSampleRate)
-                      ? Math.round(draft.reasoningEvaluationSampleRate * 10000) / 100
-                      : ""
-                  }
-                  onChange={(e) =>
-                    patch({
-                      reasoningEvaluationSampleRate:
-                        e.target.value.trim() === "" ? Number.NaN : Number(e.target.value) / 100,
-                    })
-                  }
-                  className="w-24 h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary"
-                />
-                <span className="text-[12px] text-text-secondary">%</span>
-              </div>
-              {!sampleRateValid && (
-                <p className="mt-1 text-[12px] text-danger">Debe ser un valor entre 0 y 100.</p>
-              )}
-            </Field>
-          </div>
+          <TableFiltersEditor
+            value={draft.tableFilters}
+            onChange={(tableFilters) => patch({ tableFilters })}
+            disabled={!!readOnly}
+          />
         </Section>
 
         {user?.permissions?.includes("audit") && (

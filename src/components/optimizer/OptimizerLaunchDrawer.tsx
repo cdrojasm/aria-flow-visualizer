@@ -4,13 +4,11 @@ import { AlertTriangle } from "lucide-react";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import {
   createOptimizerSession,
-  getActiveAgentObjective,
   getOptimizerLaunchLimits,
   listAgentClaims,
   listAgentSessions,
   sendAgentMessage,
   startOptimizerSession,
-  type AgentObjective,
   type AgentSession,
 } from "@/lib/api/agent.functions";
 import { AREA_DESCRIPTION, AREA_LABEL, BUDGET_RESOURCE_LABEL, budgetLabel } from "./labels";
@@ -18,11 +16,6 @@ import { AREA_DESCRIPTION, AREA_LABEL, BUDGET_RESOURCE_LABEL, budgetLabel } from
 function newMessageId() {
   return globalThis.crypto?.randomUUID?.() ?? `aria-${Date.now()}`;
 }
-
-/** Labels stored on the objective, in the words a channel manager uses. */
-const SUCCESS_LABEL_COPY: Record<string, string> = {
-  fraud_label: "fraude confirmado por el equipo de fraude",
-};
 
 const ERROR_COPY: Record<string, string> = {
   SESSION_POLICY:
@@ -45,12 +38,8 @@ const SESSION_DATE = new Intl.DateTimeFormat("es-CO", {
   timeZone: "America/Bogota",
 });
 
-const pct = (value: number) => `${(value * 100).toFixed(1)} %`;
-
-function objectiveGoal(objective: AgentObjective) {
-  const target = SUCCESS_LABEL_COPY[objective.success_label] ?? objective.success_label;
-  return `Mejorar la detección de ${target} sin bajar la precisión de ${pct(objective.precision_floor)}.`;
-}
+/** The optimizer always works on every area: nobody picks what it may improve. */
+const ALL_AREAS = Object.keys(AREA_LABEL);
 
 /** Two steps in one drawer: decide what to investigate and at what cost, then confirm and start. */
 export function OptimizerLaunchDrawer({
@@ -62,15 +51,10 @@ export function OptimizerLaunchDrawer({
   onOpenChange: (open: boolean) => void;
   onStarted: (session: AgentSession) => void;
 }) {
-  const [areas, setAreas] = useState<string[]>([]);
+  const areas = ALL_AREAS;
   const [notes, setNotes] = useState("");
   const [draft, setDraft] = useState<AgentSession | null>(null);
   const [error, setError] = useState("");
-  const objective = useQuery({
-    queryKey: ["agentActiveObjective"],
-    queryFn: getActiveAgentObjective,
-    enabled: open,
-  });
   // Optional context: when these fail the drawer still works, it just warns less.
   const limits = useQuery({
     queryKey: ["optimizerLaunchLimits"],
@@ -106,7 +90,6 @@ export function OptimizerLaunchDrawer({
       : "";
 
   const reset = () => {
-    setAreas([]);
     setNotes("");
     setDraft(null);
     setError("");
@@ -133,7 +116,6 @@ export function OptimizerLaunchDrawer({
     onError: (failure) => setError(errorMessage(failure, "No se pudo iniciar el optimizador.")),
   });
 
-  const allSelected = areas.length === Object.keys(AREA_LABEL).length;
   const budgetCeiling = limits.data?.budget_ceiling ?? null;
 
   return (
@@ -147,9 +129,9 @@ export function OptimizerLaunchDrawer({
       description={
         draft
           ? "Confirma lo que investigará el agente y cuánto puede gastar."
-          : "Define la meta, el alcance y el costo antes de lanzar."
+          : "El agente investiga todas las áreas. Revisa el costo antes de lanzar."
       }
-      dirty={areas.length > 0 || notes.length > 0}
+      dirty={notes.length > 0}
       footer={
         draft ? (
           <>
@@ -171,12 +153,10 @@ export function OptimizerLaunchDrawer({
           </>
         ) : (
           <div className="flex w-full items-center justify-between gap-3">
-            <span className="text-[11px] text-text-secondary">
-              {areas.length === 0 && !blocker ? "Elige al menos un área." : ""}
-            </span>
+            <span />
             <button
               type="button"
-              disabled={!areas.length || create.isPending || objective.isLoading || !!blocker}
+              disabled={create.isPending || !!blocker}
               onClick={() => create.mutate()}
               className="rounded-lg bg-primary px-3 py-2 text-[12px] font-semibold text-white disabled:opacity-50"
             >
@@ -188,71 +168,28 @@ export function OptimizerLaunchDrawer({
     >
       {!draft ? (
         <div className="space-y-5">
-          {objective.data && (
-            <section
-              aria-label="Meta de la investigación"
-              data-testid="launch-objective"
-              className="rounded-lg border border-primary/30 bg-primary/5 p-3"
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-                Meta de esta investigación
-              </p>
-              <p className="mt-1 text-[13px] font-medium text-text-primary">
-                {objectiveGoal(objective.data)}
-              </p>
-              <p className="mt-1 text-[11px] text-text-secondary">
-                Objetivo v{objective.data.version}. Se ajusta en Configuración → Asistente y
-                optimizador.
-              </p>
-            </section>
-          )}
-
-          <fieldset className="space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <legend className="text-[12px] font-medium text-text-secondary">
-                ¿Qué debe investigar?
-              </legend>
-              <button
-                type="button"
-                onClick={() => setAreas(allSelected ? [] : Object.keys(AREA_LABEL))}
-                className="text-[11px] font-medium text-primary hover:underline"
-              >
-                {allSelected ? "Limpiar" : "Seleccionar todas"}
-              </button>
-            </div>
-            {Object.entries(AREA_LABEL).map(([value, label]) => (
-              <label
-                key={value}
-                className="flex items-start gap-2.5 rounded-lg border border-border p-2.5 text-[13px] text-text-primary has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5"
-              >
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
-                  aria-labelledby={`optimizer-area-${value}`}
-                  aria-describedby={`optimizer-area-${value}-help`}
-                  checked={areas.includes(value)}
-                  onChange={(event) =>
-                    setAreas((current) =>
-                      event.target.checked
-                        ? [...current, value]
-                        : current.filter((item) => item !== value),
-                    )
-                  }
-                />
-                <span>
-                  <span id={`optimizer-area-${value}`} className="block font-medium">
-                    {label}
-                  </span>
-                  <span
-                    id={`optimizer-area-${value}-help`}
-                    className="block text-[11px] font-normal text-text-secondary"
-                  >
+          <section
+            aria-label="Alcance de la investigación"
+            data-testid="launch-scope"
+            className="rounded-lg border border-primary/30 bg-primary/5 p-3"
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+              Qué investigará
+            </p>
+            <p className="mt-1 text-[13px] font-medium text-text-primary">
+              Todo: el agente decide por sí mismo dónde hay más por mejorar.
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {ALL_AREAS.map((value) => (
+                <li key={value} className="text-[12px]">
+                  <span className="font-medium text-text-primary">{AREA_LABEL[value]}</span>
+                  <span className="block text-[11px] text-text-secondary">
                     {AREA_DESCRIPTION[value]}
                   </span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           {busyAreas.length > 0 && (
             <div
@@ -356,14 +293,6 @@ export function OptimizerLaunchDrawer({
               </p>
             )}
           </section>
-          {objective.data && (
-            <section className="space-y-1">
-              <p className="font-semibold text-text-primary">
-                Meta · objetivo v{objective.data.version}
-              </p>
-              <p className="text-text-secondary">{objectiveGoal(objective.data)}</p>
-            </section>
-          )}
           <section className="space-y-1">
             <p className="font-semibold text-text-primary">Presupuesto asignado</p>
             <p className="text-text-secondary">

@@ -290,8 +290,10 @@ describe("/dashboard", () => {
       .closest("div.relative") as HTMLElement;
     expect(within(fpCard).getByText("sin datos")).toBeInTheDocument();
     expect(within(fpCard).getByText("En maduración")).toBeInTheDocument();
-    expect(await screen.findByText("En llamada con Voicebot")).toBeInTheDocument();
-    expect(await screen.findByText("10")).toBeInTheDocument(); // 4 + 2 + 1 + 3 live alerts
+    // The voicebot call stage is no longer shown, nor counted in the total.
+    expect(await screen.findByText("Referidas a analista")).toBeInTheDocument();
+    expect(screen.queryByText("En llamada con Voicebot")).not.toBeInTheDocument();
+    expect(await screen.findByText("7")).toBeInTheDocument(); // 4 + 2 + 1 live alerts
   });
 });
 

@@ -365,6 +365,10 @@ export function createAgentSession(mode: "assistant" | "optimization" = "assista
   });
 }
 
+export function deleteAgentSession(sessionId: string) {
+  return apiFetch<void>(`${path}/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+}
+
 export function getActiveAgentObjective() {
   return apiFetch<AgentObjective>("/api/v0/agent/objectives/active");
 }
@@ -411,21 +415,6 @@ export function listAgentExperiments(sessionId: string, limit = 50) {
 export function getAgentExperiment(sessionId: string, experimentId: string) {
   return apiFetch<AgentExperiment>(
     `${path}/sessions/${encodeURIComponent(sessionId)}/experiments/${encodeURIComponent(experimentId)}`,
-  );
-}
-
-export function listAgentReplayTraces(
-  sessionId: string,
-  experimentId: string,
-  limit = 50,
-  cursor?: string,
-) {
-  const query = new URLSearchParams({
-    limit: String(limit),
-    ...(cursor ? { cursor } : {}),
-  });
-  return apiFetch<AgentReplayTracePage>(
-    `${path}/sessions/${encodeURIComponent(sessionId)}/experiments/${encodeURIComponent(experimentId)}/traces?${query}`,
   );
 }
 

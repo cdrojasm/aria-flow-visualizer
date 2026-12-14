@@ -209,7 +209,7 @@ export async function uploadDataset({
       }
       try {
         const response = await apiFetch<{ parts: { part_number: number; url: string }[] }>(
-          `${base}/presign`,
+          `/api/v0/datasets/uploads/${encodeURIComponent(session.upload_id)}/presign`,
           { method: "POST", body: JSON.stringify({ part_numbers: wanted }) },
         );
         for (const part of response.parts) urls.set(part.part_number, part.url);
@@ -225,14 +225,18 @@ export async function uploadDataset({
     const part = slice(partNumber);
     const url = await urlFor(partNumber);
     if (url) {
-      const response = await fetch(url, { method: "PUT", body: part });
+      // A presigned object-storage URL, not a backend API route.
+      const response = await globalThis.fetch(url, { method: "PUT", body: part });
       if (!response.ok) throw new Error(`Falló la parte ${partNumber}: ${response.status}`);
     } else {
-      await apiFetch<void>(`${base}/parts/${partNumber}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/octet-stream" },
-        body: part,
-      });
+      await apiFetch<void>(
+        `/api/v0/datasets/uploads/${encodeURIComponent(session.upload_id)}/parts/${partNumber}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: part,
+        },
+      );
     }
     done(part);
   };
