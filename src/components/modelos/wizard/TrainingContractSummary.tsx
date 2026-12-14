@@ -105,6 +105,27 @@ export function TrainingContractSummary({
           </ul>
         </div>
       )}
+      {contract.unstructured.length > 0 && (
+        <div
+          data-testid="contract-unstructured"
+          role="status"
+          className="rounded border border-warning/30 bg-warning/5 p-2 text-[11px]"
+        >
+          <p className="font-medium">Campos no estructurados en las variables</p>
+          <p className="text-text-secondary">
+            No bloquean el entrenamiento, pero el JSON o el texto libre hacen el entrenamiento más
+            lento y consumen mucha memoria, y rara vez mejoran el modelo. Considera derivar de ahí
+            valores simples (un conteo, una categoría) o quitar la variable.
+          </p>
+          <ul className="list-disc pl-4">
+            {contract.unstructured.map((l) => (
+              <li key={`${l.variable}-${l.field}`}>
+                “{l.variable}” usa “{l.field}”. {l.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {contract.sensitive.length > 0 && (
         <div
           data-testid="contract-sensitive"

@@ -1,3 +1,9 @@
+import {
+  unstructuredProfile,
+  unstructuredReason,
+  type ColumnProfile,
+  type ColumnProfiles,
+} from "@/lib/unstructuredFields";
 import type { AlertSchemaField, AlertSchemaVersion } from "@/lib/api/alertSchema.functions";
 import { deriveFieldRole, featureGuard, suspectGuardForName } from "@/lib/alertSchemaRoles";
 import type { Recipe } from "@/lib/api/feature-recipes.functions";
@@ -134,11 +140,32 @@ function currentPaths(recipe: Recipe): string[] {
   return paths;
 }
 
+/** The unstructured-column profile behind a recipe path, via the schema or the column aliases. */
+function profileForPath(
+  path: string,
+  field: AlertSchemaField | undefined | null,
+  aliases: Record<string, string[]>,
+  profiles: ColumnProfiles | null | undefined,
+): ColumnProfile | null {
+  if (!profiles) return null;
+  const wanted = normalizePath(path);
+  const candidates = [path];
+  if (field?.field_ds_loc) candidates.push(field.field_ds_loc);
+  for (const [column, alertFields] of Object.entries(aliases)) {
+    if (alertFields.some((alias) => normalizePath(alias) === wanted)) candidates.push(column);
+  }
+  for (const candidate of candidates) {
+    const profile = unstructuredProfile(candidate, profiles);
+    if (profile) return profile;
+  }
+  return null;
+}
+
 export type ContractIssue = {
   variable: string;
   field: string;
   reason: string;
-  kind?: "label" | "agent_result" | "identifier" | "post_decision" | "sensitive";
+  kind?: "label" | "agent_result" | "identifier" | "post_decision" | "sensitive" | "unstructured";
 };
 
 export type TrainingContract = {
@@ -150,21 +177,38 @@ export type TrainingContract = {
   /** Heuristic by name (identifier / after the decision): reviewed, not blocking. */
   suspects: ContractIssue[];
   sensitive: ContractIssue[];
+  /** Columns with JSON or free text used as plain inputs: allowed, but costly and rarely useful. */
+  unstructured: ContractIssue[];
 };
 
 export function buildTrainingContract(
   recipes: Recipe[],
   schema: AlertSchemaVersion | null | undefined,
   aliases: Record<string, string[]> = {},
+  columnProfiles?: ColumnProfiles | null,
 ): TrainingContract {
   const active = recipes.filter((r) => r.enabled);
   const leaks: ContractIssue[] = [];
   const sensitive: ContractIssue[] = [];
   const suspects: ContractIssue[] = [];
+  const unstructured: ContractIssue[] = [];
   const seen = new Set<string>();
   for (const recipe of active) {
     for (const path of currentPaths(recipe)) {
       const field = findSchemaField(path, schema?.fields ?? [], aliases);
+      const profile = profileForPath(path, field, aliases, columnProfiles);
+      if (profile) {
+        const key = `unstructured|${recipe.id}|${normalizePath(path)}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          unstructured.push({
+            variable: recipe.name,
+            field: field ? field.field_name || field.field : path.replace(/^\$\.?/, ""),
+            reason: unstructuredReason(profile),
+            kind: "unstructured",
+          });
+        }
+      }
       // A path the schema does not know (or no schema) is judged by its name only.
       const guard = field ? featureGuard(field) : suspectGuardForName(normalizePath(path));
       if (!guard) continue;
@@ -194,6 +238,7 @@ export function buildTrainingContract(
     leaks,
     suspects,
     sensitive,
+    unstructured,
   };
 }
 

@@ -1,3 +1,4 @@
+import type { ColumnProfiles } from "@/lib/unstructuredFields";
 import { accessToken, apiFetch, API_BASE } from "./client";
 
 // Client functions wrapping the backend's full datasets API (../backend,
@@ -93,6 +94,8 @@ export type DatasetSummaryResponse = {
   extraction_filter: Record<string, string> | null;
   fraud_marking_analysis: FraudMarkingAnalysisResponse | null;
   split_metadata: DatasetSplitMetadata | null;
+  // Per-column kind (structured / json / text); absent for datasets analysed before it existed.
+  column_profiles?: ColumnProfiles;
 };
 
 export type FraudMarkingAnalysisQueuedResponse = {

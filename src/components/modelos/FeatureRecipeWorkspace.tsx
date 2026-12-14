@@ -13,6 +13,7 @@ import {
 import { WarningAlert } from "@/components/configuracion/shared/FormControls";
 import type { AlertSchemaVersion } from "@/lib/api/alertSchema.functions";
 import { SchemaFieldPicker } from "./feature/FieldPicker";
+import type { ColumnProfiles } from "@/lib/unstructuredFields";
 import { GenerationReview } from "./feature/GenerationReview";
 import { InWatchlistStepEditor } from "./feature/InWatchlistStepEditor";
 import {
@@ -598,6 +599,7 @@ export function FeatureRecipeWorkspace({
   onDiagnostic,
   focusRecipeId,
   schema = null,
+  columnProfiles,
 }: {
   value: FeatureConfiguration;
   onChange: (c: FeatureConfiguration) => void;
@@ -611,6 +613,8 @@ export function FeatureRecipeWorkspace({
   focusRecipeId?: string | null;
   /** Active alert schema. When present it feeds the field selectors and rules. */
   schema?: AlertSchemaVersion | null;
+  /** Per-column kind of the dataset: unstructured columns are flagged in the field selectors. */
+  columnProfiles?: ColumnProfiles;
 }) {
   // Feature configurations are persisted inside several versioned resources
   // (models and agent configuration). Older versions did not always contain
@@ -1127,6 +1131,7 @@ export function FeatureRecipeWorkspace({
           label={label}
           testId={testId}
           showExcluded={testId === "fe-field-picker"}
+          columnProfiles={columnProfiles}
         />
       </div>
     ) : (

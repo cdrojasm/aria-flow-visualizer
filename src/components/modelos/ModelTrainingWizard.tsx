@@ -24,6 +24,7 @@ import {
 import { getAlertFieldMapping, getDatasets, getDatasetSummary } from "@/lib/api/datasets.functions";
 import { getActiveAlertSchema } from "@/lib/api/alertSchema.functions";
 import { fieldErrorFor } from "@/lib/api/fieldErrors";
+import { UNSTRUCTURED_LABEL, unstructuredColumns } from "@/lib/unstructuredFields";
 import { TrainingContractSummary } from "./wizard/TrainingContractSummary";
 import {
   assessTarget,
@@ -260,7 +261,14 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
   ).filter((f) => f !== target);
   const suggested = suggestedTargets(summary.data?.available_fields ?? [], schema, fieldAliases);
   const targetAssessment = assessTarget(target, schema, fieldAliases);
-  const contract = buildTrainingContract(recipeConfiguration.recipes, schema, fieldAliases);
+  const columnProfiles = summary.data?.column_profiles;
+  const unstructured = unstructuredColumns(columnProfiles);
+  const contract = buildTrainingContract(
+    recipeConfiguration.recipes,
+    schema,
+    fieldAliases,
+    columnProfiles,
+  );
   const distribution = summary.data?.field_distributions[target] ?? [];
   const monetary = history.some((r) => ["sum", "median", "mean", "max"].includes(r.operation));
   const validData =
@@ -493,6 +501,34 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                     </button>
                   </p>
                 )}
+                {unstructured.length > 0 && (
+                  <div
+                    data-testid="dataset-unstructured"
+                    role="status"
+                    className="rounded border border-warning/30 bg-warning/5 p-3 text-[12px]"
+                  >
+                    <p className="font-medium text-text-primary">
+                      {unstructured.length === 1
+                        ? "Este dataset tiene 1 columna no estructurada"
+                        : `Este dataset tiene ${unstructured.length} columnas no estructuradas`}
+                    </p>
+                    <p className="mt-0.5 text-text-secondary">
+                      JSON o texto libre: pesan mucho al entrenar y rara vez aportan como variable
+                      simple. Te avisaremos si las usas en una variable.
+                    </p>
+                    <ul className="mt-1 flex flex-wrap gap-1.5">
+                      {unstructured.map(({ column, profile }) => (
+                        <li
+                          key={column}
+                          className="rounded-full border border-warning/40 bg-card px-2 py-0.5 text-[11px]"
+                        >
+                          {column} · {UNSTRUCTURED_LABEL[profile.kind === "json" ? "json" : "text"]}{" "}
+                          · ~{profile.avg_length.toLocaleString("es-CO")} car.
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <Field label="Campo objetivo">
                   <select
                     aria-label="Campo objetivo"
@@ -628,6 +664,7 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                 onDiagnostic={setFeatureDiagnostic}
                 focusRecipeId={reviewRecipeId}
                 schema={schema}
+                columnProfiles={columnProfiles}
               />
               {!validFeatures && (
                 <p data-testid="wizard-variables-hint" className="text-[13px] text-warning">

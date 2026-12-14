@@ -100,6 +100,30 @@ describe("objetivo sugerido por el esquema", () => {
   });
 });
 
+describe("campos no estructurados en el contrato", () => {
+  const profiles = {
+    transacciones_json: { kind: "json" as const, avg_length: 5200, max_length: 90000 },
+    notes: { kind: "text" as const, avg_length: 300, max_length: 900 },
+    channel: { kind: "structured" as const, avg_length: 4, max_length: 8 },
+  };
+  it("avisa de columnas JSON o texto, por ruta o por alias, y no de las estructuradas", () => {
+    const c = buildTrainingContract(
+      [recipe("a", "$.transacciones_json"), recipe("b", "free_notes"), recipe("c", "channel")],
+      schema,
+      { notes: ["free_notes"] },
+      profiles,
+    );
+    expect(c.unstructured.map((i) => i.variable)).toEqual(["a", "b"]);
+    expect(c.unstructured[0].kind).toBe("unstructured");
+    expect(c.unstructured[0].reason).toContain("JSON");
+    expect(c.leaks).toEqual([]);
+  });
+  it("sin perfiles (dataset analizado antes) no marca nada", () => {
+    const c = buildTrainingContract([recipe("a", "transacciones_json")], schema);
+    expect(c.unstructured).toEqual([]);
+  });
+});
+
 describe("contrato de entrada del entrenamiento", () => {
   it("resume variables activas, pasos y versión del esquema", () => {
     const c = buildTrainingContract(

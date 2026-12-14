@@ -43,7 +43,11 @@ vi.mock("@/lib/api/datasets.functions", () => ({
   getDatasets: vi.fn().mockResolvedValue([{ name: "ds1", row_count: 100 }]),
   getDatasetSummary: vi.fn().mockResolvedValue({
     total_rows: 100,
-    available_fields: ["channel", "marcacion_final"],
+    available_fields: ["channel", "marcacion_final", "transacciones_json"],
+    column_profiles: {
+      channel: { kind: "structured", avg_length: 4, max_length: 8 },
+      transacciones_json: { kind: "json", avg_length: 5200, max_length: 90000 },
+    },
     field_distributions: {
       marcacion_final: [
         { value: "risk", count: 10 },
@@ -138,6 +142,29 @@ describe("asistente de entrenamiento", () => {
     expect(await screen.findByTestId("target-not-label")).toHaveTextContent("esquema activo (v7)");
     await user.selectOptions(target, "marcacion_final");
     expect(screen.queryByTestId("target-not-label")).toBeNull();
+  });
+
+  it("avisa de las columnas no estructuradas del dataset elegido", async () => {
+    const user = userEvent.setup();
+    renderWizard();
+    await screen.findByRole("option", { name: /ds1/ });
+    await user.selectOptions(screen.getByDisplayValue("Selecciona un dataset"), "ds1");
+    const notice = await screen.findByTestId("dataset-unstructured");
+    expect(notice).toHaveTextContent("1 columna no estructurada");
+    expect(notice).toHaveTextContent("transacciones_json · JSON");
+    expect(notice).not.toHaveTextContent("channel");
+  });
+
+  it("la revisión avisa, sin bloquear, si una variable usa una columna no estructurada", async () => {
+    draft([recipe("monto", "channel"), recipe("historial", "transacciones_json")], {
+      schemaVersion: 6,
+      confirmed: true,
+    });
+    renderWizard();
+    const warning = await screen.findByTestId("contract-unstructured");
+    expect(warning).toHaveTextContent("“historial” usa “transacciones_json”");
+    expect(warning).not.toHaveTextContent("“monto”");
+    expect(screen.queryByTestId("contract-leaks")).toBeNull();
   });
 
   it("la revisión muestra el contrato y bloquea el entrenamiento ante una fuga", async () => {

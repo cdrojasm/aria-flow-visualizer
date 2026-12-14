@@ -1,4 +1,9 @@
 import { useState } from "react";
+import {
+  unstructuredProfile,
+  unstructuredReason,
+  type ColumnProfiles,
+} from "@/lib/unstructuredFields";
 import { suspectGuardForName } from "@/lib/alertSchemaRoles";
 import { excludedFields, inputGroups, resolveSchemaField, type SchemaIndex } from "./schemaFields";
 
@@ -29,6 +34,7 @@ export function SchemaFieldPicker({
   testId,
   listId = "fe-paths",
   showExcluded = true,
+  columnProfiles,
 }: {
   index: SchemaIndex;
   value: string;
@@ -37,6 +43,8 @@ export function SchemaFieldPicker({
   testId: string;
   listId?: string;
   showExcluded?: boolean;
+  /** Dataset column profiles: unstructured columns are marked and warned about. */
+  columnProfiles?: ColumnProfiles;
 }) {
   const groups = inputGroups(index);
   const offered = new Set(groups.flatMap((g) => g.items.map((i) => i.path)));
@@ -45,6 +53,10 @@ export function SchemaFieldPicker({
   const inOther = forceOther || (!!value && !offered.has(clean));
   const known = resolveSchemaField(index, value);
   const excluded = excludedFields(index);
+  const chosenUnstructured = unstructuredProfile(
+    known?.field.field_ds_loc || clean,
+    columnProfiles,
+  );
   const chosenGuard = value ? (known ? known.guard : suspectGuardForName(clean)) : null;
   return (
     <div className="space-y-1" data-testid={testId}>
@@ -71,6 +83,9 @@ export function SchemaFieldPicker({
                 {TYPE_LABELS[info.field.type] ?? info.field.type}
                 {info.guard?.level === "warn" ? " · sensible" : ""}
                 {info.guard?.level === "suspect" ? " · sospechoso" : ""}
+                {unstructuredProfile(info.field.field_ds_loc || info.field.field, columnProfiles)
+                  ? " · no estructurado"
+                  : ""}
               </option>
             ))}
           </optgroup>
@@ -93,6 +108,11 @@ export function SchemaFieldPicker({
           <a className="underline text-primary" href="/configuracion">
             Proponer al esquema
           </a>
+        </p>
+      )}
+      {chosenUnstructured && (
+        <p data-testid="fe-field-unstructured" role="status" className="text-xs text-warning">
+          Campo no estructurado: {unstructuredReason(chosenUnstructured)}
         </p>
       )}
       {chosenGuard && (chosenGuard.level === "exclude" || chosenGuard.level === "suspect") && (
