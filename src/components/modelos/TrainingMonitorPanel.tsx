@@ -47,10 +47,12 @@ export function TrainingMonitorPanel({
   const recent = training.filter((op) => !ACTIVE.has(op.status)).slice(0, 8);
   const queued = active.filter((op) => op.status !== "RUNNING").length;
   const failed = recent.filter((op) => op.status === "FAILED").length;
+  // A cancelled run did not complete: it counts in neither tile.
+  const succeeded = recent.filter((op) => op.status === "SUCCEEDED").length;
   const tiles = [
     ["En ejecución", active.length - queued, "entrenamientos activos"],
     ["En cola", queued, "esperando worker"],
-    ["Completados", recent.length - failed, `últimos ${recent.length}`],
+    ["Completados", succeeded, `últimos ${recent.length}`],
     ["Fallidos", failed, `últimos ${recent.length}`],
   ] as const;
 

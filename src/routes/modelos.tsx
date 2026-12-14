@@ -18,7 +18,7 @@ import {
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { useRole } from "@/hooks/useRole";
 import { ModelUploadForm } from "@/components/modelos/ModelUploadForm";
-import { listAsyncOperations } from "@/lib/api/asyncOperations.functions";
+import { listOperationsByType } from "@/lib/api/asyncOperations.functions";
 import {
   activateModel,
   deleteModel,
@@ -181,7 +181,7 @@ function ModelosPage() {
   // the backend doesn't expose a type filter.
   const trainingOpsQuery = useQuery({
     queryKey: ["asyncOperations", "model_training"],
-    queryFn: () => listAsyncOperations(),
+    queryFn: () => listOperationsByType("model_training"),
     refetchInterval: 4000,
   });
   const trainingOps = (trainingOpsQuery.data ?? []).filter(

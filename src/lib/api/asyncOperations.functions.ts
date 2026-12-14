@@ -40,10 +40,48 @@ export function getAsyncOperation({
 export function listAsyncOperations({
   data,
 }: {
-  data?: { status?: AsyncOperationStatus };
+  data?: { status?: AsyncOperationStatus; limit?: number };
 } = {}): Promise<AsyncOperationResponse[]> {
-  const query = data?.status ? `?status=${encodeURIComponent(data.status)}` : "";
+  const params = new URLSearchParams();
+  if (data?.status) params.set("status", data.status);
+  if (data?.limit) params.set("limit", String(data.limit));
+  const query = params.size ? `?${params}` : "";
   return apiFetch(`/api/v0/async-operations${query}`);
+}
+
+/**
+ * Operations of one kind, newest first. The unfiltered listing is a slice of
+ * 100 that the API does not order by date (its key is the random operation
+ * id), so with a few hundred operations on record a fresh one can be missing
+ * from it. Asking per status is exact: active operations are few, and the
+ * finished ones are capped per status.
+ */
+export async function listOperationsByType(
+  operationType: string,
+  { finishedPerStatus = 50 }: { finishedPerStatus?: number } = {},
+): Promise<AsyncOperationResponse[]> {
+  const statuses: AsyncOperationStatus[] = [
+    "PENDING",
+    "DISPATCHED",
+    "RUNNING",
+    "SUCCEEDED",
+    "FAILED",
+    "CANCELLED",
+  ];
+  const pages = await Promise.all(
+    statuses.map((status) =>
+      listAsyncOperations({
+        data: {
+          status,
+          limit: ACTIVE_ASYNC_OPERATION_STATUSES.has(status) ? 500 : finishedPerStatus,
+        },
+      }),
+    ),
+  );
+  return pages
+    .flat()
+    .filter((operation) => operation.operation_type === operationType)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
 // Cancels a pending/running operation at once (CANCELLED is final: its
