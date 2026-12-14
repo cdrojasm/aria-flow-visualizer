@@ -1,4 +1,8 @@
-import { FeatureRecipeWorkspace, HistoryMappingControls, type FeatureDiagnostic } from "./FeatureRecipeWorkspace";
+import {
+  FeatureRecipeWorkspace,
+  HistoryMappingControls,
+  type FeatureDiagnostic,
+} from "./FeatureRecipeWorkspace";
 import {
   emptyConfiguration,
   parseConfiguration,
@@ -27,7 +31,8 @@ import {
 } from "@/lib/api/models.functions";
 import { getAlertFieldMapping, getDatasets, getDatasetSummary } from "@/lib/api/datasets.functions";
 
-const input = "w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary";
+const input =
+  "w-full h-9 rounded-md border border-border px-3 text-[13px] focus:outline-none focus:border-primary";
 const textareaClass =
   "w-full rounded-md border border-border px-3 py-2 text-[13px] focus:outline-none focus:border-primary";
 const buttonBase =
@@ -279,7 +284,8 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
       (config.scale_pos_weight > 0 && config.scale_pos_weight <= 100000));
   const valid = validData && validFeatures && validConfig;
   const blockers = [
-    !validData && "Completa el nombre, dataset, objetivo y las etiquetas positivas con al menos dos clases.",
+    !validData &&
+      "Completa el nombre, dataset, objetivo y las etiquetas positivas con al menos dos clases.",
     !recipesValid &&
       (featureDiagnostic
         ? `${featureDiagnostic.recipeName ?? "Característica"}: ${featureDiagnostic.message}`
@@ -287,7 +293,8 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
     !validHistory && "Revisa los campos y nombres de las características históricas.",
     monetary && !currencyConfirmed && "Confirma que los importes usan la misma moneda.",
     !confirmed && "Confirma que las fechas de referencia corresponden al caso evaluado.",
-    config.split_strategy === "temporal" && !available.includes(config.time_field) &&
+    config.split_strategy === "temporal" &&
+      !available.includes(config.time_field) &&
       "Selecciona un campo de fecha válido para la separación temporal.",
   ].filter(Boolean) as string[];
   const save = useMutation({
@@ -512,7 +519,9 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                     </select>
                   </Field>
                   <div className="space-y-2">
-                    <p className="text-[13px] font-medium">Valores que representan la clase positiva</p>
+                    <p className="text-[13px] font-medium">
+                      Valores que representan la clase positiva
+                    </p>
                     <div className="flex flex-wrap gap-2">
                       {distribution.map((v) => (
                         <label
@@ -557,7 +566,9 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                   />
                 </section>
                 <aside className={panel}>
-                  <h3 className="text-[13px] font-semibold text-text-primary">Datos para evaluar</h3>
+                  <h3 className="text-[13px] font-semibold text-text-primary">
+                    Datos para evaluar
+                  </h3>
                   <p className="text-[28px]">{summary.data?.total_rows?.toLocaleString() ?? "—"}</p>
                   <p className="text-[13px] text-text-secondary">
                     Registros en el dataset seleccionado
@@ -590,7 +601,9 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                 {/* The visual workspace above replaces the legacy field/history panels. */}
                 <div className="hidden" aria-hidden="true">
                   <section className={panel}>
-                    <h3 className="text-[13px] font-semibold text-text-primary">Campos de la operación actual</h3>
+                    <h3 className="text-[13px] font-semibold text-text-primary">
+                      Campos de la operación actual
+                    </h3>
                     <input
                       aria-label="Buscar campos"
                       className={input}
@@ -627,7 +640,9 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                   </section>
                   <section className={panel}>
                     <div className="flex flex-wrap justify-between gap-3">
-                      <h3 className="text-[13px] font-semibold text-text-primary">Características históricas</h3>
+                      <h3 className="text-[13px] font-semibold text-text-primary">
+                        Características históricas
+                      </h3>
                       <div className="flex gap-2 flex-wrap">
                         <button className={button} onClick={() => addHistory("count")}>
                           <Plus className="inline h-4 w-4" /> Actividad
@@ -823,7 +838,9 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
             {step === "2" && (
               <section className={panel}>
                 <div className="flex justify-between">
-                  <h3 className="text-[13px] font-semibold text-text-primary">XGBoost y evaluación</h3>
+                  <h3 className="text-[13px] font-semibold text-text-primary">
+                    XGBoost y evaluación
+                  </h3>
                   <button
                     className={button}
                     onClick={() => {
@@ -969,7 +986,9 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
             {step === "3" && (
               <div className="grid md:grid-cols-2 gap-5">
                 <section className={panel}>
-                  <h3 className="text-[13px] font-semibold text-text-primary">{tag || "Nombre pendiente"}</h3>
+                  <h3 className="text-[13px] font-semibold text-text-primary">
+                    {tag || "Nombre pendiente"}
+                  </h3>
                   <p className="text-[13px]">Dataset: {dataset || "Pendiente"}</p>
                   <p className="text-[13px]">
                     Objetivo: {target} · positivos: {positive.join(", ")}
@@ -994,7 +1013,9 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                   ))}
                 </section>
                 <section className={panel}>
-                  <h3 className="text-[13px] font-semibold text-text-primary">Configuración guardada con el modelo</h3>
+                  <h3 className="text-[13px] font-semibold text-text-primary">
+                    Configuración guardada con el modelo
+                  </h3>
                   {parameters.map(([k, l]) => (
                     <div className="flex justify-between text-[13px]" key={k}>
                       <span>{l}</span>
@@ -1011,10 +1032,15 @@ export function ModelTrainingWizard({ open, onClose }: { open: boolean; onClose:
                   </p>
                 </section>
                 {!valid && (
-                  <div role="alert" className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-[13px] text-danger">
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-[13px] text-danger"
+                  >
                     <p className="font-medium">No se puede entrenar todavía</p>
                     <ul className="mt-1 list-disc space-y-1 pl-5 text-text-secondary">
-                      {blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
+                      {blockers.map((blocker) => (
+                        <li key={blocker}>{blocker}</li>
+                      ))}
                     </ul>
                     {!recipesValid && (
                       <button
